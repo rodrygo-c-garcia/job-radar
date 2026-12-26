@@ -1,0 +1,30 @@
+import type { OpeningTopic } from './opening-topic.js';
+
+/** What a source publishes about an opening. */
+export interface PublishedOpening {
+  /** Unique only inside its source. */
+  externalId: string;
+  title: string;
+  company: string;
+  /** City or place, as published. */
+  location: string;
+  /** ISO 3166-1 alpha-2 code. */
+  country: string;
+  /** Remote flag of the source. */
+  remote: boolean;
+  description: string;
+  postedAt: Date;
+  /** Last moment to apply. Null when the source does not publish it. */
+  closesAt: Date | null;
+  url: string;
+}
+
+/** An opening as job-radar keeps it. Its source and external id identify it. */
+export interface Opening extends PublishedOpening {
+  sourceId: string;
+  topic: OpeningTopic;
+  acceptedPlace: boolean;
+  firstSeenAt: Date;
+  /** Null while the opening is open. */
+  closedAt: Date | null;
+}
