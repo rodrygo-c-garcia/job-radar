@@ -12,6 +12,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "dev": "pnpm --filter @job-radar/api start:dev",
+    "profile:refresh": "pnpm --filter @job-radar/api profile:refresh",
     "db:up": "docker compose up -d --wait db",
     "lint": "pnpm -r lint",
     "format": "prettier --write .",
