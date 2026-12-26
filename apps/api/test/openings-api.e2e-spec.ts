@@ -340,6 +340,9 @@ describe('openings API', () => {
       ['?limit=0', 'limit'],
       ['?limit=101', 'limit'],
       ['?limit=ten', 'limit'],
+      // Only accents: without them nothing is left to search.
+      ['?city=%CC%81', 'city'],
+      ['?city=%CC%81%20%CC%83', 'city'],
       ['?limit=1.5', 'limit'],
       ['?limit=', 'limit'],
       ['?limit=1&limit=2', 'limit'],
