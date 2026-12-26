@@ -7,6 +7,10 @@ export const EVALUAR_COMPANIES = [
   'bnb',
   'embol',
   'grupokantutani',
+  'bcpbolivia',
+  'ypfbrefinacion',
+  'bagobolivia',
+  'proesa',
 ] as const;
 
 export type EvaluarCompany = (typeof EVALUAR_COMPANIES)[number];
