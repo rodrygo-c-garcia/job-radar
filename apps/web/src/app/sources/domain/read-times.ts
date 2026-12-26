@@ -24,16 +24,41 @@ export function lastReadText(
   return `Leído el ${dateText(last, now)}`;
 }
 
+export interface NextRead {
+  when: string;
+  /** How long until then. Null when it is about to start. */
+  left: string | null;
+}
+
 /** When a site will be read, or null when all are off. */
-export function nextReadText(
+export function findNextRead(
   sources: readonly Source[],
   now: Date,
-): string | null {
+): NextRead | null {
   const times = sources.flatMap(({ enabled, nextRunAt }) =>
     enabled && nextRunAt !== null ? Date.parse(nextRunAt) : [],
   );
   if (times.length === 0) return null;
   const next = new Date(Math.min(...times));
-  const when = next <= now ? 'en unos minutos' : dayAndHourText(next, now);
-  return `La próxima lectura es ${when}.`;
+  if (next <= now) return { when: 'en unos minutos', left: null };
+  return { when: dayAndHourText(next, now), left: timeLeftText(next, now) };
+}
+
+/** The same, as a sentence. */
+export function nextReadText(
+  sources: readonly Source[],
+  now: Date,
+): string | null {
+  const next = findNextRead(sources, now);
+  return next && `La próxima lectura es ${next.when}.`;
+}
+
+function timeLeftText(next: Date, now: Date): string {
+  const minutes = Math.ceil((next.getTime() - now.getTime()) / 60_000);
+  const hours = Math.floor(minutes / 60);
+  const parts = [
+    hours > 0 && `${hours} h`,
+    minutes % 60 > 0 && `${minutes % 60} min`,
+  ];
+  return `en ${parts.filter(Boolean).join(' ')}`;
 }

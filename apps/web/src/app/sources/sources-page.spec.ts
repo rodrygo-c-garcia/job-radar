@@ -20,7 +20,7 @@ describe('SourcesPage', () => {
       aSource({ id: 'c', enabled: false, nextRunAt: null }),
     ]);
     expect(texts('.page-head .tag')).toEqual(['1 con problemas']);
-    expect(texts('.page-head p')[0]).toContain('2 de 3 sitios prendidos.');
+    expect(texts('.schedule p')[0]).toBe('2 de 3 sitios prendidos');
     expect(texts('.state')).toEqual([
       'Funciona bien',
       'No responde desde el 1 ene 2020',
