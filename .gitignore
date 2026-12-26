@@ -12,3 +12,6 @@ config/*.local.json
 
 # Private: project brief with personal details
 docs/PROJECT.md
+
+# Private: work plan and notes
+odd/

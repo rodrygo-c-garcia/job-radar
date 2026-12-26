@@ -1,7 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import type { Env } from './config/env.js';
+import type { Env } from './shared/config/env.js';
 
 const app = await NestFactory.create(AppModule);
 app.enableShutdownHooks();
