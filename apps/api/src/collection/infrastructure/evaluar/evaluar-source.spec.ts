@@ -58,6 +58,13 @@ describe('EvaluarSource', () => {
       'evaluar:ypfbrefinacion',
       'evaluar:bagobolivia',
       'evaluar:proesa',
+      'evaluar:postulate',
+      'evaluar:bancosol',
+      'evaluar:bancobisa',
+      'evaluar:bancofie',
+      'evaluar:tiendas3b',
+      'evaluar:sofia',
+      'evaluar:unifranz',
     ]);
   });
 

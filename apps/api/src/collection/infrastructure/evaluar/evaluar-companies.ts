@@ -11,6 +11,14 @@ export const EVALUAR_COMPANIES = [
   'ypfbrefinacion',
   'bagobolivia',
   'proesa',
+  // Banco Mercantil Santa Cruz, which uses this name.
+  'postulate',
+  'bancosol',
+  'bancobisa',
+  'bancofie',
+  'tiendas3b',
+  'sofia',
+  'unifranz',
 ] as const;
 
 export type EvaluarCompany = (typeof EVALUAR_COMPANIES)[number];
