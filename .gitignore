@@ -8,7 +8,8 @@ coverage/
 .env
 .env.*
 !.env.example
-config/*.local.json
+config/*
+!config/*.example.json
 
 # Private: project brief with personal details
 docs/PROJECT.md
