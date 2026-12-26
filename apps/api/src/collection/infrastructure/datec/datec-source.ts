@@ -67,6 +67,7 @@ export class DatecSource implements JobSource {
       ]),
     );
     const known: CollectedOpening[] = [];
+    const readBefore: CollectedOpening[] = [];
     const toVisit: CollectedOpening[] = [];
     for (const career of await this.list.read(signal)) {
       const listed = this.toOpening(career);
@@ -74,14 +75,16 @@ export class DatecSource implements JobSource {
       const isSame =
         before?.sourceUpdatedAt?.getTime() === career.modified_gmt.getTime();
       if (before && isSame && before.location !== '') {
-        known.push({ ...listed, location: before.location });
+        const kept = { ...listed, location: before.location };
+        known.push(kept);
+        readBefore.push(kept);
       } else if (applyFirstFilter({ ...listed, location: null }) === 'pass') {
         toVisit.push(listed);
       } else {
         known.push(listed);
       }
     }
-    return this.pages.read({ toVisit, known, stored }, signal);
+    return this.pages.read({ toVisit, known, readBefore, stored }, signal);
   }
 
   /** Without its place. */

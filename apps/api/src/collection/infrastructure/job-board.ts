@@ -22,7 +22,12 @@ export interface BoardJob {
 export interface BoardPage {
   /** Plain text. */
   description: string;
-  postedAt: Date;
+  /** Null when the site does not say it: then it is the day it was first seen. */
+  postedAt: Date | null;
+}
+
+interface SeenJob extends BoardJob {
+  firstSeenAt: Date;
 }
 
 export interface JobBoardOptions {
@@ -41,7 +46,7 @@ export interface JobBoardOptions {
  */
 export class JobBoard {
   private readonly site: SiteClient;
-  private readonly pages: JobPages<BoardJob, BoardPage>;
+  private readonly pages: JobPages<SeenJob, BoardPage>;
 
   constructor(
     private readonly options: JobBoardOptions,
@@ -78,9 +83,11 @@ export class JobBoard {
     );
 
     const known: CollectedOpening[] = [];
-    const toVisit: BoardJob[] = [];
-    for (const job of jobs) {
-      const opening = stored.get(job.externalId);
+    const readBefore: CollectedOpening[] = [];
+    const toVisit: SeenJob[] = [];
+    for (const listed of jobs) {
+      const opening = stored.get(listed.externalId);
+      const job = { ...listed, firstSeenAt: opening?.postedAt ?? now() };
       const wasVisited =
         opening !== undefined &&
         opening.description !== '' &&
@@ -91,18 +98,17 @@ export class JobBoard {
         toVisit.push(job);
         continue;
       }
-      known.push(
-        this.toOpening(job, {
-          description: wasVisited ? opening.description : '',
-          // Without its page, the day that it was first seen.
-          postedAt: opening?.postedAt ?? now(),
-        }),
-      );
+      const kept = this.toOpening(job, {
+        description: wasVisited ? opening.description : '',
+        postedAt: null,
+      });
+      known.push(kept);
+      if (wasVisited) readBefore.push(kept);
     }
-    return this.pages.read({ toVisit, known, stored }, signal);
+    return this.pages.read({ toVisit, known, readBefore, stored }, signal);
   }
 
-  private toOpening(job: BoardJob, page: BoardPage): CollectedOpening {
+  private toOpening(job: SeenJob, page: BoardPage): CollectedOpening {
     return {
       sourceId: this.options.sourceId,
       externalId: job.externalId,
@@ -112,7 +118,7 @@ export class JobBoard {
       country: job.country,
       remote: job.remote,
       description: page.description,
-      postedAt: page.postedAt,
+      postedAt: page.postedAt ?? job.firstSeenAt,
       closesAt: null,
       url: job.url,
     };

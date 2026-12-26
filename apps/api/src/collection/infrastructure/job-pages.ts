@@ -48,6 +48,11 @@ export interface PagesToRead<Job extends JobWithPage> {
   toVisit: readonly Job[];
   /** The openings that need no visit. */
   known: readonly CollectedOpening[];
+  /**
+   * The ones of `known` whose page was read, from a site with few jobs. There,
+   * one page is enough to doubt, and these tell whether the site changed.
+   */
+  readBefore?: readonly CollectedOpening[];
   /** Everything stored of the source, by external id. */
   stored: ReadonlyMap<string, CollectedOpening & { closedAt: Date | null }>;
 }
@@ -75,10 +80,11 @@ export class JobPages<Job extends JobWithPage, Page> {
 
   /** The openings of a source, from the pages in memory or the site. */
   async read(
-    { toVisit, known, stored }: PagesToRead<Job>,
+    pages: PagesToRead<Job>,
     signal?: AbortSignal,
   ): Promise<CollectedOpening[]> {
-    const read = await this.readPages(toVisit, known, signal);
+    const { toVisit, known, stored } = pages;
+    const read = await this.readPages(pages, signal);
     // A page that cannot be understood does not mean that its job closed, nor
     // that a closed one is open again.
     const kept = toVisit
@@ -90,8 +96,7 @@ export class JobPages<Job extends JobWithPage, Page> {
   }
 
   private async readPages(
-    jobs: readonly Job[],
-    known: readonly CollectedOpening[],
+    { toVisit: jobs, known, readBefore = [] }: PagesToRead<Job>,
     signal?: AbortSignal,
   ): Promise<CollectedOpening[]> {
     const { site, sourceId, expected, versionOf } = this.options;
@@ -106,10 +111,14 @@ export class JobPages<Job extends JobWithPage, Page> {
     const results = [...this.pages.values()].map(({ result }) => result);
     const openings = results.filter((result) => typeof result === 'object');
     const unreadable = results.filter((result) => result === 'unreadable');
+    const enough = readBefore.length > 0 ? 1 : MIN_UNREADABLE;
     if (
-      unreadable.length >= MIN_UNREADABLE &&
+      unreadable.length >= enough &&
       unreadable.length > openings.length &&
-      !(await this.canReadKnown(known, signal))
+      !(await this.canReadKnown(
+        readBefore.length > 0 ? readBefore : known,
+        signal,
+      ))
     ) {
       this.finishRead();
       throw new SourceReadError(

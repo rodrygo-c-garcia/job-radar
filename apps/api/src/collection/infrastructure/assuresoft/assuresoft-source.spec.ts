@@ -92,7 +92,7 @@ describe('AssureSoftSource', () => {
         '- Write to [email]',
       ].join('\n'),
       // The start of that day in Bolivia.
-      postedAt: new Date('2026-12-26T04:00:00Z'),
+      postedAt: NOW,
       closesAt: null,
       url: FULL_STACK,
     });
@@ -154,6 +154,43 @@ describe('AssureSoftSource', () => {
     }));
     const [sales] = await create().fetchOpenings();
     expect(sales?.postedAt).toEqual(before);
+  });
+
+  it('does not move the date of a job that it visits again', async () => {
+    const before = new Date('2026-12-20T12:00:00Z');
+    stored = asStored(await source.fetchOpenings(), before).map((opening) => ({
+      ...opening,
+      postedAt: before,
+    }));
+    site.answer(LIST, list.replace('Full Stack', 'Senior Full Stack'));
+    const openings = await create().fetchOpenings();
+    expect(openings.map(({ postedAt }) => postedAt)).toEqual([
+      before,
+      before,
+      before,
+    ]);
+  });
+
+  describe('when the page of the only new job cannot be read', () => {
+    const broken = page.replace('job-content', 'other');
+
+    beforeEach(async () => {
+      stored = asStored(await source.fetchOpenings(), NOW).filter(
+        ({ url }) => url !== FULL_STACK,
+      );
+      source = create();
+      site.answer(FULL_STACK, broken).takeVisits();
+    });
+
+    it('goes on if a page that was read before still can', async () => {
+      expect(await source.fetchOpenings()).toHaveLength(2);
+      expect(site.visits).toEqual([LIST, FULL_STACK, BACKEND]);
+    });
+
+    it('fails if not, because the site changed', async () => {
+      site.answer(BACKEND, broken);
+      expect(await failure()).toBeInstanceOf(SourceReadError);
+    });
   });
 
   it('returns an empty list when the site honestly has no jobs', async () => {

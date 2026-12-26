@@ -15,8 +15,8 @@ const webPageSchema = z.object({
 
 /**
  * The text comes from the page, because its data for search engines has it
- * without the lists. The site gives as `datePosted` the day of the visit, so the
- * date of a job is the day that it was first read.
+ * without the lists. The site gives as `datePosted` the day of the visit, so it is
+ * not used.
  */
 export function readAssureSoftPage(html: string): BoardPage | null {
   const page = readJsonLd(html, webPageSchema);
@@ -24,6 +24,6 @@ export function readAssureSoftPage(html: string): BoardPage | null {
   if (!page || !description) return null;
   return {
     description: removeEmails(description),
-    postedAt: page.mainEntity.datePosted,
+    postedAt: null,
   };
 }
