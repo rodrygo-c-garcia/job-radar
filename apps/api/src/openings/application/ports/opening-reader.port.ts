@@ -15,6 +15,8 @@ export type ListedOpening = Omit<StoredOpening, 'description'>;
 /** An opening must pass every filter given. */
 export interface OpeningFilters {
   status: 'open' | 'closed' | 'all';
+  /** Any of these. Without ids nothing passes. */
+  ids?: readonly number[];
   /** Any of these. */
   topics?: readonly OpeningTopic[];
   /** Whether its place passed the filter when it was last read. */

@@ -3,6 +3,13 @@ import type {
   StoredOpening,
 } from '../application/ports/opening-reader.port.js';
 import type { SameJobLink } from '../application/same-job.js';
+import type { OpeningMark } from '../domain/opening-mark.js';
+
+/** What the candidate thinks of an opening. */
+export interface MarkResponse extends Omit<OpeningMark, 'changedAt'> {
+  /** Null while it is new. */
+  changedAt: string | null;
+}
 
 /** An opening in the list. Times are ISO 8601, in UTC. */
 export interface OpeningItem {
@@ -23,6 +30,8 @@ export interface OpeningItem {
   status: 'open' | 'closed';
   firstSeenAt: string;
   closedAt: string | null;
+  /** The same in every posting of its job. */
+  mark: MarkResponse;
   /** The other postings of the same job. Empty without any. */
   sameJob: SameJobLink[];
 }
@@ -38,8 +47,13 @@ export interface OpeningsPage {
   offset: number;
 }
 
+export function toMark(mark: OpeningMark): MarkResponse {
+  return { ...mark, changedAt: mark.changedAt?.toISOString() ?? null };
+}
+
 export function toItem(
   opening: ListedOpening,
+  mark: OpeningMark,
   sameJob: SameJobLink[],
 ): OpeningItem {
   return {
@@ -59,13 +73,18 @@ export function toItem(
     status: opening.closedAt === null ? 'open' : 'closed',
     firstSeenAt: opening.firstSeenAt.toISOString(),
     closedAt: opening.closedAt?.toISOString() ?? null,
+    mark: toMark(mark),
     sameJob,
   };
 }
 
 export function toDetail(
   opening: StoredOpening,
+  mark: OpeningMark,
   sameJob: SameJobLink[],
 ): OpeningDetail {
-  return { ...toItem(opening, sameJob), description: opening.description };
+  return {
+    ...toItem(opening, mark, sameJob),
+    description: opening.description,
+  };
 }

@@ -129,6 +129,7 @@ describe('openings API', () => {
             status: 'open',
             firstSeenAt: '2026-03-10T11:00:00.000Z',
             closedAt: null,
+            mark: { status: 'new', reason: null, changedAt: null },
             sameJob: [],
           },
         ],
