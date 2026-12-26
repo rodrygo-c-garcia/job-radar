@@ -291,21 +291,34 @@ All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its 
 
 ## Read the analyses
 
-Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings, and an opening that two sources publish is there twice, with the same analysis.
+Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
 
-- `GET /analyses`: a page of analyses, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, and a summary of its opening.
-- `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the brakes, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
+- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening.
+- `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
 
 | Parameter | Default | Use                                              |
 | --------- | ------- | ------------------------------------------------ |
 | `level`   | all     | `apply`, `try` or `low`. Several with commas     |
 | `status`  | `open`  | Status of the opening: `open`, `closed` or `all` |
-| `limit`   | `50`    | Analyses in the page, from 1 to 100              |
-| `offset`  | `0`     | Analyses to skip before the page                 |
+| `limit`   | `50`    | Jobs in the page, from 1 to 100                  |
+| `offset`  | `0`     | Jobs to skip before the page                     |
+
+Both have these fields to compare and group the jobs:
+
+| Field               | Content                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `brakes`            | The [brakes](#how-an-opening-is-scored) that lowered the score, as `{name, limit}`, the lowest first |
+| `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                              |
+| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one         |
+
+- **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
+- **A job in several sources is one item:** its newest posting, with the others in `sameJob`. The `total` and the pages count jobs. The detail works with the id of any of them, and answers with the posting that was asked for.
+- **Its analysis** is the one of that posting. If it has none, it is the one of another posting of the job.
+- **Open and closed postings are never joined,** as in the alerts, so a closed one does not hide an open one. With `status=all`, a job that closed in one source and is open in another is two items, and `sameJob` has only postings with the same status.
 
 An opening has one analysis for each version of the profile and of the posting, and the endpoints use the latest. `isProfileOutdated` says that the profile is not the one it was made with, or is null without a profile, and `isContentOutdated` says that the posting changed since then.
 
-If a stored reading is damaged, the log says which one and the endpoints leave it out, although `total` counts it.
+If a stored reading is damaged, the log says which one. The endpoints use the one of another posting of the job, or leave the job out, although `total` counts it.
 
 The ones worth applying to:
 
@@ -319,6 +332,8 @@ Two read-only endpoints answer in JSON. There is no login, so keep the API on yo
 
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
+
+Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them.
 
 Every parameter of the list is optional, and an opening must pass all the ones given:
 

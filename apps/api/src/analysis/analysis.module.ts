@@ -3,8 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CollectSourcesUseCase } from '../collection/application/use-cases/collect-sources.use-case.js';
 import { CollectionModule } from '../collection/collection.module.js';
-import { FindOpeningIdsUseCase } from '../openings/application/use-cases/find-opening-ids.use-case.js';
+import { FindJobsUseCase } from '../openings/application/use-cases/find-jobs.use-case.js';
 import { FindOpeningsByIdUseCase } from '../openings/application/use-cases/find-openings-by-id.use-case.js';
+import { FindSameJobUseCase } from '../openings/application/use-cases/find-same-job.use-case.js';
 import { GetOpeningUseCase } from '../openings/application/use-cases/get-opening.use-case.js';
 import { ListOpeningsUseCase } from '../openings/application/use-cases/list-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
@@ -181,35 +182,41 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
       provide: ListAnalysesUseCase,
       inject: [
         ANALYSIS_REPOSITORY,
-        FindOpeningIdsUseCase,
+        FindJobsUseCase,
         FindOpeningsByIdUseCase,
         GetCandidateProfileUseCase,
       ],
       useFactory: (
         analyses: AnalysisRepository,
-        findOpeningIds: FindOpeningIdsUseCase,
+        findJobs: FindJobsUseCase,
         findOpenings: FindOpeningsByIdUseCase,
         getProfile: GetCandidateProfileUseCase,
       ) =>
-        new ListAnalysesUseCase(
-          analyses,
-          findOpeningIds,
-          findOpenings,
-          getProfile,
-        ),
+        new ListAnalysesUseCase(analyses, findJobs, findOpenings, getProfile),
     },
     {
       provide: GetAnalysisUseCase,
       inject: [
         ANALYSIS_REPOSITORY,
         GetOpeningUseCase,
+        FindSameJobUseCase,
+        FindOpeningsByIdUseCase,
         GetCandidateProfileUseCase,
       ],
       useFactory: (
         analyses: AnalysisRepository,
         getOpening: GetOpeningUseCase,
+        findSameJob: FindSameJobUseCase,
+        findOpenings: FindOpeningsByIdUseCase,
         getProfile: GetCandidateProfileUseCase,
-      ) => new GetAnalysisUseCase(analyses, getOpening, getProfile),
+      ) =>
+        new GetAnalysisUseCase(
+          analyses,
+          getOpening,
+          findSameJob,
+          findOpenings,
+          getProfile,
+        ),
     },
     ProfileCheck,
     ScoreUpdate,
