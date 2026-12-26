@@ -1,20 +1,23 @@
-import type { CollectSourcesUseCase } from '../../collection/application/use-cases/collect-sources.use-case.js';
-import type { FindFirstOkRunsUseCase } from '../../collection/application/use-cases/find-first-ok-runs.use-case.js';
-import type { FindSourceStatesUseCase } from '../../collection/application/use-cases/find-source-states.use-case.js';
-import { groupSameJobs } from '../../openings/application/same-job.js';
-import type { ListOpeningsUseCase } from '../../openings/application/use-cases/list-openings.use-case.js';
-import type { Alert } from '../domain/alert.js';
+import type { CollectSourcesUseCase } from '../../../collection/application/use-cases/collect-sources.use-case.js';
+import type { FindFirstOkRunsUseCase } from '../../../collection/application/use-cases/find-first-ok-runs.use-case.js';
+import type { FindSourceStatesUseCase } from '../../../collection/application/use-cases/find-source-states.use-case.js';
+import { groupSameJobs } from '../../../openings/application/same-job.js';
+import type { ListOpeningsUseCase } from '../../../openings/application/use-cases/list-openings.use-case.js';
+import type { Alert } from '../../domain/alert.js';
 import {
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
   type PendingJob,
   toldOpeningIds,
-} from '../domain/opening-alerts.js';
-import { findSourceAlerts, type SourceAlert } from '../domain/source-alerts.js';
-import type { AlertReporter } from './alert-reporter.js';
-import type { NotificationHistory } from './ports/notification-history.port.js';
-import type { Notifier } from './ports/notifier.port.js';
+} from '../../domain/opening-alerts.js';
+import {
+  findSourceAlerts,
+  type SourceAlert,
+} from '../../domain/source-alerts.js';
+import type { AlertReporter } from '../alert-reporter.js';
+import type { NotificationHistory } from '../ports/notification-history.port.js';
+import type { Notifier } from '../ports/notifier.port.js';
 
 /** Telegram asks for no more than one message per second in a chat. */
 const PAUSE_MS = 1_000;
@@ -39,7 +42,7 @@ export interface SendAlertsDependencies {
 }
 
 /** Tells the candidate the news of the openings and the sources, once each. */
-export class SendAlerts {
+export class SendAlertsUseCase {
   private running: Promise<void> | null = null;
   private stopping = false;
   /** The last message, while the history cannot save it. */

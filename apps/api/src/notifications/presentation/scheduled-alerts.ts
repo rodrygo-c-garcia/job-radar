@@ -6,7 +6,7 @@ import {
   type OnModuleDestroy,
 } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import { SendAlerts } from '../application/send-alerts.js';
+import { SendAlertsUseCase } from '../application/use-cases/send-alerts.use-case.js';
 
 export const ALERTS_JOB = 'alerts';
 
@@ -19,8 +19,11 @@ export class ScheduledAlerts
 
   constructor(
     /** Null when the alerts are off. */
-    @Inject(SendAlerts)
-    private readonly sendAlerts: Pick<SendAlerts, 'execute' | 'stop'> | null,
+    @Inject(SendAlertsUseCase)
+    private readonly sendAlerts: Pick<
+      SendAlertsUseCase,
+      'execute' | 'stop'
+    > | null,
   ) {}
 
   onApplicationBootstrap(): void {

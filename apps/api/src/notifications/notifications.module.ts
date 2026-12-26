@@ -14,7 +14,7 @@ import {
   type NotificationHistory,
 } from './application/ports/notification-history.port.js';
 import { NOTIFIER, type Notifier } from './application/ports/notifier.port.js';
-import { SendAlerts } from './application/send-alerts.js';
+import { SendAlertsUseCase } from './application/use-cases/send-alerts.use-case.js';
 import { NotificationEntity } from './infrastructure/notification.entity.js';
 import { TelegramNotifier } from './infrastructure/telegram/telegram-notifier.js';
 import { TypeOrmNotificationHistory } from './infrastructure/typeorm-notification-history.js';
@@ -51,7 +51,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
       },
     },
     {
-      provide: SendAlerts,
+      provide: SendAlertsUseCase,
       inject: [
         NOTIFIER,
         ListOpeningsUseCase,
@@ -68,16 +68,16 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         findSourceStates: FindSourceStatesUseCase,
         collection: CollectSourcesUseCase,
         history: NotificationHistory,
-      ): SendAlerts | null => {
+      ): SendAlertsUseCase | null => {
         if (!notifier) return null;
-        return new SendAlerts({
+        return new SendAlertsUseCase({
           listOpenings,
           findFirstOkRuns,
           findSourceStates,
           collection,
           notifier,
           history,
-          reporter: new AlertLogger(new Logger(SendAlerts.name)),
+          reporter: new AlertLogger(new Logger('SendAlerts')),
           now: () => new Date(),
           pause: wait,
         });

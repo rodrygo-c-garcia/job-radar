@@ -1,22 +1,22 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { defer } from '../../../test/support/deferred.js';
-import { ListOpeningsUseCase } from '../../openings/application/use-cases/list-openings.use-case.js';
+import { defer } from '../../../../test/support/deferred.js';
+import { ListOpeningsUseCase } from '../../../openings/application/use-cases/list-openings.use-case.js';
 import type {
   FoundOpenings,
   OpeningFilters,
   OpeningReader,
   StoredOpening,
-} from '../../openings/application/ports/opening-reader.port.js';
-import type { SourceState } from '../../collection/application/use-cases/find-source-states.use-case.js';
-import type { Alert } from '../domain/alert.js';
-import type { AlertReporter } from './alert-reporter.js';
+} from '../../../openings/application/ports/opening-reader.port.js';
+import type { SourceState } from '../../../collection/application/use-cases/find-source-states.use-case.js';
+import type { Alert } from '../../domain/alert.js';
+import type { AlertReporter } from '../alert-reporter.js';
 import type {
   NotificationHistory,
   OpeningNotification,
   SourceNotification,
-} from './ports/notification-history.port.js';
-import type { Delivery, Notifier } from './ports/notifier.port.js';
-import { SendAlerts } from './send-alerts.js';
+} from '../ports/notification-history.port.js';
+import type { Delivery, Notifier } from '../ports/notifier.port.js';
+import { SendAlertsUseCase } from './send-alerts.use-case.js';
 
 const FIRST_OK = new Date('2026-03-10T07:00:00-04:00');
 const LATER = new Date('2026-03-10T11:00:00-04:00');
@@ -140,7 +140,7 @@ class RecordingReporter implements AlertReporter {
   }
 }
 
-describe('SendAlerts', () => {
+describe('SendAlertsUseCase', () => {
   let now: Date;
   let reader: InMemoryReader;
   let history: InMemoryHistory;
@@ -150,7 +150,7 @@ describe('SendAlerts', () => {
   let pauses: number[];
   let duringPause: () => void;
   let sources: SourceState[];
-  let sendAlerts: SendAlerts;
+  let sendAlerts: SendAlertsUseCase;
 
   beforeEach(() => {
     now = NOW;
@@ -167,7 +167,7 @@ describe('SendAlerts', () => {
 
   /** Another one on the same history is like a restart of the app. */
   function create() {
-    return new SendAlerts({
+    return new SendAlertsUseCase({
       listOpenings: new ListOpeningsUseCase(reader),
       findFirstOkRuns: {
         execute: () =>
