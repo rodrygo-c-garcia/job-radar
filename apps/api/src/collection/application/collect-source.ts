@@ -26,6 +26,8 @@ export interface SourceCollection {
   incident: IncidentChange;
   /** Every new opening, whatever its topic, place or closing date. */
   added: Opening[];
+  /** What made the run fail, as thrown. Undefined when it did not fail. */
+  cause: unknown;
 }
 
 /** Reads one source, registers its openings and saves how it went. */
@@ -54,6 +56,7 @@ export class CollectSource {
       reopened: 0,
     };
     let error: string | null = null;
+    let cause: unknown;
     try {
       const openings = await source.fetchOpenings();
       found = openings.length;
@@ -66,9 +69,10 @@ export class CollectSource {
           now: startedAt,
         });
       }
-    } catch (cause) {
+    } catch (thrown) {
       status = 'failed';
-      error = errorText(cause);
+      error = errorText(thrown);
+      cause = thrown;
     }
 
     const run: SourceRun = {
@@ -89,6 +93,7 @@ export class CollectSource {
       firstOk: isFirstOkRun(status, earlier),
       incident: findIncidentChange(status, earlier),
       added: registered.added,
+      cause,
     };
   }
 }

@@ -7,5 +7,8 @@ export interface SourceRunRepository {
    */
   findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]>;
 
+  /** Status of the runs of the source that started at `since` or later. */
+  findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]>;
+
   save(run: SourceRun): Promise<void>;
 }
