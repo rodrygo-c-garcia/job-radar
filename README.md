@@ -29,7 +29,7 @@ The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one 
 
 ### evaluar.com
 
-Each company publishes on its own site, which is one source, such as `nexocorp.evaluar.com`. There are seven: `bancoganadero`, `bancoeconomico`, `nexocorp`, `bancounion`, `bnb`, `embol` and `grupokantutani`. One request gives all the openings of a company.
+Each company publishes on its own site, which is one source, such as `nexocorp.evaluar.com`. There are eleven: `bancoganadero`, `bancoeconomico`, `nexocorp`, `bancounion`, `bnb`, `embol`, `grupokantutani`, `bcpbolivia`, `ypfbrefinacion`, `bagobolivia` and `proesa`. To add one, write its name in `evaluar-companies.ts`. One request gives all the openings of a company.
 
 ### Trabajito
 
