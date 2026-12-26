@@ -4,16 +4,16 @@ import { MoreThanOrEqual, Repository } from 'typeorm';
 import type {
   SourceRunRepository,
   StoredRun,
-} from '../application/ports/source-run-repository.port.js';
-import type { RunStatus, SourceRun } from '../domain/source-run.js';
-import { SourceRunEntity } from './source-run.entity.js';
+} from '../../application/ports/source-run-repository.port.js';
+import type { RunStatus, SourceRun } from '../../domain/source-run.js';
 import { toRow } from './source-run.mapper.js';
+import { SourceRunOrmEntity } from './source-run.orm-entity.js';
 
 @Injectable()
 export class TypeOrmSourceRunRepository implements SourceRunRepository {
   constructor(
-    @InjectRepository(SourceRunEntity)
-    private readonly runs: Repository<SourceRunEntity>,
+    @InjectRepository(SourceRunOrmEntity)
+    private readonly runs: Repository<SourceRunOrmEntity>,
   ) {}
 
   async findRunsSinceLastOk(sourceId: string): Promise<StoredRun[]> {

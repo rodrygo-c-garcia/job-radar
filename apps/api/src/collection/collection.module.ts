@@ -20,18 +20,18 @@ import { CollectSourceUseCase } from './application/use-cases/collect-source.use
 import { CollectSourcesUseCase } from './application/use-cases/collect-sources.use-case.js';
 import { FindFirstOkRunsUseCase } from './application/use-cases/find-first-ok-runs.use-case.js';
 import { FindSourceStatesUseCase } from './application/use-cases/find-source-states.use-case.js';
-import { DiscardedTitleEntity } from './infrastructure/discarded-title.entity.js';
 import { createJobSources } from './infrastructure/job-sources.js';
-import { SourceRunEntity } from './infrastructure/source-run.entity.js';
+import { DiscardedTitleOrmEntity } from './infrastructure/persistence/discarded-title.orm-entity.js';
+import { SourceRunOrmEntity } from './infrastructure/persistence/source-run.orm-entity.js';
+import { TypeOrmDiscardedTitleRepository } from './infrastructure/persistence/typeorm-discarded-title.repository.js';
+import { TypeOrmSourceRunRepository } from './infrastructure/persistence/typeorm-source-run.repository.js';
 import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
-import { TypeOrmDiscardedTitleRepository } from './infrastructure/typeorm-discarded-title-repository.js';
-import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from './presentation/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([SourceRunEntity, DiscardedTitleEntity]),
+    TypeOrmModule.forFeature([SourceRunOrmEntity, DiscardedTitleOrmEntity]),
     OpeningsModule,
   ],
   providers: [

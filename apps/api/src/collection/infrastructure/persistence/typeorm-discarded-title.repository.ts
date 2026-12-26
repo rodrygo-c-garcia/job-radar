@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { DiscardedTitleRepository } from '../application/ports/discarded-title-repository.port.js';
-import { DiscardedTitleEntity } from './discarded-title.entity.js';
+import type { DiscardedTitleRepository } from '../../application/ports/discarded-title-repository.port.js';
+import { DiscardedTitleOrmEntity } from './discarded-title.orm-entity.js';
 
 @Injectable()
 export class TypeOrmDiscardedTitleRepository implements DiscardedTitleRepository {
   constructor(
-    @InjectRepository(DiscardedTitleEntity)
-    private readonly titles: Repository<DiscardedTitleEntity>,
+    @InjectRepository(DiscardedTitleOrmEntity)
+    private readonly titles: Repository<DiscardedTitleOrmEntity>,
   ) {}
 
   async save(

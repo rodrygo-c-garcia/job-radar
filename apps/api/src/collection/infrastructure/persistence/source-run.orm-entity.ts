@@ -1,9 +1,9 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
-import type { RunStatus } from '../domain/source-run.js';
+import type { RunStatus } from '../../domain/source-run.js';
 
 @Entity('source_run')
 @Index('ix_source_run_source_id_id', ['sourceId', 'id'])
-export class SourceRunEntity {
+export class SourceRunOrmEntity {
   /** Also the order of the runs. */
   @PrimaryGeneratedColumn('identity', {
     type: 'integer',

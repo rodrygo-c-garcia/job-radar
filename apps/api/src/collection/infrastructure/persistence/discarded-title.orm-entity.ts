@@ -1,7 +1,7 @@
 import { Column, Entity, PrimaryColumn } from 'typeorm';
 
 @Entity('discarded_title')
-export class DiscardedTitleEntity {
+export class DiscardedTitleOrmEntity {
   @PrimaryColumn({
     name: 'source_id',
     type: 'text',

@@ -14,8 +14,8 @@ import {
 import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
 import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
-import { SourceRunEntity } from '../src/collection/infrastructure/source-run.entity.js';
-import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
+import { SourceRunOrmEntity } from '../src/collection/infrastructure/persistence/source-run.orm-entity.js';
+import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/persistence/typeorm-source-run.repository.js';
 import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
 import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../src/openings/application/use-cases/register-openings.use-case.js';
@@ -87,7 +87,7 @@ describe('time limits of PostgreSQL', () => {
         },
         SHORT_LIMITS,
       ),
-      entities: [OpeningOrmEntity, SourceRunEntity],
+      entities: [OpeningOrmEntity, SourceRunOrmEntity],
     });
   });
 
@@ -113,7 +113,7 @@ describe('time limits of PostgreSQL', () => {
       limited.getRepository(OpeningOrmEntity),
     );
     const runs = new TypeOrmSourceRunRepository(
-      limited.getRepository(SourceRunEntity),
+      limited.getRepository(SourceRunOrmEntity),
     );
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };

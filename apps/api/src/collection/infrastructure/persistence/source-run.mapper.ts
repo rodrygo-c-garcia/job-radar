@@ -1,8 +1,8 @@
-import type { SourceRun } from '../domain/source-run.js';
-import type { SourceRunEntity } from './source-run.entity.js';
+import type { SourceRun } from '../../domain/source-run.js';
+import type { SourceRunOrmEntity } from './source-run.orm-entity.js';
 
 /** A row to write. The database gives the id. */
-export type SourceRunRow = Omit<SourceRunEntity, 'id'>;
+export type SourceRunRow = Omit<SourceRunOrmEntity, 'id'>;
 
 export function toRow(run: SourceRun): SourceRunRow {
   return {
