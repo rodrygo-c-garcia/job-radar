@@ -32,6 +32,10 @@ import { AnalyzeOpeningsUseCase } from './application/use-cases/analyze-openings
 import { FindMatchesUseCase } from './application/use-cases/find-matches.use-case.js';
 import { GetAnalysisUseCase } from './application/use-cases/get-analysis.use-case.js';
 import {
+  DescribeProfileUseCase,
+  type LoadedProfile,
+} from './application/use-cases/describe-profile.use-case.js';
+import {
   type CurrentProfile,
   GetCandidateProfileUseCase,
 } from './application/use-cases/get-candidate-profile.use-case.js';
@@ -46,6 +50,7 @@ import { AttemptOrmEntity } from './infrastructure/persistence/attempt.orm-entit
 import { TypeOrmAnalysisRepository } from './infrastructure/persistence/typeorm-analysis.repository.js';
 import { TypeOrmAttemptHistory } from './infrastructure/persistence/typeorm-attempt-history.js';
 import { AnalysesController } from './presentation/analyses.controller.js';
+import { ProfileController } from './presentation/profile.controller.js';
 import { ProfileCheck } from './presentation/profile-check.js';
 import { ScheduledAnalysis } from './presentation/scheduled-analysis.js';
 import { ScoreUpdate } from './presentation/score-update.js';
@@ -53,7 +58,14 @@ import { ScoreUpdate } from './presentation/score-update.js';
 /** Token of what makes the requests to Gemini. The tests replace it. */
 export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
 
-/** Token of the profile that is compared while the app runs. */
+/**
+ * Token of the profile as it was at start, or null without a usable one. It is
+ * read only once, so what is shown and what is sent to the AI are the same, and
+ * one that is being edited is not paid for each time it is saved.
+ */
+const LOADED_PROFILE = Symbol('LOADED_PROFILE');
+
+/** Token of the loaded profile, or null when the analysis is off. */
 const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
 
 @Module({
@@ -62,7 +74,7 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
     OpeningsModule,
     CollectionModule,
   ],
-  controllers: [AnalysesController],
+  controllers: [AnalysesController, ProfileController],
   providers: [
     {
       provide: PROFILE_READER,
@@ -78,32 +90,52 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
       useFactory: (reader: ProfileReader) =>
         new GetCandidateProfileUseCase(reader),
     },
+    {
+      provide: LOADED_PROFILE,
+      inject: [GetCandidateProfileUseCase],
+      useFactory: async (
+        getProfile: GetCandidateProfileUseCase,
+      ): Promise<LoadedProfile | null> => {
+        const profile = await findUsableProfile(getProfile);
+        return profile && { ...profile, loadedAt: new Date() };
+      },
+    },
     { provide: GEMINI_FETCH, useFactory: () => fetch },
     {
       provide: JOB_READER,
-      inject: [ConfigService, GetCandidateProfileUseCase, GEMINI_FETCH],
+      inject: [ConfigService, LOADED_PROFILE, GEMINI_FETCH],
       // Null without a key or a profile. A new profile needs a restart.
-      useFactory: async (
+      useFactory: (
         config: ConfigService<Env, true>,
-        getProfile: GetCandidateProfileUseCase,
+        profile: LoadedProfile | null,
         geminiFetch: typeof fetch,
-      ): Promise<JobReader | null> => {
+      ): JobReader | null => {
         const apiKey = config.get('GEMINI_API_KEY', { infer: true });
         const model = config.get('GEMINI_MODEL', { infer: true });
-        if (!apiKey || !(await findUsableProfile(getProfile))) return null;
+        if (!apiKey || !profile) return null;
         return new GeminiJobReader({ apiKey, model }, { fetch: geminiFetch });
       },
     },
     {
       provide: ANALYSIS_PROFILE,
-      inject: [JOB_READER, GetCandidateProfileUseCase],
-      // Null when the analysis is off. The profile is read only here, so one
-      // that is being edited is not paid for each time it is saved.
+      inject: [JOB_READER, LOADED_PROFILE],
       useFactory: (
         reader: JobReader | null,
-        getProfile: GetCandidateProfileUseCase,
-      ): Promise<CurrentProfile | null> | null =>
-        reader && findUsableProfile(getProfile),
+        profile: LoadedProfile | null,
+      ): CurrentProfile | null => reader && profile,
+    },
+    {
+      provide: DescribeProfileUseCase,
+      inject: [LOADED_PROFILE, ANALYSIS_PROFILE, ConfigService],
+      useFactory: (
+        loaded: LoadedProfile | null,
+        analyzed: CurrentProfile | null,
+        config: ConfigService<Env, true>,
+      ) =>
+        new DescribeProfileUseCase(loaded, {
+          isOn: analyzed !== null,
+          model: config.get('GEMINI_MODEL', { infer: true }),
+        }),
     },
     {
       provide: SaveAnalysisUseCase,

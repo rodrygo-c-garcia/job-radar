@@ -9,6 +9,9 @@ import { SCORE_RULES } from './score-rules.js';
  */
 export const MATCH_LEVELS = ['apply', 'try', 'low'] as const;
 
+/** The lowest score that is not `low`, so the lowest one that is alerted. */
+export const MINIMUM_ALERT_SCORE = SCORE_RULES.minimums.try;
+
 export type MatchLevel = (typeof MATCH_LEVELS)[number];
 
 export type BrakeName = keyof typeof SCORE_RULES.brakes;
