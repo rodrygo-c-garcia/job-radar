@@ -1,0 +1,61 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["src/*/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^[^.]|\\.\\./",
+                "message": "The domain imports only files of its own domain folder, as ./file.js."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/*/domain/**/*.spec.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!vitest", "!./**"],
+                "message": "Domain tests import only vitest and files of their own domain folder."
+              },
+              {
+                "regex": "\\.\\./",
+                "message": "Domain tests import only vitest and files of their own domain folder."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["src/*/application/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "/(infrastructure|presentation)(/|$)",
+                "message": "The application layer does not know infrastructure or presentation."
+              },
+              {
+                "regex": "^(typeorm|@nestjs/typeorm|cheerio|zod)(/|$)",
+                "message": "Libraries of the outer layers stay out of the application layer."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}
