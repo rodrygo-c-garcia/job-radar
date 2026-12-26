@@ -1,12 +1,20 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountOpenOpenings } from '../openings/application/count-open-openings.js';
 import { RegisterOpenings } from '../openings/application/register-openings.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import { CollectSource } from './application/collect-source.js';
+import { CollectSources } from './application/collect-sources.js';
+import type { JobSource } from './application/job-source.js';
 import type { SourceRunRepository } from './application/source-run-repository.js';
+import { createJobSources } from './infrastructure/job-sources.js';
 import { SourceRunEntity } from './infrastructure/source-run.entity.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-repository.js';
+import { CollectionLogger } from './presentation/collection-logger.js';
+import { ScheduledCollection } from './presentation/scheduled-collection.js';
+
+/** Token of the list of sources. The end-to-end tests replace it. */
+export const JOB_SOURCES = Symbol('JOB_SOURCES');
 
 @Module({
   imports: [TypeOrmModule.forFeature([SourceRunEntity]), OpeningsModule],
@@ -27,6 +35,24 @@ import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-
           () => new Date(),
         ),
     },
+    { provide: JOB_SOURCES, useFactory: createJobSources },
+    {
+      provide: CollectSources,
+      inject: [JOB_SOURCES, CollectSource, TypeOrmSourceRunRepository],
+      useFactory: (
+        sources: JobSource[],
+        collectSource: CollectSource,
+        runs: SourceRunRepository,
+      ) =>
+        new CollectSources(
+          sources,
+          collectSource,
+          runs,
+          new CollectionLogger(new Logger(CollectSources.name)),
+          () => new Date(),
+        ),
+    },
+    ScheduledCollection,
   ],
   exports: [CollectSource],
 })

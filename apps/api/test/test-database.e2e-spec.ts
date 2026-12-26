@@ -56,6 +56,16 @@ describe('startTestApp', () => {
       );
     },
   );
+
+  it('refuses to collect the real sources', async () => {
+    vi.stubEnv('COLLECTION_ENABLED', 'true');
+    vi.resetModules();
+    const reloaded = await import('./support/start-test-app.js');
+
+    await expect(reloaded.startTestApp()).rejects.toThrow(
+      'Refusing to start: the collection is on and would read the live sites',
+    );
+  });
 });
 
 describe('recreateTestDatabase', () => {

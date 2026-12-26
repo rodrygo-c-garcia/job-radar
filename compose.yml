@@ -26,6 +26,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # Time to finish reading a source before stopping.
+    stop_grace_period: 1m
     # The API needs every setting. The database gets only its own.
     env_file: .env
     environment:

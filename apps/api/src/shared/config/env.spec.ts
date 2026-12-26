@@ -11,6 +11,7 @@ describe('validateEnv', () => {
   it('stays on the local interface by default', () => {
     expect(validateEnv(database)).toEqual({
       ...database,
+      COLLECTION_ENABLED: true,
       HOST: '127.0.0.1',
       PORT: 3000,
       POSTGRES_HOST: '127.0.0.1',
@@ -27,6 +28,23 @@ describe('validateEnv', () => {
     expect(env.PORT).toBe(8080);
     expect(env.POSTGRES_PORT).toBe(5432);
   });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('reads COLLECTION_ENABLED=%s', (value, expected) => {
+    const env = validateEnv({ ...database, COLLECTION_ENABLED: value });
+    expect(env.COLLECTION_ENABLED).toBe(expected);
+  });
+
+  it.each(['', 'False', 'flase', '0', 'no', ' false'])(
+    'refuses COLLECTION_ENABLED="%s"',
+    (value) => {
+      expect(() =>
+        validateEnv({ ...database, COLLECTION_ENABLED: value }),
+      ).toThrow(/COLLECTION_ENABLED/);
+    },
+  );
 
   it.each(['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB'])(
     'requires %s',

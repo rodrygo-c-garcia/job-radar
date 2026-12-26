@@ -1,36 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
+import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
 import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
 import { RegisterOpenings } from '../../openings/application/register-openings.js';
-import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { CollectSource } from './collect-source.js';
 import {
   type CollectedOpening,
   type JobSource,
   SourceReadError,
 } from './job-source.js';
-import type { SourceRunRepository } from './source-run-repository.js';
 
 const START = new Date('2026-03-10T11:00:00Z');
 const READ_MS = 5_000;
-
-class InMemoryRuns implements SourceRunRepository {
-  readonly saved: SourceRun[] = [];
-
-  findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]> {
-    const statuses = this.saved
-      .filter((run) => run.sourceId === sourceId)
-      .map(({ status }) => status);
-    return Promise.resolve(
-      statuses.slice(Math.max(statuses.lastIndexOf('ok'), 0)),
-    );
-  }
-
-  save(run: SourceRun): Promise<void> {
-    this.saved.push(run);
-    return Promise.resolve();
-  }
-}
 
 function collected(
   externalId: string,
@@ -53,13 +34,13 @@ function collected(
 
 describe('CollectSource', () => {
   let now: Date;
-  let runs: InMemoryRuns;
+  let runs: InMemorySourceRuns;
   let openings: InMemoryOpenings;
   let collectSource: CollectSource;
 
   beforeEach(() => {
     now = START;
-    runs = new InMemoryRuns();
+    runs = new InMemorySourceRuns();
     openings = new InMemoryOpenings();
     collectSource = new CollectSource(
       new RegisterOpenings(openings),
@@ -169,10 +150,16 @@ describe('CollectSource', () => {
     ['an error without a message', new TypeError(), 'TypeError'],
     ['something that is not an error', 'broken', 'broken'],
   ])('saves the text of %s', async (_, error: unknown, text) => {
-    const { run } = await collect(() => {
+    const { run, cause } = await collect(() => {
       throw error;
     });
     expect(run).toMatchObject({ status: 'failed', error: text });
+    expect(cause).toBe(error);
+  });
+
+  it('gives no cause when the run did not fail', async () => {
+    expect((await answers('1')).cause).toBeUndefined();
+    expect((await answersZero()).cause).toBeUndefined();
   });
 
   it('saves a failed run when the registration fails', async () => {

@@ -27,6 +27,14 @@ export class TypeOrmSourceRunRepository implements SourceRunRepository {
     return runs.map(({ status }) => status);
   }
 
+  async findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]> {
+    const runs = await this.runs.find({
+      select: { id: true, status: true },
+      where: { sourceId, startedAt: MoreThanOrEqual(since) },
+    });
+    return runs.map(({ status }) => status);
+  }
+
   async save(run: SourceRun): Promise<void> {
     await this.runs.insert(toRow(run));
   }
