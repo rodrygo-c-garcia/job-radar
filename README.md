@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com adapter and the city and software filters are ready; storage, schedule and alerts come next.
+**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters and the storage of openings are ready; schedule and alerts come next.
 
 ## Structure
 
