@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { aJob, aMatch } from '../../../testing/openings';
-import { fitText, pickClosingSoon, pickFeatured } from './highlights';
+import {
+  fitText,
+  pickClosingSoon,
+  pickClosingToday,
+  pickFeatured,
+  seeAllText,
+} from './highlights';
 import type { Job } from './opening';
 
 /** The 26th at 15:00 in Bolivia. */
@@ -108,5 +114,33 @@ describe('fitText', () => {
       aJob(2, 90, { status: 'closed' }),
     ];
     expect(fitText(jobs, now)).toBe('Estás al día');
+  });
+});
+
+describe('seeAllText', () => {
+  it.each([
+    [[90, 75, 60], 'Ver las 2 que van con vos'],
+    [[90, 45], 'Ver la que va con vos'],
+    [[74, null], 'Ver tus vacantes'],
+    [[], 'Ver tus vacantes'],
+  ])('%j says "%s"', (scores, text) => {
+    const jobs = scores.map((score, id) => aJob(id, score));
+    expect(seeAllText(jobs, now)).toBe(text);
+  });
+});
+
+describe('pickClosingToday', () => {
+  it('has the ones to decide that close today, the best first', () => {
+    const jobs = [
+      aJob(1, null, closesIn(0)),
+      aJob(2, 60, closesIn(0)),
+      aJob(3, 90, closesIn(0), { status: 'applied' }),
+      aJob(4, 90, closesIn(1)),
+      aJob(5, 90, { ...closesIn(0), status: 'closed' }),
+      aJob(6, 90),
+    ];
+    expect(
+      pickClosingToday(jobs, now).map(({ opening }) => opening.id),
+    ).toEqual([2, 1]);
   });
 });

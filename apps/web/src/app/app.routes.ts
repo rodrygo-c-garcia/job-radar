@@ -1,7 +1,12 @@
 import type { Routes } from '@angular/router';
 
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', redirectTo: 'vacantes' },
+  {
+    path: '',
+    pathMatch: 'full',
+    title: 'Job Radar',
+    loadComponent: () => import('./cover/cover').then((file) => file.Cover),
+  },
   {
     path: 'vacantes',
     title: 'Vacantes | Job Radar',
