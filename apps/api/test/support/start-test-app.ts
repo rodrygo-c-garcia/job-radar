@@ -1,6 +1,6 @@
 import type { Server } from 'node:http';
 import { resolve } from 'node:path';
-import type { INestApplication } from '@nestjs/common';
+import type { INestApplication, Type } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
@@ -21,6 +21,8 @@ export interface TestAppOptions {
   telegram?: typeof fetch;
   /** Replaces the requests to Gemini. Required to start with its key set. */
   gemini?: typeof fetch;
+  /** Added to the ones of the app. */
+  controllers?: Type[];
 }
 
 /**
@@ -34,6 +36,7 @@ export async function startTestApp({
   sources,
   telegram,
   gemini,
+  controllers,
 }: TestAppOptions = {}): Promise<INestApplication<Server>> {
   // Checked before AppModule exists, because creating it already connects.
   const { database, collects, alerts, asksGemini, profileDir } =
@@ -68,7 +71,10 @@ export async function startTestApp({
     );
   }
 
-  const builder = Test.createTestingModule({ imports: [AppModule] });
+  const builder = Test.createTestingModule({
+    imports: [AppModule],
+    controllers,
+  });
   if (sources) builder.overrideProvider(JOB_SOURCES).useValue(sources);
   if (telegram) builder.overrideProvider(TELEGRAM_FETCH).useValue(telegram);
   if (gemini) builder.overrideProvider(GEMINI_FETCH).useValue(gemini);
