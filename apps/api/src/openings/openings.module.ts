@@ -1,0 +1,21 @@
+import { Module } from '@nestjs/common';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import type { OpeningRepository } from './application/opening-repository.js';
+import { RegisterOpenings } from './application/register-openings.js';
+import { OpeningEntity } from './infrastructure/opening.entity.js';
+import { TypeOrmOpeningRepository } from './infrastructure/typeorm-opening-repository.js';
+
+@Module({
+  imports: [TypeOrmModule.forFeature([OpeningEntity])],
+  providers: [
+    TypeOrmOpeningRepository,
+    {
+      provide: RegisterOpenings,
+      inject: [TypeOrmOpeningRepository],
+      useFactory: (repository: OpeningRepository) =>
+        new RegisterOpenings(repository),
+    },
+  ],
+  exports: [RegisterOpenings],
+})
+export class OpeningsModule {}
