@@ -239,36 +239,87 @@ describe('CollectSources', () => {
       expect(reads()).toEqual([0, 1, 1]);
     });
 
-    it('does not repeat an unsaved run after a saved failure', async () => {
-      const read = vi.spyOn(a, 'fetchOpenings').mockRejectedValue(noNetwork);
-      await collectSources.execute();
-      vi.spyOn(runs, 'save').mockRejectedValueOnce(new Error('disk full'));
-      now = FIVE_PAST_ELEVEN;
-      await collectSources.execute();
-      now = BEFORE_THREE;
-      await collectSources.execute();
-      expect(read).toHaveBeenCalledTimes(2);
+    describe('and the run of a source cannot be saved', () => {
+      const diskFull = new Error('disk full');
 
-      now = THREE;
-      await collectSources.execute();
-      expect(read).toHaveBeenCalledTimes(3);
+      it('counts the visit as a failed attempt, up to three', async () => {
+        const save = runs.save.bind(runs);
+        runs.save = (run) =>
+          run.sourceId === 'a' ? Promise.reject(diskFull) : save(run);
+        for (const minute of ['00', '05', '10', '15', '20']) {
+          now = new Date(`2026-03-10T11:${minute}:00-04:00`);
+          await collectSources.execute();
+        }
+        expect(reads()).toEqual([3, 1, 1]);
+        expect(reporter.events).toEqual([
+          'a history failed',
+          'b ok',
+          'c ok',
+          'a history failed',
+          'a history failed',
+        ]);
+
+        now = THREE;
+        await collectSources.execute();
+        expect(reads()).toEqual([4, 2, 2]);
+      });
+
+      it('tries again at the next check, until it is saved', async () => {
+        vi.spyOn(runs, 'save').mockRejectedValueOnce(diskFull);
+        await collectSources.execute();
+        now = FIVE_PAST_ELEVEN;
+        await collectSources.execute();
+        now = BEFORE_THREE;
+        await collectSources.execute();
+        expect(reads()).toEqual([2, 1, 1]);
+        expect(reporter.events).toEqual([
+          'a history failed',
+          'b ok',
+          'c ok',
+          'a ok',
+        ]);
+      });
+
+      // The unsaved visit is one of the three, wherever it falls.
+      it.each([1, 2, 3])(
+        'adds it to the saved failures, as attempt %i',
+        async (unsaved) => {
+          const read = vi
+            .spyOn(a, 'fetchOpenings')
+            .mockRejectedValue(noNetwork);
+          const save = runs.save.bind(runs);
+          runs.save = (run) =>
+            run.sourceId === 'a' && read.mock.calls.length === unsaved
+              ? Promise.reject(diskFull)
+              : save(run);
+          for (const minute of ['00', '05', '10', '15', '20']) {
+            now = new Date(`2026-03-10T11:${minute}:00-04:00`);
+            await collectSources.execute();
+          }
+          expect(read).toHaveBeenCalledTimes(3);
+        },
+      );
     });
 
-    it('does not repeat a source whose run could not be saved', async () => {
-      const save = runs.save.bind(runs);
-      runs.save = (run) =>
-        run.sourceId === 'a'
-          ? Promise.reject(new Error('connection lost'))
-          : save(run);
-      await collectSources.execute();
-      now = BEFORE_THREE;
-      await collectSources.execute();
-      expect(reads()).toEqual([1, 1, 1]);
-      expect(reporter.events).toEqual(['a history failed', 'b ok', 'c ok']);
+    describe('and the clock goes back before the scheduled time', () => {
+      it('does not repeat a saved visit', async () => {
+        await collectSources.execute();
+        now = BEFORE_ELEVEN;
+        await collectSources.execute();
+        now = ELEVEN;
+        await collectSources.execute();
+        expect(reads()).toEqual([1, 1, 1]);
+      });
 
-      now = THREE;
-      await collectSources.execute();
-      expect(reads()).toEqual([2, 2, 2]);
+      it('still counts the visits that could not be saved', async () => {
+        vi.spyOn(runs, 'save').mockRejectedValue(new Error('disk full'));
+        await collectSources.execute();
+        await collectSources.execute();
+        await collectSources.execute();
+        now = BEFORE_ELEVEN;
+        await collectSources.execute();
+        expect(reads()).toEqual([3, 3, 3]);
+      });
     });
 
     // The first one decides whether the source is due. The second one is read
