@@ -80,6 +80,8 @@ Stop `pnpm dev` first: both use port 3000.
 
 The API also applies pending migrations when it starts.
 
+`pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`.
+
 ## License
 
 [MIT](LICENSE)
