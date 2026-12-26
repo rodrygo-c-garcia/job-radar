@@ -47,6 +47,12 @@ export interface AnalysisRepository {
 
   findCurrent(openingId: number): Promise<Analysis | null>;
 
+  /**
+   * The current one of each of these openings, in any order. It is asked every
+   * minute, so a reading that does not fit is left out without a report.
+   */
+  findCurrentOf(openingIds: readonly number[]): Promise<Analysis[]>;
+
   /** Only the current analysis of each opening. */
   listCurrent(
     filters: AnalysisFilters,

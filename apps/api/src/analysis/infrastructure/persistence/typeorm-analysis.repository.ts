@@ -86,15 +86,18 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
     return entity && this.read(entity);
   }
 
+  async findCurrentOf(openingIds: readonly number[]): Promise<Analysis[]> {
+    const entities = await this.currentOf(openingIds).getMany();
+    return entities
+      .filter(({ reading }) => jobReadingSchema.safeParse(reading).success)
+      .map(toAnalysis);
+  }
+
   async listCurrent(
     { openingIds, levels }: AnalysisFilters,
     { limit, offset }: { limit: number; offset: number },
   ): Promise<FoundAnalyses> {
-    // One array is one parameter, so any number of ids fits.
-    const query = this.current().andWhere(
-      'analysis.openingId = ANY(CAST(:openingIds AS integer[]))',
-      { openingIds },
-    );
+    const query = this.currentOf(openingIds);
     if (levels) query.andWhere('analysis.level IN (:...levels)', { levels });
 
     const [entities, total] = await query
@@ -154,6 +157,16 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
          WHERE newer.opening_id = analysis.opening_id
            AND (newer.analyzed_at, newer.id) > (analysis.analyzed_at, analysis.id)
        )`,
+    );
+  }
+
+  private currentOf(
+    openingIds: readonly number[],
+  ): SelectQueryBuilder<AnalysisOrmEntity> {
+    // One array is one parameter, so any number of ids fits.
+    return this.current().andWhere(
+      'analysis.openingId = ANY(CAST(:openingIds AS integer[]))',
+      { openingIds },
     );
   }
 

@@ -27,8 +27,12 @@ import {
   type ProfileReader,
 } from './application/ports/profile-reader.port.js';
 import { AnalyzeOpeningsUseCase } from './application/use-cases/analyze-openings.use-case.js';
+import { FindMatchesUseCase } from './application/use-cases/find-matches.use-case.js';
 import { GetAnalysisUseCase } from './application/use-cases/get-analysis.use-case.js';
-import { GetCandidateProfileUseCase } from './application/use-cases/get-candidate-profile.use-case.js';
+import {
+  type CurrentProfile,
+  GetCandidateProfileUseCase,
+} from './application/use-cases/get-candidate-profile.use-case.js';
 import { ListAnalysesUseCase } from './application/use-cases/list-analyses.use-case.js';
 import { RescoreAnalysesUseCase } from './application/use-cases/rescore-analyses.use-case.js';
 import { SaveAnalysisUseCase } from './application/use-cases/save-analysis.use-case.js';
@@ -46,6 +50,9 @@ import { ScoreUpdate } from './presentation/score-update.js';
 
 /** Token of what makes the requests to Gemini. The tests replace it. */
 export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
+
+/** Token of the profile that is compared while the app runs. */
+const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
 
 @Module({
   imports: [
@@ -86,6 +93,17 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
       },
     },
     {
+      provide: ANALYSIS_PROFILE,
+      inject: [JOB_READER, GetCandidateProfileUseCase],
+      // Null when the analysis is off. The profile is read only here, so one
+      // that is being edited is not paid for each time it is saved.
+      useFactory: (
+        reader: JobReader | null,
+        getProfile: GetCandidateProfileUseCase,
+      ): Promise<CurrentProfile | null> | null =>
+        reader && findUsableProfile(getProfile),
+    },
+    {
       provide: SaveAnalysisUseCase,
       inject: [ANALYSIS_REPOSITORY],
       useFactory: (analyses: AnalysisRepository) =>
@@ -95,7 +113,7 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
       provide: AnalyzeOpeningsUseCase,
       inject: [
         JOB_READER,
-        GetCandidateProfileUseCase,
+        ANALYSIS_PROFILE,
         ListOpeningsUseCase,
         FindOpeningsByIdUseCase,
         CollectSourcesUseCase,
@@ -103,19 +121,17 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
         SaveAnalysisUseCase,
         ATTEMPT_HISTORY,
       ],
-      // Null when the analysis is off. The profile is read only here, so one
-      // that is being edited is not paid for each time it is saved.
-      useFactory: async (
+      // Null when the analysis is off.
+      useFactory: (
         reader: JobReader | null,
-        getProfile: GetCandidateProfileUseCase,
+        profile: CurrentProfile | null,
         listOpenings: ListOpeningsUseCase,
         findOpenings: FindOpeningsByIdUseCase,
         collection: CollectSourcesUseCase,
         analyses: AnalysisRepository,
         saveAnalysis: SaveAnalysisUseCase,
         attempts: AttemptHistory,
-      ): Promise<AnalyzeOpeningsUseCase | null> => {
-        const profile = reader && (await findUsableProfile(getProfile));
+      ): AnalyzeOpeningsUseCase | null => {
         if (!reader || !profile) return null;
         return new AnalyzeOpeningsUseCase({
           listOpenings,
@@ -130,6 +146,30 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
           now: () => new Date(),
         });
       },
+    },
+    {
+      provide: FindMatchesUseCase,
+      inject: [
+        ANALYSIS_REPOSITORY,
+        FindOpeningsByIdUseCase,
+        ATTEMPT_HISTORY,
+        JOB_READER,
+        ANALYSIS_PROFILE,
+      ],
+      useFactory: (
+        analyses: AnalysisRepository,
+        findOpenings: FindOpeningsByIdUseCase,
+        attempts: AttemptHistory,
+        reader: JobReader | null,
+        profile: CurrentProfile | null,
+      ) =>
+        new FindMatchesUseCase(
+          analyses,
+          findOpenings,
+          attempts,
+          reader &&
+            profile && { version: profile.version, model: reader.model },
+        ),
     },
     {
       provide: RescoreAnalysesUseCase,
@@ -175,5 +215,6 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
     ScoreUpdate,
     ScheduledAnalysis,
   ],
+  exports: [FindMatchesUseCase],
 })
 export class AnalysisModule {}

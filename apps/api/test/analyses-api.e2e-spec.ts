@@ -645,6 +645,26 @@ describe('analyses API', () => {
     });
   });
 
+  it('gives the current analysis of several openings, without a damaged one', async () => {
+    await store([100, 88, 75]);
+    await register([publish('1'), publish('2'), publish('3'), publish('4')]);
+    await analyze('1', READINGS[63], SECOND);
+    await database.query(
+      `UPDATE job_analysis SET reading = '{}' WHERE opening_id = $1`,
+      [await idOf('2')],
+    );
+    const ids = await Promise.all(['1', '2', '4'].map(idOf));
+    const repository = app.get<AnalysisRepository>(ANALYSIS_REPOSITORY, {
+      strict: false,
+    });
+    expect(await repository.findCurrentOf(ids)).toMatchObject([
+      { openingId: ids[0], score: 63, analyzedAt: SECOND },
+    ]);
+    expect(await repository.findCurrentOf([])).toEqual([]);
+    // It is asked every minute.
+    expect(failed).not.toHaveBeenCalled();
+  });
+
   it('has no way to change an analysis', async () => {
     await store([100]);
     const path = `/analyses/${await idOf('1')}`;
