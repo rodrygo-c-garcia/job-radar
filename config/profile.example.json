@@ -1,0 +1,19 @@
+{
+  "note": "Invented person. This file wins when the three disagree. The notes are not sent to the AI.",
+  "target": "Desarrolladora backend semi senior",
+  "yearsOfExperience": 3,
+  "degree": "Ingeniería de Sistemas, titulada",
+  "cities": ["Santa Cruz", "Cochabamba"],
+  "modalities": ["Remoto", "Híbrido"],
+  "strong": ["Java", "Spring Boot", "PostgreSQL", "Git"],
+  "domain": ["Reservas de hoteles", "Inventarios"],
+  "alsoUsed": ["Docker", "Angular"],
+  "familiarOnly": ["Python"],
+  "notConfirmed": ["Kubernetes", "AWS"],
+  "limits": ["Sin experiencia liderando equipos"],
+  "neverSend": ["Ana Inventada", "anainventada"],
+  "languages": {
+    "spanish": "Nativo",
+    "english": "Lectura técnica"
+  }
+}

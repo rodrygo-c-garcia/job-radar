@@ -1,4 +1,5 @@
 import type { Server } from 'node:http';
+import { resolve } from 'node:path';
 import type { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
@@ -9,7 +10,7 @@ import {
   type JobSource,
 } from '../../src/collection/application/ports/job-source.port.js';
 import { TELEGRAM_FETCH } from '../../src/notifications/notifications.module.js';
-import type { Env } from '../../src/shared/config/env.js';
+import { DEFAULT_PROFILE_DIR, type Env } from '../../src/shared/config/env.js';
 import { isTestDatabase } from './test-database.js';
 
 export interface TestAppOptions {
@@ -23,14 +24,15 @@ export interface TestAppOptions {
  * Starts the whole app for an end-to-end suite. The app applies migrations and
  * the suites delete rows, so it only starts on a test database. With the
  * collection on it reads its sources, so it only starts with the ones given,
- * and with the alerts on it only starts with a false Telegram.
+ * and with the alerts on it only starts with a false Telegram. It never starts
+ * with the private files of the candidate.
  */
 export async function startTestApp({
   sources,
   telegram,
 }: TestAppOptions = {}): Promise<INestApplication<Server>> {
   // Checked before AppModule exists, because creating it already connects.
-  const { database, collects, alerts } = await configuredSettings();
+  const { database, collects, alerts, profileDir } = await configuredSettings();
   if (!isTestDatabase(database)) {
     throw new Error(
       `Refusing to start on "${database}": it is not a test database`,
@@ -49,12 +51,24 @@ export async function startTestApp({
     );
   }
 
+  if (resolve(profileDir) === DEFAULT_PROFILE_DIR) {
+    throw new Error(
+      'Refusing to start: it would read the private files of the candidate',
+    );
+  }
+
   const builder = Test.createTestingModule({ imports: [AppModule] });
   if (sources) builder.overrideProvider(JOB_SOURCES).useValue(sources);
   if (telegram) builder.overrideProvider(TELEGRAM_FETCH).useValue(telegram);
   const module = await builder.compile();
   const app = module.createNestApplication<INestApplication<Server>>();
-  await app.init();
+  try {
+    await app.init();
+  } catch (error) {
+    // Nobody else can close it, and it is already connected.
+    await app.close();
+    throw error;
+  }
   return app;
 }
 
@@ -67,6 +81,7 @@ async function configuredSettings() {
   const database = config.get('POSTGRES_DB', { infer: true });
   const collects = config.get('COLLECTION_ENABLED', { infer: true });
   const alerts = config.get('TELEGRAM_BOT_TOKEN', { infer: true }) !== '';
+  const profileDir = config.get('PROFILE_DIR', { infer: true });
   await settings.close();
-  return { database, collects, alerts };
+  return { database, collects, alerts, profileDir };
 }

@@ -6,11 +6,11 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 
 ## Structure
 
-| Path       | Content                                                     |
-| ---------- | ----------------------------------------------------------- |
-| `apps/api` | NestJS API and collector                                    |
-| `apps/web` | Angular panel, added in phase 3                             |
-| `config`   | Candidate profile. The `*.local.json` files stay out of git |
+| Path       | Content                                                                      |
+| ---------- | ---------------------------------------------------------------------------- |
+| `apps/api` | NestJS API and collector                                                     |
+| `apps/web` | Angular panel, added in phase 3                                              |
+| `config`   | Candidate profile and its examples. The `*.local.json` files stay out of git |
 
 ## Roadmap
 
@@ -134,6 +134,31 @@ What arrives about the sources, such as `bnb.evaluar.com`:
 
 Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
+## Describe the candidate
+
+The analysis of phase 2 compares each opening with one candidate, who is described in three files of `config`. They are private and git ignores them. Start from the examples, which have an invented person:
+
+```bash
+for name in profile cv portfolio; do
+  cp -n "config/$name.example.json" "config/$name.local.json"
+done
+```
+
+| File                   | Content                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------- |
+| `profile.local.json`   | Goal, confirmed skills, what is not confirmed, limits and languages. It wins over the other two |
+| `cv.local.json`        | Jobs, studies and skills. Each `stack` and `value` is a list of names separated by commas       |
+| `portfolio.local.json` | Projects, each with what is done (`stack`) and what is only planned (`planned`)                 |
+
+- **What can be sent to the AI:** the fields of the examples, except `note`, `neverSend` and the `url` of a project. The AI will know each project by an id made from its name. Any other field is ignored.
+- **What is not a skill:** a name in `notConfirmed` leaves the lists of skills of the three files, however it is written: `C#/.NET` also takes away `ASP.NET Core`, and `AWS (S3, SQS)` takes away `S3`. A related name stays if the profile lists it, as `Spring Boot` when only `Spring` is not confirmed. A name in `planned` works the same way in the `stack` of its project and in the skills of the CV, and there a related name also stays if a job or another project has it. The sentences are not changed.
+- **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
+- **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
+
+The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change.
+
+In Docker the folder is mounted read-only, and the image never has the files.
+
 ## Read the openings
 
 Two read-only endpoints answer in JSON. There is no login, so keep the API on your computer.
@@ -170,18 +195,19 @@ curl http://127.0.0.1:3000/openings/1
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default        | Use                                                                                              |
-| -------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`      | none, required | Database user                                                                                    |
-| `POSTGRES_PASSWORD`  | none, required | Database password. Keep the single quotes if it has symbols                                      |
-| `POSTGRES_DB`        | none, required | Database name                                                                                    |
-| `POSTGRES_HOST`      | `127.0.0.1`    | Database address for `pnpm dev`                                                                  |
-| `POSTGRES_PORT`      | `5433`         | Database port on your computer                                                                   |
-| `HOST`               | `127.0.0.1`    | Interface the API listens on. Keep it local: there is no login                                   |
-| `PORT`               | `3000`         | API port                                                                                         |
-| `COLLECTION_ENABLED` | `true`         | `false` turns off the collection, on start and later. Other values stop the app                  |
-| `TELEGRAM_BOT_TOKEN` | none           | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
-| `TELEGRAM_CHAT_ID`   | none           | Chat that gets the alerts. Setting only one of the two stops the app                             |
+| Variable             | Default              | Use                                                                                              |
+| -------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
+| `POSTGRES_USER`      | none, required       | Database user                                                                                    |
+| `POSTGRES_PASSWORD`  | none, required       | Database password. Keep the single quotes if it has symbols                                      |
+| `POSTGRES_DB`        | none, required       | Database name                                                                                    |
+| `POSTGRES_HOST`      | `127.0.0.1`          | Database address for `pnpm dev`                                                                  |
+| `POSTGRES_PORT`      | `5433`               | Database port on your computer                                                                   |
+| `HOST`               | `127.0.0.1`          | Interface the API listens on. Keep it local: there is no login                                   |
+| `PORT`               | `3000`               | API port                                                                                         |
+| `PROFILE_DIR`        | `config` in the root | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
+| `COLLECTION_ENABLED` | `true`               | `false` turns off the collection, on start and later. Other values stop the app                  |
+| `TELEGRAM_BOT_TOKEN` | none                 | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
+| `TELEGRAM_CHAT_ID`   | none                 | Chat that gets the alerts. Setting only one of the two stops the app                             |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 

@@ -38,6 +38,10 @@ services:
       # Inside the Compose network, not the address used on the computer.
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
+      PROFILE_DIR: /app/config
+    volumes:
+      # The private files of the candidate, which are never in the image.
+      - ./config:/app/config:ro
     ports:
       - '127.0.0.1:${PORT:-3000}:3000'
 

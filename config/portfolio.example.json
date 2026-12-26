@@ -1,0 +1,31 @@
+{
+  "note": "Invented projects. The url of a case is not sent to the AI, and no other text can have one.",
+  "cases": [
+    {
+      "name": "Inventario Simple",
+      "year": "2024",
+      "url": "https://inventario.example.com/",
+      "status": "En producción",
+      "role": "Diseño y desarrollo completo",
+      "stack": ["Java", "Spring Boot", "PostgreSQL", "Angular"],
+      "planned": ["Redis"],
+      "summary": "Inventario para tiendas pequeñas con varias sucursales.",
+      "problem": "Dos ventas a la vez podían dejar el stock en negativo.",
+      "decisions": [
+        {
+          "pattern": "Bloqueo optimista",
+          "quote": "Dos ventas nunca descuentan la misma unidad",
+          "why": "Los choques son raros, así que reintentar cuesta menos que bloquear."
+        },
+        {
+          "pattern": "Monolito modular",
+          "quote": "Un solo despliegue para una sola persona"
+        }
+      ],
+      "testing": "Pruebas de integración con una base de datos real.",
+      "contribution": ["Modelo de datos", "API", "Panel web"],
+      "outcome": "Lo usan 3 tiendas inventadas.",
+      "lessons": "Medir antes de agregar una caché."
+    }
+  ]
+}
