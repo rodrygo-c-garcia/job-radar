@@ -42,7 +42,10 @@ describe('reader of jobs', () => {
       await import('../src/analysis/application/ports/job-reader.port.js');
     const { GetCandidateProfileUseCase } =
       await import('../src/analysis/application/use-cases/get-candidate-profile.use-case.js');
+    const { SchedulerRegistry } = await import('@nestjs/schedule');
     app = await startTestApp({ gemini });
+    // Its own check would ask for what other suites stored.
+    app.get(SchedulerRegistry).deleteCronJob('analysis');
     return {
       reader: app.get<JobReader | null>(JOB_READER, { strict: false }),
       current: await app

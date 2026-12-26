@@ -1,6 +1,12 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { MoreThan, Not, Repository, type SelectQueryBuilder } from 'typeorm';
+import {
+  In,
+  MoreThan,
+  Not,
+  Repository,
+  type SelectQueryBuilder,
+} from 'typeorm';
 import type {
   AnalysisFilters,
   AnalysisRepository,
@@ -9,8 +15,13 @@ import type {
 } from '../../application/ports/analysis-repository.port.js';
 import type { Analysis } from '../../domain/analysis.js';
 import type { MatchScore } from '../../domain/match-score.js';
+import type {
+  AnalysisVersions,
+  StoredVersions,
+} from '../../domain/pending-analysis.js';
 import { toAnalysis, toRow } from './analysis.mapper.js';
 import { AnalysisOrmEntity } from './analysis.orm-entity.js';
+import { jobReadingSchema } from './job-reading.schema.js';
 
 /** How many readings are in memory while the scores are computed again. */
 const BATCH_SIZE = 500;
@@ -30,6 +41,42 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       'profileVersion',
       'contentVersion',
     ]);
+  }
+
+  async find({
+    openingId,
+    profileVersion,
+    contentVersion,
+  }: AnalysisVersions): Promise<Analysis | null> {
+    const entity = await this.analyses.findOneBy({
+      openingId,
+      profileVersion,
+      contentVersion,
+    });
+    return entity && this.read(entity);
+  }
+
+  async findVersions(openingIds: readonly number[]): Promise<StoredVersions[]> {
+    const entities = await this.analyses.find({
+      select: {
+        id: true,
+        openingId: true,
+        profileVersion: true,
+        contentVersion: true,
+        reading: true,
+      },
+      where: { openingId: In(openingIds) },
+      // As in `current`.
+      order: { analyzedAt: 'ASC', id: 'ASC' },
+    });
+    return entities.map(
+      ({ openingId, profileVersion, contentVersion, reading }) => ({
+        openingId,
+        profileVersion,
+        contentVersion,
+        isReadable: jobReadingSchema.safeParse(reading).success,
+      }),
+    );
   }
 
   async findCurrent(openingId: number): Promise<Analysis | null> {

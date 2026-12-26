@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready.
+**Status:** phase 2 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and gives it a score, which the alerts do not have yet.
 
 ## Structure
 
@@ -161,7 +161,9 @@ In Docker the folder is mounted read-only, and the image never has the files.
 
 ## Ask Gemini
 
-The AI is Gemini, from Google. It is off without `GEMINI_API_KEY` in your `.env` file or without the profile of the candidate, and everything else works. The setting `GEMINI_MODEL` changes the model. For now nothing asks it, so a key sends nothing and costs nothing yet.
+The AI is Gemini, from Google. It is off without `GEMINI_API_KEY` in your `.env` file or without the profile of the candidate, and everything else works. The setting `GEMINI_MODEL` changes the model. When the API starts, its log says whether the analysis is on, with its model, or off and why.
+
+**With both, it starts to spend at once:** within a minute it asks for every open opening that fits. In the first tests a request cost about 0.0033 USD.
 
 ```ini
 GEMINI_API_KEY=the-key-of-your-project
@@ -178,11 +180,48 @@ Each request has one opening:
 
 The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a requirement that asks only for technologies that are not confirmed, or only planned, is missing, and one that asks for them together with something else is met in part at most. When they are alternatives or examples, as in "Java o C#", what the AI says stays. What has no evidence is missing too. The key, the profile and the answer are never in an error.
 
+### Which openings, and when
+
+The API looks every minute for open development, data or AI openings in Santa Cruz, Cochabamba or remote that have no analysis for the current profile and content. It reads them one at a time, the newest posting first, and never starts a request while it visits the sources.
+
+- **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
+- **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
+- **Without the score in the alerts.** They go out as before, and do not wait for the analysis. For now the score is only in `GET /analyses`.
+
+### Its limits
+
+| What happens                                                    | What it does                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemini fails for a while or cannot be reached                   | Everything waits: 1 minute, 10 minutes and then 1 hour between requests, until one works. The next request takes the opening with fewest of these failures, and none is left out. An outage of 12 hours makes 14 requests, whatever the number of openings |
+| The answer for an opening is wrong                              | Tries that opening again after 1 minute, 10 minutes and 1 hour. The rest go on. After 4 requests it rests: each one is forgotten after its day and the 3 next ones                                                                                         |
+| Gemini blocks the content of an opening                         | Does not try that text again. If another source publishes the same job with another text, it reads that one                                                                                                                                                |
+| The key, the model or the billing is wrong                      | Everything waits an hour, and then another opening is tried, in case only that one causes it. The log says it once. A restart tries at once                                                                                                                |
+| 100 requests in one day, in Bolivian time                       | Everything waits until midnight. It is a barrier against a mistake of the app: the monthly limit of Google is the one of your account                                                                                                                      |
+| The API stops, or the database fails, before an answer is saved | The request may be paid and its answer lost. It counts as one of the 4, and the opening is tried again                                                                                                                                                     |
+| The stored reading of an open opening is damaged                | Asks for it again and replaces it                                                                                                                                                                                                                          |
+
+The waits are worked out from the stored requests, so a restart does not change them. A new version of the profile or of the posting, or another model, starts the count of 4 again. When the API stops, it waits up to 15 seconds for the request being made.
+
+### See what it spends
+
+The table `analysis_attempt` has every request, good or bad: its opening, versions, model, result, tokens and time, and nothing of its content. The result is `read`, `temporary`, `invalid`, `refused`, `settings`, or `unfinished` when the answer was lost. The requests and tokens of each day, with the user and the database of your `.env` file:
+
+```bash
+docker compose exec db psql -U job_radar -d job_radar -c "
+  SELECT (attempted_at AT TIME ZONE 'America/La_Paz')::date AS day, model,
+         count(*) AS requests,
+         count(*) FILTER (WHERE result <> 'read') AS failed,
+         sum(input_tokens) AS input,
+         sum(output_tokens) AS output,
+         sum(thought_tokens) AS thought
+  FROM analysis_attempt GROUP BY 1, 2 ORDER BY 1 DESC, 2"
+```
+
+Google charges by tokens: multiply them by the [prices](https://ai.google.dev/gemini-api/docs/pricing) of the model, where what it thought counts as output. A failed request can have no tokens here and still be charged, so the bill of Google is the exact number.
+
 ## How an opening is scored
 
-The rules of the score, the storage of the analyses and the reader that asks Gemini are ready, but nothing asks it yet: which openings it reads, and when, comes next. The alerts have no score for now.
-
-The AI will not give the score. It will read what a job asks for and say what the candidate meets, meets in part or misses. The code turns that into a number from 0 to 100, so the same reading always gives the same score.
+The AI does not give the score. It reads what a job asks for and says what the candidate meets, meets in part or misses. The code turns that into a number from 0 to 100, so the same reading always gives the same score.
 
 **Groups.** Each one is the average of its items: met counts 1, in part counts half and missing counts 0. A group that the job does not mention is left out, and the rest is scaled to 100.
 
@@ -203,7 +242,7 @@ The AI will not give the score. It will read what a job asks for and say what th
 | 2 or more years short, or senior or lead when no years are given        | 60      |
 | The job names no technology, so there is nothing to compare             | 70      |
 
-**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored but will have no alert.
+**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored.
 
 **An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
 
@@ -221,7 +260,7 @@ All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its 
 
 ## Read the analyses
 
-Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
+Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings, and an opening that two sources publish is there twice, with the same analysis.
 
 - `GET /analyses`: a page of analyses, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, and a summary of its opening.
 - `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the brakes, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.

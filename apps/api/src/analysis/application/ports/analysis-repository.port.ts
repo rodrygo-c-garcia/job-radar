@@ -1,5 +1,9 @@
 import type { Analysis } from '../../domain/analysis.js';
 import type { MatchLevel, MatchScore } from '../../domain/match-score.js';
+import type {
+  AnalysisVersions,
+  StoredVersions,
+} from '../../domain/pending-analysis.js';
 
 export const ANALYSIS_REPOSITORY = Symbol('ANALYSIS_REPOSITORY');
 
@@ -32,6 +36,14 @@ export interface RescoredAnalyses {
 export interface AnalysisRepository {
   /** Replaces the one with the same opening, profile and content. */
   save(analysis: Analysis): Promise<void>;
+
+  find(versions: AnalysisVersions): Promise<Analysis | null>;
+
+  /**
+   * Of every analysis of these openings, the oldest first. The last one of an
+   * opening is its current one. A reading that does not fit is not reported.
+   */
+  findVersions(openingIds: readonly number[]): Promise<StoredVersions[]>;
 
   findCurrent(openingId: number): Promise<Analysis | null>;
 

@@ -20,5 +20,6 @@ export interface Analysis {
   level: MatchLevel;
   /** Of the rules that gave the score. */
   rulesVersion: number;
+  /** Or when a stored reading was given to this opening, without a request. */
   analyzedAt: Date;
 }

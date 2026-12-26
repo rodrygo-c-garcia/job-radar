@@ -48,6 +48,7 @@ export class GeminiJobReader implements JobReader {
   async read(
     opening: OpeningContent,
     profile: CandidateProfile,
+    stop?: AbortSignal,
   ): Promise<ReadingResult> {
     if (!KEY_SHAPE.test(this.apiKey)) {
       return failed(
@@ -56,6 +57,7 @@ export class GeminiJobReader implements JobReader {
       );
     }
     const body = JSON.stringify(toGeminiRequest(this.model, opening, profile));
+    const timeout = AbortSignal.timeout(this.timeoutMs);
     let status: number;
     let answer: string;
     try {
@@ -69,12 +71,15 @@ export class GeminiJobReader implements JobReader {
         body,
         // Another address would get the key and the profile.
         redirect: 'error',
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: stop ? AbortSignal.any([stop, timeout]) : timeout,
       });
       status = response.status;
       // The timeout also covers the body.
       answer = await response.text();
     } catch (error) {
+      if (stop?.aborted) {
+        return failed('temporary', 'The request to Gemini was stopped');
+      }
       return networkFailure(error);
     }
     return toReadingResult(status, answer);
