@@ -17,6 +17,10 @@ export class InMemoryOpenings implements OpeningRepository {
     return Promise.resolve(changes);
   }
 
+  findBySource(sourceId: string): Promise<Opening[]> {
+    return Promise.resolve(this.ofSource(sourceId));
+  }
+
   countOpen(sourceId: string): Promise<number> {
     const open = this.ofSource(sourceId).filter(
       (opening) => opening.closedAt === null,
