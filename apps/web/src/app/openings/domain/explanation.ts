@@ -17,20 +17,12 @@ export interface ScoreGroup {
   maximum: number;
 }
 
-/** The highest score that something allows. The names can grow too. */
-export interface Brake {
-  name: string;
-  limit: number;
-}
-
 /** Everything that explains a score. */
 export interface Explanation extends Match {
   /** Null when there is no profile to compare with. */
   isProfileOutdated: boolean | null;
   isContentOutdated: boolean;
   groups: ScoreGroup[];
-  /** The lowest limit first. */
-  brakes: Brake[];
   requirements: Requirement[];
   warnings: string[];
   cvHighlights: string[];

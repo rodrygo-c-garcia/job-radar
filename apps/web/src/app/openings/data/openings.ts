@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import {
   catchError,
+  defer,
   EMPTY,
   expand,
   forkJoin,
@@ -13,11 +14,11 @@ import {
   tap,
   throwError,
 } from 'rxjs';
+import { keptReading } from '../../core/kept-reading';
 import type { Explanation } from '../domain/explanation';
-import type { ListedOpening, Match, Opening } from '../domain/opening';
-import type { StatusFilter } from '../domain/status-filter';
-
-type Status = StatusFilter['status'];
+import { joinJobs } from '../domain/join-jobs';
+import type { Job, Match, Opening } from '../domain/opening';
+import { Marks } from './marks';
 
 interface Page<T> {
   items: T[];
@@ -26,86 +27,93 @@ interface Page<T> {
   offset: number;
 }
 
-type AnalysisItem = Match & { opening: Opening };
-type AnalysisDetail = Explanation & { opening: Opening };
-type OpeningDetail = Opening & { description: string };
+/** What both lists and both details say of a job, next to the rest. */
+type JobMarks = Pick<Job, 'mark' | 'sameJob'>;
+type AnalysisItem = Match & JobMarks & { opening: Opening };
+type AnalysisDetail = Explanation & JobMarks & { opening: Opening };
+type OpeningItem = Opening & JobMarks;
+type OpeningDetail = OpeningItem & { description: string };
 
 /** `explanation` is null until the AI reads the opening. */
 export type OpeningReport =
-  | { opening: Opening; explanation: Explanation }
-  | { opening: Opening; explanation: null; description: string };
+  | { job: Job; explanation: Explanation }
+  | { job: Job; explanation: null; description: string };
 
 /** The most that the API gives at once. */
 const PAGE_SIZE = 100;
 
-/**
- * The openings of the API. It keeps the last lists, so that going back to one
- * shows it at once while it is read again.
- */
+/** The jobs of the API. `Marks` has what changed since they were read. */
 @Service()
 export class Openings {
   private readonly http = inject(HttpClient);
-  private readonly lists = new Map<Status, ListedOpening[]>();
+  private readonly marks = inject(Marks);
 
-  list(status: Status): Observable<ListedOpening[]> {
-    return forkJoin([
-      this.readAll<AnalysisItem>(`/api/analyses?status=${status}`),
-      this.readPending(status),
-    ]).pipe(
-      map(([analyses, candidates]) => {
-        const read = new Set(analyses.map(({ opening }) => opening.id));
-        return [
-          ...analyses.map((match) => ({ opening: match.opening, match })),
-          ...candidates
-            .filter(({ id }) => !read.has(id))
-            .map((opening) => ({ opening, match: null })),
-        ];
-      }),
-      tap((openings) => this.lists.set(status, openings)),
-    );
-  }
+  /** Every job that is worth showing, open and closed. */
+  readonly list = keptReading(() => this.readList());
 
   /** Null when no opening has that id. */
   read(id: number): Observable<OpeningReport | null> {
+    return defer(() => {
+      const reading = this.marks.startReading();
+      return this.readAnalysis(id).pipe(
+        switchMap((report) => (report ? of(report) : this.readOpening(id))),
+        tap((report) => report && this.marks.learn(report.job, reading)),
+      );
+    });
+  }
+
+  /** What the list already said about an opening. */
+  lastSeen(id: number): Job | null {
+    const jobs = this.list.last()?.value ?? [];
+    return jobs.find(({ opening }) => opening.id === id) ?? null;
+  }
+
+  private readList(): Observable<Job[]> {
+    const reading = this.marks.startReading();
+    return forkJoin([
+      this.readAll<AnalysisItem>('/api/analyses?status=all'),
+      this.readAll<OpeningItem>(
+        '/api/openings?status=open&topic=development,data',
+      ),
+      // The user can decide before the AI reads one, and must still find it.
+      this.readAll<OpeningItem>(
+        '/api/openings?status=closed&mark=interested,applied,discarded',
+      ),
+    ]).pipe(
+      map(([analyses, open, decided]) =>
+        joinJobs(
+          analyses.map((analysis) =>
+            toJob(analysis.opening, analysis, analysis),
+          ),
+          // Without an accepted place, the AI never reads them.
+          [
+            ...open.filter(({ acceptedPlace }) => acceptedPlace),
+            ...decided,
+          ].map((opening) => toJob(opening, null, opening)),
+        ),
+      ),
+      tap(() => this.marks.forget(reading)),
+    );
+  }
+
+  private readAnalysis(id: number): Observable<OpeningReport | null> {
     return this.readOrNull<AnalysisDetail>(`/api/analyses/${id}`).pipe(
-      switchMap((analysis) =>
-        analysis
-          ? of({ opening: analysis.opening, explanation: analysis })
-          : this.readWithoutAnalysis(id),
+      map(
+        (analysis) =>
+          analysis && {
+            job: toJob(analysis.opening, analysis, analysis),
+            explanation: analysis,
+          },
       ),
     );
   }
 
-  /** The last list read with that status. */
-  lastList(status: Status): ListedOpening[] | undefined {
-    return this.lists.get(status);
-  }
-
-  /** What a list already said about an opening. */
-  lastSeen(id: number): ListedOpening | undefined {
-    for (const list of this.lists.values()) {
-      const found = list.find(({ opening }) => opening.id === id);
-      if (found) return found;
-    }
-    return undefined;
-  }
-
-  /** The ones that the AI reads: only open, of its topics and places. */
-  private readPending(status: Status): Observable<Opening[]> {
-    if (status === 'closed') return of([]);
-    return this.readAll<Opening>(
-      '/api/openings?status=open&topic=development,data',
-    ).pipe(
-      map((openings) => openings.filter(({ acceptedPlace }) => acceptedPlace)),
-    );
-  }
-
-  private readWithoutAnalysis(id: number): Observable<OpeningReport | null> {
+  private readOpening(id: number): Observable<OpeningReport | null> {
     return this.readOrNull<OpeningDetail>(`/api/openings/${id}`).pipe(
       map(
         (opening) =>
           opening && {
-            opening,
+            job: toJob(opening, null, opening),
             explanation: null,
             description: opening.description,
           },
@@ -136,4 +144,12 @@ export class Openings {
         ),
       );
   }
+}
+
+function toJob(
+  opening: Opening,
+  match: Match | null,
+  { mark, sameJob }: JobMarks,
+): Job {
+  return { opening, match, mark, sameJob };
 }

@@ -23,6 +23,9 @@ const NAMES = new Map(
     .map((name) => [name.toUpperCase(), name]),
 );
 
+/** From here a title needs a smaller size to not fill the screen. */
+const LONG_TITLE = 60;
+
 const WORD = /[\p{L}\p{M}\p{N}]+/gu;
 /** What comes before a word that starts a part of the text, or initials. */
 const START = /^$|\.$|[,;:/|(–—-]\s*$/;
@@ -48,4 +51,8 @@ export function toNormalCase(text: string): string {
     const [first = '', ...rest] = word;
     return first + rest.join('').toLowerCase();
   });
+}
+
+export function isLongTitle(title: string): boolean {
+  return title.length > LONG_TITLE;
 }

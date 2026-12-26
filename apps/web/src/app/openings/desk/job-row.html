@@ -1,0 +1,20 @@
+<app-score-ring [match]="job().match" [size]="58" />
+<div>
+  <h4>
+    <a
+      class="stretched"
+      [id]="'vacante-' + job().opening.id"
+      [routerLink]="['/vacantes', job().opening.id]"
+      queryParamsHandling="preserve"
+      >{{ title() }}</a
+    >
+  </h4>
+  <p class="details">{{ details() }}</p>
+</div>
+<p class="state">
+  <span [class.urgent]="closing().isUrgent">{{ closing().text }}</span>
+  <span>{{ markName() }}</span>
+</p>
+<span class="circle small" aria-hidden="true">
+  <app-icon name="arrow-up-right" />
+</span>

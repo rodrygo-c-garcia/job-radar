@@ -1,41 +1,59 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { stubSystemTheme } from '../../testing/system-theme';
 import { Theme, THEME_KEY } from './theme';
 
 const root = document.documentElement;
 
 describe('Theme', () => {
+  let system: ReturnType<typeof stubSystemTheme>;
+
   beforeEach(() => {
     localStorage.clear();
     delete root.dataset['theme'];
+    system = stubSystemTheme('light');
   });
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
 
-  it('follows the system without a stored choice', () => {
-    expect(TestBed.inject(Theme).choice()).toBe('system');
+  it('follows the system until the user chooses', () => {
+    const theme = TestBed.inject(Theme);
+    expect(theme.current()).toBe('light');
+    expect(root.dataset['theme']).toBeUndefined();
+
+    system.change('dark');
+    expect(theme.current()).toBe('dark');
     expect(root.dataset['theme']).toBeUndefined();
   });
 
   it.each(['light', 'dark'] as const)('uses the stored theme %s', (stored) => {
     localStorage.setItem(THEME_KEY, stored);
-    expect(TestBed.inject(Theme).choice()).toBe(stored);
+    expect(TestBed.inject(Theme).current()).toBe(stored);
     expect(root.dataset['theme']).toBe(stored);
   });
 
   it('follows the system when the stored text is not a theme', () => {
     localStorage.setItem(THEME_KEY, 'sepia');
-    expect(TestBed.inject(Theme).choice()).toBe('system');
+    expect(TestBed.inject(Theme).current()).toBe('light');
+    expect(root.dataset['theme']).toBeUndefined();
   });
 
-  it('applies and stores a choice, and forgets it for the system', () => {
+  it('switches from what is on the screen, and stores it', () => {
+    system.change('dark');
     const theme = TestBed.inject(Theme);
-    theme.choose('dark');
-    expect(root.dataset['theme']).toBe('dark');
+    theme.toggle();
+    expect(theme.current()).toBe('light');
+    expect(root.dataset['theme']).toBe('light');
+    expect(localStorage.getItem(THEME_KEY)).toBe('light');
+
+    theme.toggle();
+    expect(theme.current()).toBe('dark');
     expect(localStorage.getItem(THEME_KEY)).toBe('dark');
 
-    theme.choose('system');
-    expect(root.dataset['theme']).toBeUndefined();
-    expect(localStorage.getItem(THEME_KEY)).toBeNull();
+    system.change('light');
+    expect(theme.current()).toBe('dark');
   });
 
   it('works when the browser blocks the storage', () => {
@@ -43,10 +61,10 @@ describe('Theme', () => {
       throw new DOMException('Blocked', 'SecurityError');
     });
     const theme = TestBed.inject(Theme);
-    expect(theme.choice()).toBe('system');
+    expect(theme.current()).toBe('light');
 
-    theme.choose('light');
-    expect(theme.choice()).toBe('light');
-    expect(root.dataset['theme']).toBe('light');
+    theme.toggle();
+    expect(theme.current()).toBe('dark');
+    expect(root.dataset['theme']).toBe('dark');
   });
 });

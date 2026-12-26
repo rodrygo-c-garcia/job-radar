@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { closingOf, hasClosed, postedText } from './dates';
+import { closingOf, daysToClose, hasClosed, postedText } from './dates';
 
 /** The 26th at 15:00 in Bolivia. */
 const now = new Date('2026-12-26T19:00:00.000Z');
@@ -45,6 +45,18 @@ describe('closingOf', () => {
     );
     expect(closing('2026-12-26T18:59:59.000Z')).toEqual(closed);
     expect(hasClosed({ closesAt: null, status: 'open' }, now)).toBe(false);
+  });
+});
+
+describe('daysToClose', () => {
+  it('counts the days of Bolivia, or is null without a closing ahead', () => {
+    const at = (closesAt: string | null, status: 'open' | 'closed' = 'open') =>
+      daysToClose({ closesAt, status }, now);
+    expect(at('2026-12-27T03:59:59.000Z')).toBe(0);
+    expect(at('2026-12-27T04:00:00.000Z')).toBe(1);
+    expect(at(null)).toBeNull();
+    expect(at('2026-12-26T18:59:59.000Z')).toBeNull();
+    expect(at('2027-01-27T03:59:59.000Z', 'closed')).toBeNull();
   });
 });
 

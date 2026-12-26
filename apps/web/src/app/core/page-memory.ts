@@ -4,6 +4,7 @@ import {
   inject,
   Injector,
   Service,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, NavigationStart, Router } from '@angular/router';
@@ -18,8 +19,8 @@ interface PageState {
  * Keeps where the user was in each page. Going back, with the browser or with a
  * link, returns there. Any other page starts at its top.
  *
- * The router only restores the scroll, too late for the view transition and
- * only with the buttons of the browser.
+ * The router only restores the scroll, and only with the buttons of the
+ * browser.
  */
 @Service()
 export class PageMemory {
@@ -29,6 +30,10 @@ export class PageMemory {
   private readonly pages = new Map<string, PageState>();
   private previousUrl: string | null = null;
   private isHistory = false;
+  private readonly isNewPage = signal(true);
+
+  /** Whether the page moves when it enters. One where the user was does not. */
+  readonly isNew = this.isNewPage.asReadonly();
 
   constructor() {
     history.scrollRestoration = 'manual';
@@ -54,10 +59,14 @@ export class PageMemory {
     this.previousUrl = url;
     if (previousUrl === null) return;
     // A filter changes the list in place.
-    if (pathOf(previousUrl) === pathOf(url)) return;
+    if (pathOf(previousUrl) === pathOf(url)) {
+      this.isNewPage.set(false);
+      return;
+    }
 
     const isReturn =
       this.isHistory || pathOf(previousUrl).startsWith(`${pathOf(url)}/`);
+    this.isNewPage.set(!isReturn);
     const state = isReturn ? this.pages.get(url) : undefined;
     afterNextRender(
       { write: () => this.show(state) },

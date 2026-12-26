@@ -9,12 +9,14 @@
           {
             "patterns": [
               {
-                "group": ["*", "!vitest", "!./**"],
-                "message": "The domain is plain TypeScript and imports only files of its own folder."
-              },
-              {
-                "regex": "\\.\\./",
-                "message": "The domain is plain TypeScript and imports only files of its own folder."
+                "group": [
+                  "*",
+                  "!vitest",
+                  "!./**",
+                  "!../../shared/domain/**",
+                  "!../../../testing/openings"
+                ],
+                "message": "The domain is plain TypeScript and imports only files of its own folder, of the shared domain and, in its tests, the examples."
               }
             ]
           }

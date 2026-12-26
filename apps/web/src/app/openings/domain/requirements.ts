@@ -1,4 +1,5 @@
 import type { Requirement, RequirementStatus } from './explanation';
+import { toNormalCase } from './normal-case';
 
 const ORDER: RequirementStatus[] = ['missing', 'partial', 'met'];
 
@@ -24,11 +25,7 @@ export function statusText({
   return importance === 'desirable' ? `${name}, deseable` : name;
 }
 
-/** "tienda-inventada" is "Tienda Inventada". */
+/** "api-de-reservas" is "API de Reservas". */
 export function caseName(id: string): string {
-  return id
-    .split('-')
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(' ');
+  return toNormalCase(id.split('-').filter(Boolean).join(' ').toUpperCase());
 }

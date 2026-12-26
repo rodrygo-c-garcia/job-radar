@@ -1,0 +1,33 @@
+<div class="search">
+  <app-icon name="search" />
+  <input
+    type="search"
+    placeholder="Buscá puesto o empresa"
+    aria-label="Buscar por puesto o empresa"
+    autocomplete="off"
+    [value]="written()"
+    (input)="write($event)"
+  />
+  <span class="place">
+    <select aria-label="Lugar" (change)="choosePlace($event)">
+      <option value="" [selected]="place() === null">Todo lugar</option>
+      @for (option of places; track option.value) {
+        <option [value]="option.value" [selected]="option.value === place()">
+          {{ option.name }}
+        </option>
+      }
+    </select>
+    <app-icon name="chevron-down" />
+  </span>
+</div>
+<div class="pills" role="group" aria-label="Estado">
+  @for (option of views(); track option.value) {
+    <button
+      type="button"
+      [attr.aria-pressed]="option.value === view().value"
+      (click)="chooseView(option)"
+    >
+      {{ option.name }} <span>{{ option.count }}</span>
+    </button>
+  }
+</div>

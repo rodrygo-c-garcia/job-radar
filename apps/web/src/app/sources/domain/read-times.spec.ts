@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { lastReadText, nextReadText } from './read-times';
+import type { Source } from './source';
+
+/** The 26th at 16:00 in Bolivia. */
+const now = new Date('2026-12-26T20:00:00.000Z');
+
+const source = (changes: Partial<Source> = {}): Source => ({
+  id: 'inventada',
+  name: 'empleos.example',
+  enabled: true,
+  lastRun: { status: 'ok', finishedAt: '2026-12-26T19:00:04.000Z' },
+  nextRunAt: '2026-12-26T23:00:00.000Z',
+  ...changes,
+});
+const readAt = (finishedAt: string, status: 'ok' | 'failed' | 'empty' = 'ok') =>
+  source({ lastRun: { status, finishedAt } });
+
+describe('lastReadText', () => {
+  it.each([
+    ['2026-12-26T19:05:00.000Z', 'Leído a las 15:05'],
+    ['2026-12-26T11:00:00.000Z', 'Leído a las 7:00'],
+    ['2026-12-26T03:59:00.000Z', 'Leído ayer a las 23:59'],
+    ['2026-12-24T23:00:00.000Z', 'Leído el 24 dic'],
+  ])('%s is "%s"', (finishedAt, text) => {
+    expect(lastReadText([readAt(finishedAt)], now)).toBe(text);
+  });
+
+  it('uses the most recent site that could be read', () => {
+    const sources = [
+      readAt('2026-12-26T15:00:00.000Z'),
+      readAt('2026-12-26T19:00:00.000Z', 'empty'),
+      readAt('2026-12-26T19:30:00.000Z', 'failed'),
+    ];
+    expect(lastReadText(sources, now)).toBe('Leído a las 15:00');
+  });
+
+  it('says nothing when no site was read', () => {
+    expect(lastReadText([], now)).toBeNull();
+    expect(lastReadText([source({ lastRun: null })], now)).toBeNull();
+  });
+});
+
+describe('nextReadText', () => {
+  it.each([
+    ['2026-12-26T23:00:00.000Z', 'La próxima lectura es hoy a las 19:00.'],
+    ['2026-12-27T11:00:00.000Z', 'La próxima lectura es mañana a las 7:00.'],
+    ['2026-12-26T19:00:00.000Z', 'La próxima lectura es en unos minutos.'],
+    ['2026-12-28T11:00:00.000Z', 'La próxima lectura es el 28 dic a las 7:00.'],
+  ])('%s is "%s"', (nextRunAt, text) => {
+    expect(nextReadText([source({ nextRunAt })], now)).toBe(text);
+  });
+
+  it('uses the first of the sites that are on', () => {
+    const sources = [
+      source({ nextRunAt: null, enabled: false }),
+      source({ nextRunAt: '2026-12-27T11:00:00.000Z' }),
+      source({ nextRunAt: '2026-12-26T23:00:00.000Z' }),
+    ];
+    expect(nextReadText(sources, now)).toContain('hoy a las 19:00');
+  });
+
+  it('says nothing when no site will be read', () => {
+    expect(nextReadText([source({ nextRunAt: null })], now)).toBeNull();
+  });
+});

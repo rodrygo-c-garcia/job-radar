@@ -1,5 +1,6 @@
+import { brakeText } from './brakes';
 import { hasClosed } from './dates';
-import type { ListedOpening, MatchLevel } from './opening';
+import type { Job, MatchLevel } from './opening';
 
 export const LEVEL_NAMES: Record<MatchLevel, string> = {
   apply: 'Aplicá ya',
@@ -9,73 +10,72 @@ export const LEVEL_NAMES: Record<MatchLevel, string> = {
 
 /** In the order of the page. */
 const GROUPS = [
-  {
-    name: 'apply',
-    title: LEVEL_NAMES.apply,
-    note: '75 o más. Te avisa por Telegram.',
-  },
-  {
-    name: 'try',
-    title: LEVEL_NAMES.try,
-    note: 'De 50 a 74. También te avisa.',
-  },
-  {
-    name: 'low',
-    title: LEVEL_NAMES.low,
-    note: 'Menos de 50. Se guarda sin avisarte.',
-  },
+  { name: 'apply', title: LEVEL_NAMES.apply, note: '75 puntos o más' },
+  { name: 'try', title: LEVEL_NAMES.try, note: 'De 50 a 74 puntos' },
   {
     name: 'pending',
     title: 'Sin analizar',
-    note: 'La IA las lee en los próximos minutos.',
+    note: 'La IA las lee en unos minutos',
   },
+  { name: 'low', title: 'Guardadas sin avisarte', note: 'Menos de 50 puntos' },
 ] as const;
 
-export interface OpeningGroup {
+export interface JobGroup {
   name: (typeof GROUPS)[number]['name'];
   title: string;
   note: string;
-  openings: ListedOpening[];
+  jobs: Job[];
 }
 
 /** The groups with something, each one already in order. */
-export function groupOpenings(
-  openings: readonly ListedOpening[],
-): OpeningGroup[] {
-  const sorted = openings.toSorted(byInterest);
+export function groupJobs(jobs: readonly Job[], now: Date): JobGroup[] {
+  const sorted = sortJobs(jobs, now);
   return GROUPS.map((group) => ({
     ...group,
-    openings: sorted.filter(
+    jobs: sorted.filter(
       ({ match }) => (match?.level ?? 'pending') === group.name,
     ),
-  })).filter((group) => group.openings.length > 0);
+  })).filter((group) => group.jobs.length > 0);
 }
 
-/** The title of the page. */
-export function headline(
-  openings: readonly ListedOpening[],
-  now: Date,
-): string {
-  const count = openings.filter(
-    ({ opening, match }) =>
-      match?.level === 'apply' && !hasClosed(opening, now),
-  ).length;
-  if (count === 0) return 'Hoy no hay ninguna para aplicar ya';
-  if (count === 1) return 'Hay 1 vacante para aplicar ya';
-  return `Hay ${count} vacantes para aplicar ya`;
-}
-
-/** The highest score, then what closes first, then the newest. */
-function byInterest(one: ListedOpening, other: ListedOpening): number {
-  return (
-    (other.match?.score ?? -1) - (one.match?.score ?? -1) ||
-    compare(closingTime(one), closingTime(other)) ||
-    Date.parse(other.opening.postedAt) - Date.parse(one.opening.postedAt)
+/**
+ * The highest score, then the highest one without the brakes, then what closes
+ * first, then the newest.
+ */
+export function sortJobs(jobs: readonly Job[], now: Date): Job[] {
+  return jobs.toSorted(
+    (one, other) =>
+      scoreOf(other) - scoreOf(one) ||
+      (other.match?.scoreBeforeBrakes ?? 0) -
+        (one.match?.scoreBeforeBrakes ?? 0) ||
+      compare(closingTime(one, now), closingTime(other, now)) ||
+      Date.parse(other.opening.postedAt) - Date.parse(one.opening.postedAt),
   );
 }
 
-function closingTime({ opening }: ListedOpening): number {
-  return opening.closesAt === null ? Infinity : Date.parse(opening.closesAt);
+/** Why a job has no alert or no score. Empty for one that fits. */
+export function noteOf({ opening, match }: Job, now: Date): string {
+  if (!match) {
+    return hasClosed(opening, now)
+      ? 'Cerró antes de que la IA la leyera'
+      : 'La IA la lee en unos minutos';
+  }
+  if (match.level !== 'low') return '';
+  const [first] = match.brakes;
+  return (
+    (first && brakeText(first.name)) ?? 'Pocas coincidencias con tu perfil'
+  );
+}
+
+function scoreOf({ match }: Job): number {
+  return match?.score ?? -1;
+}
+
+/** Without a closing ahead it goes last. */
+function closingTime({ opening }: Job, now: Date): number {
+  return opening.closesAt === null || hasClosed(opening, now)
+    ? Infinity
+    : Date.parse(opening.closesAt);
 }
 
 /** A subtraction of two infinites is not a number. */

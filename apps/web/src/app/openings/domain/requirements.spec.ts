@@ -34,5 +34,6 @@ describe('statusText', () => {
 describe('caseName', () => {
   it('reads the id of a case', () => {
     expect(caseName('tienda-inventada')).toBe('Tienda Inventada');
+    expect(caseName('api-de-reservas')).toBe('API de Reservas');
   });
 });

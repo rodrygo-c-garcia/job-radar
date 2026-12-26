@@ -1,0 +1,173 @@
+.hello {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 26px;
+  padding: 22px 0 30px;
+
+  @media (width <= 760px) {
+    gap: 14px;
+    padding-top: 8px;
+  }
+}
+
+h1 {
+  font-size: clamp(2.375rem, 5vw, 4.25rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.02em;
+
+  span {
+    display: block;
+  }
+}
+
+.last-read {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  margin-right: 6px;
+
+  @media (width <= 760px) {
+    min-height: 0;
+  }
+}
+
+.highlights {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 10px;
+
+  @media (width <= 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.side {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: 10px;
+  min-width: 0;
+
+  li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 13px 0;
+
+    + li {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  h3 {
+    font-family: inherit;
+    font-size: 1.0625rem;
+    font-weight: 650;
+    line-height: 1.28;
+    letter-spacing: -0.01em;
+  }
+
+  p {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .urgent {
+    color: var(--alert);
+  }
+}
+
+.nothing {
+  padding: 42px;
+
+  h2 {
+    max-width: 18ch;
+    font-size: clamp(1.875rem, 3.4vw, 3rem);
+    line-height: 1.04;
+    letter-spacing: -0.018em;
+  }
+
+  p {
+    max-width: 44ch;
+    margin-top: 14px;
+    font-size: 1.25rem;
+  }
+
+  @media (width <= 760px) {
+    padding: 26px;
+  }
+}
+
+/* As tall as the real ones, so that the page does not jump. */
+.waiting {
+  min-height: 42rem;
+}
+
+.all {
+  padding-top: 72px;
+
+  > h2 {
+    margin: 0 6px 16px;
+    font-size: 2.5rem;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+
+  @media (width <= 760px) {
+    padding-top: 48px;
+
+    > h2 {
+      font-size: 2.25rem;
+    }
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 32px 6px 16px;
+
+  h3 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+
+  p {
+    color: var(--ink-soft);
+    font-size: 1rem;
+  }
+}
+
+.rows {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  overflow: hidden;
+
+  li + li {
+    border-top: 1px solid var(--line);
+  }
+}
+
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+
+  h3 {
+    font-size: 1.875rem;
+  }
+
+  p {
+    max-width: 46ch;
+    margin: 10px auto 22px;
+    color: var(--ink-soft);
+  }
+}

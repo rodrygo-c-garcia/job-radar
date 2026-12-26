@@ -1,6 +1,7 @@
 import type { Explanation } from '../app/openings/domain/explanation';
 import type {
-  ListedOpening,
+  Job,
+  MarkStatus,
   Match,
   Opening,
 } from '../app/openings/domain/opening';
@@ -27,21 +28,27 @@ export function aMatch(changes: Partial<Match> = {}): Match {
   const score = changes.score ?? 80;
   return {
     score,
+    scoreBeforeBrakes: score,
     level: score >= 75 ? 'apply' : score >= 50 ? 'try' : 'low',
     reason: 'Usás casi todo lo que piden.',
+    brakes: [],
     ...changes,
   };
 }
 
-/** An opening with its score, or without analysis when the score is null. */
-export function listed(
+/** A job with its score, or without analysis when the score is null. */
+export function aJob(
   id: number,
   score: number | null,
-  changes: Partial<Opening> = {},
-): ListedOpening {
+  opening: Partial<Opening> = {},
+  { status = 'new', ...changes }: Partial<Job> & { status?: MarkStatus } = {},
+): Job {
   return {
-    opening: anOpening({ id, title: `Vacante ${id}`, ...changes }),
+    opening: anOpening({ id, title: `Vacante ${id}`, ...opening }),
     match: score === null ? null : aMatch({ score }),
+    mark: { status, reason: null },
+    sameJob: [],
+    ...changes,
   };
 }
 
@@ -57,7 +64,6 @@ export function anExplanation(changes: Partial<Explanation> = {}): Explanation {
       { name: 'desirable', points: 5, maximum: 10 },
       { name: 'conditions', points: 0, maximum: 5 },
     ],
-    brakes: [],
     requirements: [],
     warnings: [],
     cvHighlights: [],

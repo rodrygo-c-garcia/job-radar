@@ -1,0 +1,21 @@
+<div class="top">
+  <app-score-ring [match]="job().match" [size]="104" />
+  <span class="tag" [class]="tag().kind">{{ tag().text }}</span>
+</div>
+<h2 [class.long]="isLong()">{{ title() }}</h2>
+<p class="where">{{ where() }}</p>
+@if (job().match?.reason; as reason) {
+  <p class="reason">{{ reason }}</p>
+}
+<div class="actions">
+  <a
+    id="destacada"
+    class="button primary caps"
+    [routerLink]="['/vacantes', job().opening.id]"
+    queryParamsHandling="preserve"
+  >
+    {{ linkText() }}
+    <app-icon name="arrow-up-right" />
+  </a>
+  <app-mark-buttons [job]="job()" />
+</div>

@@ -1,50 +1,45 @@
 @if (bar().brake; as brake) {
   <p
     class="limit"
-    [class.before]="isLabelBefore()"
+    [class.before]="isTextBefore()"
     [style.--limit.%]="brake.limit"
   >
     {{ brake.text }}
   </p>
 }
 
-<div class="tape" role="img" [attr.aria-label]="bar().description">
-  <div class="track">
-    <div class="fill">
-      @for (part of bar().parts; track part.start) {
-        <div
-          class="part"
-          [class.over]="part.isOver"
-          [style.left.%]="part.start"
-          [style.width.%]="part.end - part.start"
-        >
-          @if (part.label) {
-            <span class="name">{{ part.label }}</span>
-            <span class="points">{{ format(part.points) }}</span>
-          }
-        </div>
-      }
-    </div>
+<div class="track" role="img" [attr.aria-label]="bar().description">
+  <div class="fill">
+    @for (part of bar().parts; track part.start) {
+      <i
+        [class.even]="part.group % 2 === 1"
+        [class.over]="part.isOver"
+        [style.left.%]="part.start"
+        [style.width.%]="part.end - part.start"
+      ></i>
+    }
   </div>
   @if (bar().brake; as brake) {
-    <div class="mark" [style.left.%]="brake.limit"></div>
+    <span class="mark" [style.left.%]="brake.limit"></span>
   }
-  <svg class="ticks" height="8" width="100%">
-    @for (tick of ticks; track tick) {
-      <line
-        [attr.x1]="tick + '%'"
-        [attr.x2]="tick + '%'"
-        [attr.y2]="tick % 25 === 0 ? 8 : 4"
-      />
-    }
-  </svg>
-  <div class="numbers">
-    @for (number of numbers; track number) {
-      <span [style.left.%]="number">{{ number }}</span>
-    }
-  </div>
 </div>
 
 @for (brake of bar().otherBrakes; track $index) {
-  <p class="other">También: {{ brake.text }}</p>
+  <p class="note">También: {{ brake.text }}</p>
+}
+
+@if (bar().groups.length > 0) {
+  <dl>
+    @for (group of bar().groups; track $index) {
+      <div>
+        <dt>{{ group.label }}</dt>
+        <dd>{{ format(group.points) }} de {{ format(group.maximum) }}</dd>
+      </div>
+    }
+  </dl>
+}
+@if (isScaled()) {
+  <p class="note">
+    Lo que el aviso no menciona no cuenta, y el resto se lleva a 100.
+  </p>
 }

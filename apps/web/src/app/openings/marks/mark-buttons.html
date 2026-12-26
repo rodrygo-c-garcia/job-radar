@@ -1,0 +1,30 @@
+@if (decision(); as decision) {
+  <span class="decision">
+    <app-icon [name]="decision.icon" />
+    {{ decision.text }}
+  </span>
+  <button class="button caps" type="button" (click)="change('seen')">
+    Volver a decidir
+  </button>
+} @else {
+  @if (canApply()) {
+    <button class="button mint caps" type="button" (click)="change('applied')">
+      <app-icon name="send" />
+      Ya me postulé
+    </button>
+  }
+  <button
+    class="button caps"
+    type="button"
+    [attr.aria-pressed]="isInterested()"
+    (click)="change(isInterested() ? 'seen' : 'interested')"
+  >
+    <app-icon name="heart" />
+    Me interesa
+  </button>
+  <button class="button plain caps" type="button" (click)="dialog.open()">
+    Descartar
+  </button>
+}
+
+<app-discard-dialog #dialog (discarded)="change('discarded', $event)" />

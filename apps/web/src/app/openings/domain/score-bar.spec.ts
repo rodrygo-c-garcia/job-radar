@@ -33,9 +33,10 @@ describe('scoreBar', () => {
       [90, 95, false],
     ]);
     expect(bar).toMatchObject({ sum: 95, brake: null, otherBrakes: [] });
-    expect(bar.parts[0]).toMatchObject({
+    expect(bar.groups[0]).toEqual({
       label: 'Tecnologías obligatorias',
       points: 45,
+      maximum: 45,
     });
   });
 
@@ -61,7 +62,7 @@ describe('scoreBar', () => {
     });
   });
 
-  it('splits the group that crosses the limit, with one label', () => {
+  it('splits the group that crosses the limit', () => {
     const bar = scoreBar(all, [aboveHim]);
     expect(partsOf(bar)).toEqual([
       [0, 45, false],
@@ -71,14 +72,7 @@ describe('scoreBar', () => {
       [85, 90, true],
       [90, 95, true],
     ]);
-    expect(bar.parts.map(({ label }) => label)).toEqual([
-      'Tecnologías obligatorias',
-      'Años y nivel',
-      '',
-      'Tipo de puesto',
-      'Deseables',
-      'Condiciones',
-    ]);
+    expect(bar.parts.map(({ group }) => group)).toEqual([0, 1, 1, 2, 3, 4]);
   });
 
   it('does not split a group that ends at the limit', () => {

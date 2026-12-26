@@ -1,4 +1,4 @@
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   HttpTestingController,
   provideHttpClientTesting,
@@ -10,23 +10,25 @@ import {
   withComponentInputBinding,
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { vi } from 'vitest';
 import { routes } from '../app/app.routes';
-import type { ListedOpening, Opening } from '../app/openings/domain/opening';
+import { addPanelHeader } from '../app/core/panel-header';
+import type { Job } from '../app/openings/domain/opening';
+import type { Source } from '../app/sources/domain/source';
+import { stubDialogs } from './dialog';
+
+export const DOWN = { status: 502, statusText: 'Bad Gateway' };
+
+/** What the desk asks for its list. */
+const ANALYSES = '/api/analyses?status=all';
+const OPEN = '/api/openings?status=open&topic=development,data';
+const DECIDED = '/api/openings?status=closed&mark=interested,applied,discarded';
 
 /** Opens the routes of the panel with an API that answers by hand. */
 export async function openPanel(url: string) {
-  // The test browser has no layout to observe.
-  vi.stubGlobal(
-    'ResizeObserver',
-    class {
-      observe() {}
-      disconnect() {}
-    },
-  );
+  stubDialogs();
   TestBed.configureTestingModule({
     providers: [
-      provideHttpClient(),
+      provideHttpClient(withInterceptors([addPanelHeader])),
       provideHttpClientTesting(),
       provideRouter(routes, withComponentInputBinding()),
     ],
@@ -35,54 +37,73 @@ export async function openPanel(url: string) {
   const harness = await RouterTestingHarness.create(url);
   const page = harness.routeNativeElement?.parentElement;
   if (!page) throw new Error(`Nothing at ${url}`);
+  // To have the focus, it must be in the document.
+  document.body.append(page);
+
+  const find = (selector: string, text = '') => {
+    const found = [...page.querySelectorAll<HTMLElement>(selector)].find(
+      (element) => element.textContent.includes(text),
+    );
+    if (!found) throw new Error(`No ${selector} with "${text}"`);
+    return found;
+  };
+  const answerPage = (path: string, items: unknown[]) =>
+    api.expectOne(`${path}&limit=100&offset=0`).flush(aPage(items));
 
   return {
     api,
     page,
+    find,
     url: () => TestBed.inject(Router).url,
     settle,
-    /** The texts of the elements, with one space between their parts. */
+    /** The texts of what is there to read, with one space between parts. */
     texts: (selector: string) =>
-      [...page.querySelectorAll(selector)].map((element) =>
-        element.innerHTML
-          .replace(/<[^>]*>/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim(),
-      ),
-    click: async (selector: string) => {
-      page.querySelector<HTMLElement>(selector)?.click();
+      [...page.querySelectorAll(selector)]
+        .filter((element) => !element.closest('dialog:not([open])'))
+        .map((element) =>
+          element.innerHTML
+            .replace(/<[^>]*>/g, ' ')
+            .replace(/(&nbsp;|\s)+/g, ' ')
+            .trim(),
+        ),
+    click: async (selector: string, text = '') => {
+      const element = find(selector, text);
+      element.focus();
+      element.click();
       await settle();
     },
-    /** Answers the requests of a list, in one page each. */
+    /** Answers the requests of the list, in one page each. */
     answerList: async (
-      openings: ListedOpening[],
-      pending: Opening[] = [],
-      status = 'open',
+      analyzed: Job[],
+      { open = [], decided = [] }: { open?: Job[]; decided?: Job[] } = {},
     ) => {
-      const analyses = openings.map(({ opening, match }) => ({
-        ...match,
-        opening,
-      }));
-      api
-        .expectOne(`/api/analyses?status=${status}&limit=100&offset=0`)
-        .flush(aPage(analyses));
-      if (status !== 'closed') {
-        api
-          .expectOne(
-            '/api/openings?status=open&topic=development,data&limit=100&offset=0',
-          )
-          .flush(aPage(pending));
-      }
+      answerPage(
+        ANALYSES,
+        analyzed.map(({ match, ...rest }) => ({ ...match, ...rest })),
+      );
+      answerPage(OPEN, open.map(toOpeningItem));
+      answerPage(DECIDED, decided.map(toOpeningItem));
       await settle();
     },
+    answerSources: async (sources: Source[]) => {
+      api.expectOne('/api/sources').flush(sources);
+      await settle();
+    },
+    /** The change of a mark that waits for its answer. */
+    markRequest: (id: number) => api.expectOne(`/api/openings/${id}/mark`),
   };
+}
+
+/** `GET /openings` has the opening and its marks in the same object. */
+export function toOpeningItem({ opening, mark, sameJob }: Job) {
+  return { ...opening, mark, sameJob };
 }
 
 /**
  * Lets a navigation or an answer reach the page. `whenStable` would also wait
  * for the requests that the test has not answered yet.
  */
-async function settle(): Promise<void> {
+export async function settle(): Promise<void> {
   for (let turn = 0; turn < 5; turn++) {
     await new Promise((resolve) => setTimeout(resolve));
     TestBed.tick();

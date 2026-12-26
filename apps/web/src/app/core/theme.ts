@@ -1,59 +1,60 @@
-import { DOCUMENT, inject, Service, signal } from '@angular/core';
+import { computed, DOCUMENT, inject, Service, signal } from '@angular/core';
 
-export const THEMES = [
-  { value: 'system', name: 'Sistema' },
-  { value: 'light', name: 'Claro' },
-  { value: 'dark', name: 'Oscuro' },
-] as const;
+const THEMES = ['light', 'dark'] as const;
 
-export type ThemeChoice = (typeof THEMES)[number]['value'];
+export type ThemeName = (typeof THEMES)[number];
 
 /** index.html reads the same key before the first paint. */
 export const THEME_KEY = 'job-radar-theme';
 
 /**
- * The theme that the user chose. `data-theme` in the root element carries it to
- * the styles, and without it they follow the system.
+ * The colors of the panel. They follow the system until the user switches them.
+ * Then `data-theme` in the root element carries the choice to the styles.
  */
 @Service()
 export class Theme {
   private readonly document = inject(DOCUMENT);
-  private readonly chosen = signal<ThemeChoice>(this.read());
+  private readonly chosen = signal<ThemeName | null>(this.read());
+  private readonly system = signal<ThemeName>('light');
 
-  readonly choice = this.chosen.asReadonly();
+  readonly current = computed(() => this.chosen() ?? this.system());
 
   constructor() {
-    this.apply(this.chosen());
+    // The service lives as long as the page, so it never stops listening.
+    const isDark = matchMedia('(prefers-color-scheme: dark)');
+    const follow = () => this.system.set(isDark.matches ? 'dark' : 'light');
+    isDark.addEventListener('change', follow);
+    follow();
+    this.apply();
   }
 
-  choose(choice: ThemeChoice): void {
-    this.chosen.set(choice);
-    this.apply(choice);
-    this.write(choice);
+  /** To the other one of what is on the screen. */
+  toggle(): void {
+    const theme = this.current() === 'dark' ? 'light' : 'dark';
+    this.chosen.set(theme);
+    this.apply();
+    this.write(theme);
   }
 
-  private apply(choice: ThemeChoice): void {
-    const { dataset } = this.document.documentElement;
-    if (choice === 'system') delete dataset['theme'];
-    else dataset['theme'] = choice;
+  private apply(): void {
+    const chosen = this.chosen();
+    if (chosen) this.document.documentElement.dataset['theme'] = chosen;
   }
 
   // The browser can block the storage. Then the choice lasts until a reload.
 
-  private read(): ThemeChoice {
+  private read(): ThemeName | null {
     try {
-      const stored = this.document.defaultView?.localStorage.getItem(THEME_KEY);
-      return THEMES.find(({ value }) => value === stored)?.value ?? 'system';
+      const stored = localStorage.getItem(THEME_KEY);
+      return THEMES.find((theme) => theme === stored) ?? null;
     } catch {
-      return 'system';
+      return null;
     }
   }
 
-  private write(choice: ThemeChoice): void {
+  private write(theme: ThemeName): void {
     try {
-      const storage = this.document.defaultView?.localStorage;
-      if (choice === 'system') storage?.removeItem(THEME_KEY);
-      else storage?.setItem(THEME_KEY, choice);
+      localStorage.setItem(THEME_KEY, theme);
     } catch {
       // Nothing to do: the theme is already applied.
     }

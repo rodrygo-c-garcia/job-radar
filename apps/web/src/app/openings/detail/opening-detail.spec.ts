@@ -1,12 +1,11 @@
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { anExplanation, anOpening } from '../../../testing/openings';
-import { openPanel } from '../../../testing/panel';
+import { describe, expect, it } from 'vitest';
+import { aJob, anExplanation, anOpening } from '../../../testing/openings';
+import { DOWN, openPanel } from '../../../testing/panel';
+import { Toaster } from '../../core/toaster';
 import type { Explanation, Requirement } from '../domain/explanation';
-import type { Opening } from '../domain/opening';
-
-afterEach(() => vi.unstubAllGlobals());
+import type { Job, Opening } from '../domain/opening';
 
 const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 
@@ -20,11 +19,16 @@ const requirement: Requirement = {
 async function openAnalyzed(
   explanation: Partial<Explanation> = {},
   opening: Partial<Opening> = {},
+  marks: Partial<Pick<Job, 'mark' | 'sameJob'>> = {},
 ) {
   const panel = await openPanel('/vacantes/1?lugar=remoto');
   panel.api.expectOne('/api/analyses/1').flush({
     ...anExplanation(explanation),
     opening: anOpening(opening),
+    // Seen, so that opening it changes nothing.
+    mark: { status: 'seen', reason: null },
+    sameJob: [],
+    ...marks,
   });
   await panel.settle();
   return panel;
@@ -32,23 +36,47 @@ async function openAnalyzed(
 
 describe('OpeningDetail', () => {
   it('shows the opening with its score, and goes back with the filters', async () => {
-    const { page, texts } = await openAnalyzed(
+    const { find, page, texts } = await openAnalyzed(
       {},
       { title: 'DESARROLLADOR BACKEND' },
     );
     expect(texts('h1')).toEqual(['Desarrollador Backend']);
-    expect(texts('.score')).toEqual(['Puntaje 90 Aplicá ya']);
-    expect(texts('.company')).toEqual(['Empresa Inventada, Santa Cruz']);
+    expect(texts('header .tag')).toEqual(['Aplicá ya']);
+    expect(texts('.score app-score-ring')).toEqual(['Puntaje 90']);
+    expect(texts('.facts')[0]).toContain('Empresa Inventada, Santa Cruz.');
+    expect(texts('.reason')).toEqual(['Usás casi todo lo que piden.']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe(
       '/vacantes?lugar=remoto',
     );
     expect(TestBed.inject(Title).getTitle()).toBe(
-      'Desarrollador Backend | job-radar',
+      'Desarrollador Backend | Job Radar',
     );
-    const posting = page.querySelector<HTMLAnchorElement>('a.primary');
-    expect(posting?.textContent).toContain('Ver aviso en empleos.example');
-    expect(posting?.rel).toBe('noopener');
-    expect(posting?.target).toBe('_blank');
+    const posting = find('.actions a') as HTMLAnchorElement;
+    expect(posting.href).toBe('https://www.empleos.example/aviso/1');
+    expect(posting.rel).toBe('noopener');
+    expect(posting.target).toBe('_blank');
+  });
+
+  it('links to every site of the job, this one first', async () => {
+    const url = 'https://otra.example/9';
+    const { page, texts } = await openAnalyzed(
+      {},
+      {},
+      { sameJob: [{ openingId: 9, url }] },
+    );
+    const links = [...page.querySelectorAll('.actions a')];
+    expect(links.map((link) => link.getAttribute('href'))).toEqual([
+      'https://www.empleos.example/aviso/1',
+      url,
+    ]);
+    expect(links.map((link) => link.classList.contains('primary'))).toEqual([
+      true,
+      false,
+    ]);
+    expect(texts('.actions a')).toEqual([
+      'Ver el aviso en empleos.example (se abre en otra pestaña)',
+      'Ver el aviso en otra.example (se abre en otra pestaña)',
+    ]);
   });
 
   it('marks the brake and what goes over it', async () => {
@@ -63,14 +91,15 @@ describe('OpeningDetail', () => {
     expect(texts('.limit')).toEqual([
       'Tope 45: te falta la tecnología principal',
     ]);
-    expect(texts('.other')).toEqual([
+    expect(texts('.note')).toEqual([
       'También: Tope 60: piden más experiencia de la que tenés',
     ]);
-    expect(page.querySelectorAll('.part')).toHaveLength(4);
-    expect(page.querySelectorAll('.part.over')).toHaveLength(3);
+    expect(page.querySelectorAll('.fill i')).toHaveLength(4);
+    expect(page.querySelectorAll('.fill i.over')).toHaveLength(3);
     expect(
       page.querySelector('[role=img]')?.getAttribute('aria-label'),
     ).toContain('Suma 90 de 100.');
+    expect(texts('dl div')[0]).toBe('Tecnologías obligatorias 45 de 45');
   });
 
   it('explains the score, with what is missing first', async () => {
@@ -93,7 +122,6 @@ describe('OpeningDetail', () => {
       'Antes de postular',
       'Poné primero en el CV',
       'Proyecto para compartir',
-      'Puntos por grupo',
     ]);
     expect(texts('.case')[0]).toContain('Tienda Inventada');
   });
@@ -102,6 +130,7 @@ describe('OpeningDetail', () => {
     const { page, texts } = await openAnalyzed({ reason: '', groups: [] });
     expect(texts('h2')).toEqual([]);
     expect(page.querySelector('.reason')).toBeNull();
+    expect(texts('dl')).toEqual([]);
     expect(page.querySelector('.notice')).toBeNull();
   });
 
@@ -116,14 +145,19 @@ describe('OpeningDetail', () => {
   it('shows an opening that the AI has not read', async () => {
     const { api, page, settle, texts } = await openPanel('/vacantes/1');
     api.expectOne('/api/analyses/1').flush({}, NOT_FOUND);
-    api
-      .expectOne('/api/openings/1')
-      .flush({ ...anOpening(), description: 'Texto inventado.' });
+    api.expectOne('/api/openings/1').flush({
+      ...anOpening(),
+      mark: { status: 'seen', reason: null },
+      sameJob: [],
+      description: 'Texto inventado.',
+    });
     await settle();
     expect(texts('h1')).toEqual(['Desarrollador Backend']);
-    expect(texts('.notice')[0]).toContain('La IA todavía no leyó esta vacante');
+    expect(texts('header .tag')).toEqual(['Sin analizar']);
+    expect(texts('h2')[0]).toBe('La IA todavía no la leyó');
     expect(texts('.description p')).toEqual(['Texto inventado.']);
-    expect(page.querySelector('.score')).toBeNull();
+    expect(page.querySelector('app-score-ring')).toBeNull();
+    expect(texts('.actions a')).toHaveLength(1);
   });
 
   it('says when no opening has that id', async () => {
@@ -133,6 +167,7 @@ describe('OpeningDetail', () => {
     await settle();
     expect(texts('h1')).toEqual(['No encontramos esa vacante']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe('/vacantes');
+    expect(page.querySelector('.actions')).toBeNull();
   });
 
   it('does not ask the API for an id that is not a number', async () => {
@@ -143,18 +178,84 @@ describe('OpeningDetail', () => {
 
   it('says when the API is down, and tries again', async () => {
     const { api, click, settle, texts } = await openPanel('/vacantes/1');
-    api
-      .expectOne('/api/analyses/1')
-      .flush('', { status: 500, statusText: 'Error' });
+    api.expectOne('/api/analyses/1').flush('', DOWN);
     await settle();
     expect(texts('[role=alert]')).toEqual([
       'No pudimos leer las vacantes. Fijate que la API esté corriendo.',
     ]);
     await click('app-load-error button');
+    const { mark, sameJob, opening } = aJob(1, 90, {}, { status: 'seen' });
     api
       .expectOne('/api/analyses/1')
-      .flush({ ...anExplanation(), opening: anOpening() });
+      .flush({ ...anExplanation(), opening, mark, sameJob });
     await settle();
-    expect(texts('h1')).toEqual(['Desarrollador Backend']);
+    expect(texts('h1')).toEqual(['Vacante 1']);
+  });
+
+  describe('marks', () => {
+    const status = (
+      mark: Job['mark']['status'],
+      reason: string | null = null,
+    ) => ({
+      mark: { status: mark, reason },
+    });
+    const toast = () => TestBed.inject(Toaster).toast();
+
+    it('turns a new one into seen, quietly and once', async () => {
+      const { markRequest } = await openAnalyzed({}, {}, status('new'));
+      const { request } = markRequest(1);
+      expect(request.body).toEqual({ status: 'seen', reason: null });
+      expect(request.headers.get('X-Job-Radar')).toBe('panel');
+      expect(toast()).toBeNull();
+    });
+
+    it('does not try again to see it when that fails', async () => {
+      const { api, markRequest, settle } = await openAnalyzed(
+        {},
+        {},
+        status('new'),
+      );
+      markRequest(1).flush('', DOWN);
+      await settle();
+      api.expectNone('/api/openings/1/mark');
+      expect(toast()).toBeNull();
+    });
+
+    it('leaves the others as they are', async () => {
+      const { api } = await openAnalyzed({}, {}, status('interested'));
+      api.expectNone('/api/openings/1/mark');
+    });
+
+    it('says that he applied, keeps the focus and lets him decide again', async () => {
+      const { click, find, markRequest, settle, texts } = await openAnalyzed();
+      await click('.actions button', 'Ya me postulé');
+      expect(texts('.decision')).toEqual(['Postulada']);
+      expect(toast()?.text).toBe('Quedó como postulada. ¡Suerte!');
+      expect(document.activeElement).toBe(
+        find('.actions button', 'Volver a decidir'),
+      );
+      markRequest(1).flush({ status: 'applied', reason: null });
+      await settle();
+
+      await click('.actions button', 'Volver a decidir');
+      expect(markRequest(1).request.body).toEqual({
+        status: 'seen',
+        reason: null,
+      });
+      expect(texts('.actions button').slice(0, 3)).toEqual([
+        'Ya me postulé',
+        'Me interesa',
+        'Descartar',
+      ]);
+    });
+
+    it('shows why it was discarded', async () => {
+      const { texts } = await openAnalyzed(
+        {},
+        {},
+        status('discarded', 'No es mi stack'),
+      );
+      expect(texts('.decision')).toEqual(['Descartada: no es mi stack']);
+    });
   });
 });

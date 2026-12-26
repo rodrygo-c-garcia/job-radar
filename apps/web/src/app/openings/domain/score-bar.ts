@@ -1,4 +1,6 @@
-import type { Brake, ScoreGroup } from './explanation';
+import { brakeText } from './brakes';
+import type { ScoreGroup } from './explanation';
+import type { Brake } from './opening';
 
 /** All of them from 0 to 100, as the score. */
 export interface BarGroup {
@@ -8,9 +10,8 @@ export interface BarGroup {
 }
 
 export interface BarPart {
-  /** Empty in the second half of a group that the limit splits. */
-  label: string;
-  points: number;
+  /** The position of its group. The limit can split one in two parts. */
+  group: number;
   start: number;
   end: number;
   /** Over the lowest limit, so it does not count. */
@@ -40,14 +41,6 @@ const GROUP_NAMES = new Map([
   ['role', 'Tipo de puesto'],
   ['desirable', 'Deseables'],
   ['conditions', 'Condiciones'],
-]);
-
-const BRAKE_TEXTS = new Map([
-  ['main-technology-missing', 'te falta la tecnología principal'],
-  ['unpaid-internship', 'es una pasantía sin paga'],
-  ['internship-pay-unknown', 'es una pasantía y no aclara si es paga'],
-  ['above-his-experience', 'piden más experiencia de la que tenés'],
-  ['no-technologies', 'el aviso no nombra ninguna tecnología'],
 ]);
 
 const decimal = new Intl.NumberFormat('es', { maximumFractionDigits: 1 });
@@ -90,16 +83,16 @@ function scale(value: number, total: number): number {
 function partsOf(groups: readonly BarGroup[], limit: number): BarPart[] {
   const parts: BarPart[] = [];
   let start = 0;
-  for (const { label, points } of groups) {
+  for (const [group, { points }] of groups.entries()) {
     if (points === 0) continue;
     const end = Number((start + points).toFixed(6));
     if (start < limit && end > limit) {
       parts.push(
-        { label, points, start, end: limit, isOver: false },
-        { label: '', points, start: limit, end, isOver: true },
+        { group, start, end: limit, isOver: false },
+        { group, start: limit, end, isOver: true },
       );
     } else {
-      parts.push({ label, points, start, end, isOver: start >= limit });
+      parts.push({ group, start, end, isOver: start >= limit });
     }
     start = end;
   }
@@ -107,8 +100,10 @@ function partsOf(groups: readonly BarGroup[], limit: number): BarPart[] {
 }
 
 function describeBrake({ name, limit }: Brake): BarBrake {
-  const text = BRAKE_TEXTS.get(name);
-  return { limit, text: text ? `Tope ${limit}: ${text}` : `Tope ${limit}` };
+  const text = brakeText(name);
+  if (!text) return { limit, text: `Tope ${limit}` };
+  const inside = text.charAt(0).toLowerCase() + text.slice(1);
+  return { limit, text: `Tope ${limit}: ${inside}` };
 }
 
 function describe(

@@ -1,0 +1,154 @@
+<div class="wide">
+  <header class="hello enters">
+    <h1>
+      <span>{{ hello() }}</span>
+      @if (today(); as today) {
+        <span>{{ today.fit }}</span>
+      } @else if (!list.hasFailed()) {
+        <span aria-hidden="true">&nbsp;</span>
+      }
+    </h1>
+    @if (sources.lastRead(); as text) {
+      <p class="last-read caps">
+        {{ text }}
+        <app-icon name="clock" />
+      </p>
+    }
+  </header>
+
+  @if (list.hasFailed()) {
+    <app-load-error
+      message="No pudimos leer las vacantes. Fijate que la API esté corriendo."
+      (retry)="retry()"
+    />
+  }
+
+  @if (today(); as today) {
+    <section class="highlights" aria-label="Lo más importante">
+      <!-- With its id, a new one enters as another card. -->
+      @for (job of [today.featured]; track job?.opening?.id) {
+        @if (job) {
+          <app-featured-job [job]="job" [now]="today.now" />
+        } @else {
+          <article class="card cream enters nothing">
+            <h2>
+              {{
+                today.hasToDecide
+                  ? 'Ninguna de las que quedan va con vos'
+                  : 'No te queda ninguna por decidir'
+              }}
+            </h2>
+            <p>
+              {{ sources.nextRead() }}
+              Si aparece algo para vos, lo vas a ver acá.
+            </p>
+          </article>
+        }
+      }
+      <div class="side">
+        <app-radar
+          class="enters"
+          style="--step: 1"
+          [jobs]="today.jobs"
+          [now]="today.now"
+        />
+        @if (today.closingSoon.length > 0) {
+          <section class="card enters" style="--step: 2">
+            <h2>Cierran pronto</h2>
+            <ul>
+              @for (job of today.closingSoon; track job.id) {
+                <li>
+                  <app-score-ring [match]="job.match" [size]="48" />
+                  <div>
+                    <h3>
+                      <a
+                        class="stretched"
+                        [id]="'cierra-' + job.id"
+                        [routerLink]="['/vacantes', job.id]"
+                        queryParamsHandling="preserve"
+                        >{{ job.title }}</a
+                      >
+                    </h3>
+                    <p [class.urgent]="job.closing.isUrgent">
+                      {{ job.closing.text }}
+                    </p>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </section>
+
+    <section class="all" aria-labelledby="todas">
+      <h2 id="todas">Todas tus vacantes</h2>
+      <app-job-filters
+        [text]="text()"
+        [place]="place()"
+        [view]="view()"
+        [views]="filtered().views"
+        (changed)="filterBy($event)"
+      />
+      <p class="visually-hidden" role="status">
+        {{
+          filtered().count === 1
+            ? '1 vacante en la lista'
+            : filtered().count + ' vacantes en la lista'
+        }}
+      </p>
+
+      @for (group of filtered().groups; track group.name) {
+        <section [attr.aria-labelledby]="'grupo-' + group.name">
+          <div class="heading">
+            <h3 [id]="'grupo-' + group.name">{{ group.title }}</h3>
+            <p>{{ group.note }}</p>
+          </div>
+          <ul class="rows">
+            @for (job of group.jobs; track job.opening.id) {
+              <li app-job-row [job]="job" [now]="today.now"></li>
+            }
+          </ul>
+        </section>
+      } @empty {
+        <div class="empty">
+          @if (today.jobs.length === 0) {
+            <h3>Todavía no hay vacantes</h3>
+            <p>
+              Van a aparecer acá cuando la API las encuentre.
+              {{ sources.nextRead() }}
+            </p>
+          } @else if (isFiltered()) {
+            <h3>No encontramos vacantes así</h3>
+            <p>
+              Tus vacantes siguen guardadas. Probá con otra palabra o sacá los
+              filtros.
+            </p>
+            <button
+              class="button caps"
+              type="button"
+              (click)="filterBy({ q: '', lugar: '' })"
+            >
+              Sacar los filtros
+            </button>
+          } @else if (filtered().views[0]?.value === view().value) {
+            <h3>Estás al día</h3>
+            <p>No te queda ninguna por decidir. {{ sources.nextRead() }}</p>
+          } @else {
+            <h3>Todavía no hay ninguna</h3>
+            <p>Cuando marques una vacante así, la vas a encontrar acá.</p>
+          }
+        </div>
+      }
+    </section>
+  } @else if (!list.hasFailed()) {
+    <p class="visually-hidden" role="status">Leyendo las vacantes…</p>
+    <div class="highlights appears-late" aria-hidden="true">
+      <div class="card cream waiting"></div>
+      <div class="side">
+        <div class="card"></div>
+        <div class="card"></div>
+      </div>
+    </div>
+  }
+</div>

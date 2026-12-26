@@ -5,26 +5,38 @@ import {
   effect,
   inject,
   input,
+  untracked,
 } from '@angular/core';
 import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
+import { Icon } from '../../shared/icon';
+import { LoadError } from '../../shared/load-error';
+import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
 import { closingOf, hasClosed, postedText } from '../domain/dates';
+import type { RequirementStatus } from '../domain/explanation';
 import { LEVEL_NAMES } from '../domain/groups';
-import { toNormalCase } from '../domain/normal-case';
-import { placeText } from '../domain/place';
+import { isLongTitle, toNormalCase } from '../domain/normal-case';
+import { whereText } from '../domain/place';
 import { caseName, mostMissingFirst, statusText } from '../domain/requirements';
-import { formatPoints, scoreBar } from '../domain/score-bar';
-import { LoadError } from '../load-error';
+import { scoreBar } from '../domain/score-bar';
+import { MarkButtons } from '../marks/mark-buttons';
+import { ScoreRing } from '../score-ring';
 import { ScoreBar } from './score-bar';
 
 const WHOLE_NUMBER = /^\d+$/;
 
+const STATUS_ICONS = {
+  missing: 'cross',
+  partial: 'minus',
+  met: 'check',
+} as const satisfies Record<RequirementStatus, string>;
+
 @Component({
   selector: 'app-opening-detail',
-  imports: [LoadError, RouterLink, ScoreBar],
+  imports: [Icon, LoadError, MarkButtons, RouterLink, ScoreBar, ScoreRing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opening-detail.html',
   styleUrl: './opening-detail.css',
@@ -56,31 +68,37 @@ export class OpeningDetail {
     return report?.explanation === null ? report : null;
   });
 
-  /** Coming from the list, it is known before the API answers. */
-  private readonly summary = computed(() => {
+  /** Coming from the desk, it is known before the API answers. */
+  protected readonly job = computed(() => {
     const report = this.loaded();
     if (report === null) return null;
-    if (report) return { opening: report.opening, match: report.explanation };
-    return this.source.lastSeen(Number(this.id())) ?? null;
+    return report?.job ?? this.source.lastSeen(Number(this.id()));
   });
 
   protected readonly header = computed(() => {
-    const summary = this.summary();
-    if (!summary) return null;
-    const { opening, match } = summary;
+    const job = this.job();
+    if (!job) return null;
+    const { opening, match } = job;
     const now = new Date();
     return {
       title: toNormalCase(opening.title),
-      companyAndPlace: [opening.company, placeText(opening)]
-        .filter(Boolean)
-        .join(', '),
+      where: whereText(opening),
       posted: postedText(opening.postedAt, now),
       closing: closingOf(opening, now),
       hasClosed: hasClosed(opening, now),
-      url: opening.url,
-      host: hostOf(opening.url),
-      score: match && { number: match.score, level: LEVEL_NAMES[match.level] },
+      level: match?.level ?? 'pending',
+      levelName: match ? LEVEL_NAMES[match.level] : 'Sin analizar',
     };
+  });
+
+  /** One for each site that has the job. The first one is this posting. */
+  protected readonly postings = computed(() => {
+    const job = this.job();
+    if (!job) return [];
+    return [job.opening, ...job.sameJob].map(({ url }) => ({
+      url,
+      host: hostOf(url),
+    }));
   });
 
   protected readonly bar = computed(() => {
@@ -91,7 +109,10 @@ export class OpeningDetail {
   /** A group that the opening does not mention is left out of the 100. */
   protected readonly isScaled = computed(() => {
     const groups = this.explanation()?.groups ?? [];
-    return groups.reduce((sum, { maximum }) => sum + maximum, 0) < 100;
+    return (
+      groups.length > 0 &&
+      groups.reduce((sum, { maximum }) => sum + maximum, 0) < 100
+    );
   });
 
   protected readonly requirements = computed(() =>
@@ -117,16 +138,23 @@ export class OpeningDetail {
       : `${text} La IA va a leer la vacante de nuevo.`;
   });
 
+  protected readonly isLongTitle = isLongTitle;
   protected readonly statusText = statusText;
-  protected readonly format = formatPoints;
+  protected readonly statusIcons = STATUS_ICONS;
 
   constructor() {
     const title = inject(Title);
+    const marks = inject(Marks);
     effect(() => {
       const name = this.isUnknown()
         ? 'No encontramos esa vacante'
         : this.header()?.title;
-      if (name) title.setTitle(`${name} | job-radar`);
+      if (name) title.setTitle(`${name} | Job Radar`);
+    });
+    effect(() => {
+      const job = this.loaded()?.job;
+      // Once for each reading, and not again if saving it fails.
+      if (job) untracked(() => marks.see(job));
     });
   }
 }
