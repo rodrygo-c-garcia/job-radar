@@ -31,7 +31,7 @@ describe('migrations', () => {
   }
 
   it('create the tables that the entities describe', async () => {
-    expect(await tables()).toEqual(['job_opening', 'migrations']);
+    expect(await tables()).toEqual(['job_opening', 'migrations', 'source_run']);
     expect(await pendingChanges()).toEqual([]);
   });
 
@@ -43,7 +43,7 @@ describe('migrations', () => {
     expect(await tables()).toEqual(['migrations']);
 
     expect(await database.runMigrations()).toHaveLength(applied);
-    expect(await tables()).toEqual(['job_opening', 'migrations']);
+    expect(await tables()).toEqual(['job_opening', 'migrations', 'source_run']);
     expect(await pendingChanges()).toEqual([]);
   });
 });
