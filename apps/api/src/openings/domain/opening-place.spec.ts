@@ -116,6 +116,14 @@ describe('isAcceptedPlace', () => {
     );
   });
 
+  it('does not take a time zone for a street', () => {
+    const abroad = { ...elsewhere, country: 'US', remote: true };
+    expect(isAcceptedPlace({ ...abroad, location: 'Zona LATAM' })).toBe(true);
+    expect(
+      isAcceptedPlace({ ...abroad, location: 'Zona horaria de Perú' }),
+    ).toBe(false);
+  });
+
   it('rejects remote work that is only for another country', () => {
     const abroad = { ...elsewhere, country: 'PE', location: 'Lima' };
     expect(isAcceptedPlace({ ...abroad, remote: true })).toBe(false);

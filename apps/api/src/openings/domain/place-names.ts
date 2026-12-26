@@ -103,7 +103,7 @@ export function findNamedPlaces(normalized: string): NamedPlace[] {
 
 /** From the kind of street to the end of that part of the address. */
 const STREET_PART =
-  /\b(?:calle|avenida|av|pasaje|plaza|edificio|zona|barrio)\b[^,;/|()–—-]*/gi;
+  /\b(?:calle|avenida|av|pasaje|plaza|edificio|zona(?! (?:horaria|latam|latino))|barrio)\b[^,;/|()–—-]*/gi;
 
 /** "Calle Jordán" and "Av. Brasil" are streets, and not countries. */
 export function withoutStreets(place: string): string {

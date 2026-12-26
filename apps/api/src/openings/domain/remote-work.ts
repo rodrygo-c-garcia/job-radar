@@ -43,14 +43,21 @@ const REMOTE_OPTION =
   /\b(?:remot[oae]|remotely) (?:o|or) (?:hibrid[oa]|hybrid)\b|\b(?:hibrid[oa]|hybrid) (?:o|or) remot[oae]\b/;
 
 const AT_HOME = '(?:home office|teletrabajo|remot[oae]|remotely|remotamente)';
-/** "15 días de vacaciones" says nothing of where the work is done. */
-const OTHER_DAYS =
-  /\b(?:dias?|days?)(?: \w+){0,2} (?:vacacion\w*|licencia|libres?|permiso)\b|\b(?:vacation|holiday|sick|paid|leave) days?\b/g;
-/** "Dos días de home office", but not "5 días", which is the whole week. */
+/** Five is the whole week, and more than that are other days, as holidays. */
+const SOME = '(?:1|2|3|4|un|uno|dos|tres|cuatro|one|two|three|four)';
+const DAYS = '(?:dias?|days?)';
+/** All that can be between the days and the place: "2 días a la semana en". */
+const DAYS_LINK =
+  '(?: (?:de|en|desde|a|la|al|por|semana|semanales|trabajo|of|in|at|from|the|per|week|working|work))*';
+/**
+ * "Dos días de home office" or "remoto 2 días por semana". Only what is written
+ * like this: in doubt the source decides, because losing a remote job is worse
+ * than one alert too many.
+ */
 const SOME_DAYS = new RegExp(
-  `(?<!\\b(?:5|cinco|five) )\\b(?:dias?|days?)(?: \\w+){0,2} ${AT_HOME}\\b|` +
-    `\\b${AT_HOME}(?: (?!5|cinco|five)\\w+){0,2} (?:dias?|days?)\\b|` +
-    '\\b(?:dias?|days?)(?: \\w+){0,2} (?:oficina|office)\\b|\\boffice days?\\b',
+  `\\b${SOME} ${DAYS}${DAYS_LINK} (?:${AT_HOME}|oficina|oficinas|office)\\b|` +
+    `\\b${AT_HOME}(?: (?:solo|only|con|with))? ${SOME} ${DAYS} ` +
+    '(?:a la semana|por semana|semanales|per week|a week|each week)\\b',
 );
 
 /** "Trabajo remoto" describes the job. */
@@ -119,8 +126,7 @@ function saysRemote(words: string[], { isLabel = false } = {}): boolean {
 function saysHybrid(words: string[], { isLabel = false } = {}): boolean {
   const sentence = words.join(' ');
   if (REMOTE_OPTION.test(sentence)) return false;
-  if (SOME_DAYS.test(sentence.replace(OTHER_DAYS, ' ')))
-    return saysRemote(words, { isLabel });
+  if (SOME_DAYS.test(sentence)) return saysRemote(words, { isLabel });
   return words.some(
     (word, index) =>
       HYBRID_WORDS.has(word) &&
