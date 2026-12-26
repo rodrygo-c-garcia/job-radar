@@ -139,6 +139,7 @@ interface Item {
   score: number;
   level: string;
   opening: { id: number; title: string };
+  sameJob: { openingId: number; sourceId: string; url: string }[];
 }
 
 describe('analyses API', () => {
@@ -181,11 +182,15 @@ describe('analyses API', () => {
     vi.clearAllMocks();
   });
 
-  /** Stores the complete list of the only source, as a collection does. */
-  function register(openings: PublishedOpening[], now = FIRST) {
+  /** Stores the complete list of a source, as a collection does. */
+  function register(
+    openings: PublishedOpening[],
+    now = FIRST,
+    sourceId = 'source:a',
+  ) {
     return app
       .get(RegisterOpeningsUseCase, { strict: false })
-      .execute({ sourceId: 'source:a', openings, now });
+      .execute({ sourceId, openings, now });
   }
 
   async function idOf(externalId: string): Promise<number> {
@@ -267,6 +272,8 @@ describe('analyses API', () => {
         items: [
           {
             score: 100,
+            scoreBeforeBrakes: 100,
+            brakes: [],
             level: 'apply',
             reason: 'Pide lo que ya usa.',
             model: 'some-model',
@@ -286,6 +293,7 @@ describe('analyses API', () => {
               acceptedPlace: true,
               status: 'open',
             },
+            sameJob: [],
           },
         ],
         total: 1,
@@ -297,6 +305,45 @@ describe('analyses API', () => {
     it('goes from the best score to the lowest, with the low ones', async () => {
       await store([63, 100, 38, 88]);
       expect(await scoresOf()).toEqual([100, 88, 63, 38]);
+    });
+
+    it('orders equal scores by the one before the brakes, then by id', async () => {
+      // The brake of the level leaves the first three at 60.
+      const senior: JobReading = { ...reading, level: 'senior' };
+      const jobs: JobReading[] = [
+        { ...senior, role: 'frontend' },
+        senior,
+        senior,
+        READINGS[63],
+      ];
+      await register(jobs.map((_, index) => publish(`${index + 1}`)));
+      for (const [index, job] of jobs.entries()) {
+        await analyze(`${index + 1}`, job);
+      }
+      const above = [{ name: 'above-his-experience', limit: 60 }];
+      const item = async (
+        externalId: string,
+        score: number,
+        scoreBeforeBrakes: number,
+        brakes: unknown[],
+      ) => ({
+        score,
+        scoreBeforeBrakes,
+        brakes,
+        opening: { id: await idOf(externalId) },
+      });
+      const expected = [
+        await item('4', 63, 63, []),
+        await item('3', 60, 88, above),
+        await item('2', 60, 88, above),
+        await item('1', 60, 79, above),
+      ];
+      const { items } = await list();
+      expect(items).toHaveLength(4);
+      expect(items).toMatchObject(expected);
+      expect((await list('?limit=1&offset=1')).items).toMatchObject([
+        expected[1],
+      ]);
     });
 
     describe('pages', () => {
@@ -392,6 +439,161 @@ describe('analyses API', () => {
       expect(text).not.toContain('hunter2');
     });
 
+    describe('with a job in several sources', () => {
+      const NEWER = { postedAt: new Date('2026-03-05T12:00:00Z') };
+      const linkTo = async (externalId: string, sourceId: string) => ({
+        openingId: await idOf(externalId),
+        sourceId,
+        url: `https://example.com/${externalId}`,
+      });
+
+      /** The opening and the twins of each item, by their external ids. */
+      async function jobs(query = '') {
+        const { items, total } = await list(query);
+        const rows: { id: number; external_id: string }[] =
+          await database.query('SELECT id, external_id FROM job_opening');
+        const name = (id: number) =>
+          rows.find((row) => row.id === id)?.external_id;
+        return {
+          items: items.map(({ opening, sameJob }) => [
+            name(opening.id),
+            ...sameJob.map(({ openingId }) => name(openingId)),
+          ]),
+          total,
+        };
+      }
+
+      it('is one item, with its newest posting first', async () => {
+        await register([publish('new', NEWER)]);
+        await register([publish('old')], FIRST, 'source:b');
+        await analyze('new');
+        await analyze('old');
+        const { items, total } = await list();
+        expect(total).toBe(1);
+        expect(items).toHaveLength(1);
+        expect(items[0]).toMatchObject({
+          opening: { id: await idOf('new') },
+          sameJob: [await linkTo('old', 'source:b')],
+        });
+        for (const [id, twin] of [
+          ['new', await linkTo('old', 'source:b')],
+          ['old', await linkTo('new', 'source:a')],
+        ] as const) {
+          const openingId = await idOf(id);
+          const { body } = await get(`/analyses/${openingId}`);
+          expect(body).toMatchObject({
+            opening: { id: openingId },
+            sameJob: [twin],
+          });
+        }
+      });
+
+      it.each([
+        ['old', 'new'],
+        ['new', 'old'],
+      ])(
+        'uses the analysis of "%s" when "%s" has none',
+        async (read, unread) => {
+          await register([publish('new', NEWER)]);
+          // Another text, so the versions of the content are different.
+          const old = publish('old', { description: 'Otro texto inventado.' });
+          await register([old], FIRST, 'source:b');
+          await analyze(read, READINGS[88]);
+          const answer = { score: 88, isContentOutdated: false };
+          expect(await list()).toMatchObject({
+            items: [{ ...answer, opening: { id: await idOf('new') } }],
+            total: 1,
+          });
+          const openingId = await idOf(unread);
+          const { status, body } = await get(`/analyses/${openingId}`);
+          expect(status).toBe(200);
+          expect(body).toMatchObject({ ...answer, opening: { id: openingId } });
+        },
+      );
+
+      it('prefers the analysis of each posting to the one of its twin', async () => {
+        await register([publish('new', NEWER)]);
+        await register([publish('old')], FIRST, 'source:b');
+        await analyze('new', READINGS[63]);
+        await analyze('old', READINGS[100]);
+        expect(await scoresOf()).toEqual([63]);
+        expect(await list('?level=apply')).toMatchObject({
+          items: [],
+          total: 0,
+        });
+        const { body } = await get(`/analyses/${await idOf('old')}`);
+        expect(body).toMatchObject({ score: 100 });
+      });
+
+      it('uses the twin when the reading of a posting is damaged', async () => {
+        await register([publish('new', NEWER)]);
+        await register([publish('old')], FIRST, 'source:b');
+        await analyze('new');
+        await analyze('old', READINGS[88]);
+        await database.query(
+          `UPDATE job_analysis SET reading = '{}' WHERE opening_id = $1`,
+          [await idOf('new')],
+        );
+        expect(await list()).toMatchObject({
+          items: [{ score: 88, opening: { id: await idOf('new') } }],
+          total: 1,
+        });
+      });
+
+      it('counts and pages jobs, without repeating or losing one', async () => {
+        const titles = ['Desarrollador Java', 'Desarrollador Go', 'QA'];
+        const of = (source: string) =>
+          titles.map((title, index) => publish(`${source}${index}`, { title }));
+        await register(of('a'));
+        await register(of('b'), FIRST, 'source:b');
+        await register(
+          [publish('c0', { title: titles[0] })],
+          FIRST,
+          'source:c',
+        );
+        for (const id of ['a0', 'a1', 'a2', 'b0', 'b1', 'b2', 'c0']) {
+          await analyze(id);
+        }
+        const all = [
+          ['c0', 'b0', 'a0'],
+          ['b2', 'a2'],
+          ['b1', 'a1'],
+        ];
+        expect(await jobs()).toEqual({ items: all, total: 3 });
+        for (const [index, job] of all.entries()) {
+          expect(await jobs(`?limit=1&offset=${index}`)).toEqual({
+            items: [job],
+            total: 3,
+          });
+        }
+        expect(await jobs('?offset=3')).toEqual({ items: [], total: 3 });
+      });
+
+      it('never hides an open posting behind a closed twin', async () => {
+        await register([publish('closed', NEWER)]);
+        await register([publish('open')], FIRST, 'source:b');
+        await analyze('closed');
+        await analyze('open');
+        await register([], SECOND);
+        expect(await jobs()).toEqual({ items: [['open']], total: 1 });
+        expect(await jobs('?status=closed')).toEqual({
+          items: [['closed']],
+          total: 1,
+        });
+        expect(await jobs('?status=all')).toEqual({
+          items: [['open'], ['closed']],
+          total: 2,
+        });
+
+        await register([], SECOND, 'source:b');
+        expect(await jobs()).toEqual({ items: [], total: 0 });
+        expect(await jobs('?status=closed')).toEqual({
+          items: [['closed', 'open']],
+          total: 1,
+        });
+      });
+    });
+
     it.each([
       ['?level=great', 'level'],
       ['?level=apply,great', 'level'],
@@ -438,6 +640,7 @@ describe('analyses API', () => {
       expect(body).toEqual({
         ...items[0],
         score: 60,
+        scoreBeforeBrakes: 89,
         level: 'try',
         role: 'backend',
         jobLevel: 'senior',

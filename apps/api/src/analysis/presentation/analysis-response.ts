@@ -1,4 +1,5 @@
-import type { StoredOpening } from '../../openings/application/ports/opening-reader.port.js';
+import type { ListedOpening } from '../../openings/application/ports/opening-reader.port.js';
+import type { SameJobLink } from '../../openings/application/same-job.js';
 import type { ExplainedAnalysis } from '../application/use-cases/get-analysis.use-case.js';
 import type { ListedAnalysis } from '../application/use-cases/list-analyses.use-case.js';
 import type {
@@ -28,6 +29,10 @@ export interface OpeningSummary {
 /** An analysis in the list. Times are ISO 8601, in UTC. */
 export interface AnalysisItem {
   score: number;
+  /** From 0 to 100, without the limit of the brakes. */
+  scoreBeforeBrakes: number;
+  /** The ones that lowered the score, the lowest limit first. */
+  brakes: Brake[];
   level: MatchLevel;
   reason: string;
   model: string;
@@ -37,6 +42,8 @@ export interface AnalysisItem {
   /** Whether the posting changed after it was analyzed. */
   isContentOutdated: boolean;
   opening: OpeningSummary;
+  /** The other postings of the same job. Empty without any. */
+  sameJob: SameJobLink[];
 }
 
 export interface AnalysisDetail extends AnalysisItem {
@@ -46,7 +53,6 @@ export interface AnalysisDetail extends AnalysisItem {
   yearsRequired: number | null;
   isPaid: boolean | null;
   groups: ScoreGroup[];
-  brakes: Brake[];
   requirements: JobRequirement[];
   warnings: string[];
   cvHighlights: string[];
@@ -63,19 +69,24 @@ export interface AnalysesPage {
 
 export function toItem({
   analysis,
+  match,
   opening,
+  sameJob,
   isProfileOutdated,
   isContentOutdated,
 }: ListedAnalysis): AnalysisItem {
   return {
-    score: analysis.score,
-    level: analysis.level,
+    score: match.score,
+    scoreBeforeBrakes: match.scoreBeforeBrakes,
+    brakes: match.brakes,
+    level: match.level,
     reason: analysis.reading.reason,
     model: analysis.model,
     analyzedAt: analysis.analyzedAt.toISOString(),
     isProfileOutdated,
     isContentOutdated,
     opening: toSummary(opening),
+    sameJob,
   };
 }
 
@@ -84,15 +95,11 @@ export function toDetail(explained: ExplainedAnalysis): AnalysisDetail {
   const { reading } = explained.analysis;
   return {
     ...toItem(explained),
-    // The stored score can still be of the rules before a change.
-    score: match.score,
-    level: match.level,
     role: reading.role,
     jobLevel: reading.level,
     yearsRequired: reading.yearsRequired,
     isPaid: reading.isPaid,
     groups: match.groups,
-    brakes: match.brakes,
     requirements: reading.requirements,
     warnings: reading.warnings,
     cvHighlights: reading.cvHighlights,
@@ -101,7 +108,7 @@ export function toDetail(explained: ExplainedAnalysis): AnalysisDetail {
   };
 }
 
-function toSummary(opening: StoredOpening): OpeningSummary {
+function toSummary(opening: ListedOpening): OpeningSummary {
   return {
     id: opening.id,
     title: opening.title,

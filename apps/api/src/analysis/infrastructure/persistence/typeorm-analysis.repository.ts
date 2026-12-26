@@ -8,9 +8,8 @@ import {
   type SelectQueryBuilder,
 } from 'typeorm';
 import type {
-  AnalysisFilters,
   AnalysisRepository,
-  FoundAnalyses,
+  CurrentAnalysis,
   RescoredAnalyses,
 } from '../../application/ports/analysis-repository.port.js';
 import type { Analysis } from '../../domain/analysis.js';
@@ -79,13 +78,6 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
     );
   }
 
-  async findCurrent(openingId: number): Promise<Analysis | null> {
-    const entity = await this.current()
-      .andWhere('analysis.openingId = :openingId', { openingId })
-      .getOne();
-    return entity && this.read(entity);
-  }
-
   async findCurrentOf(openingIds: readonly number[]): Promise<Analysis[]> {
     const entities = await this.currentOf(openingIds).getMany();
     return entities
@@ -93,23 +85,14 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       .map(toAnalysis);
   }
 
-  async listCurrent(
-    { openingIds, levels }: AnalysisFilters,
-    { limit, offset }: { limit: number; offset: number },
-  ): Promise<FoundAnalyses> {
-    const query = this.currentOf(openingIds);
-    if (levels) query.andWhere('analysis.level IN (:...levels)', { levels });
-
-    const [entities, total] = await query
-      .orderBy('analysis.score', 'DESC')
-      .addOrderBy('analysis.openingId', 'DESC')
-      .take(limit)
-      .skip(offset)
-      .getManyAndCount();
-    return {
-      items: entities.flatMap((entity) => this.read(entity) ?? []),
-      total,
-    };
+  async listCurrent(openingIds: readonly number[]): Promise<CurrentAnalysis[]> {
+    const entities = await this.currentOf(openingIds).getMany();
+    return entities.map((entity) => ({
+      openingId: entity.openingId,
+      score: entity.score,
+      level: entity.level,
+      analysis: this.read(entity),
+    }));
   }
 
   async rescore(
