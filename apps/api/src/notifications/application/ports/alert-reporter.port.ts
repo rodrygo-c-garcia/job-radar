@@ -1,4 +1,4 @@
-import type { Alert } from '../domain/alert.js';
+import type { Alert } from '../../domain/alert.js';
 
 /** Gets the news of the alerts as they happen. */
 export interface AlertReporter {

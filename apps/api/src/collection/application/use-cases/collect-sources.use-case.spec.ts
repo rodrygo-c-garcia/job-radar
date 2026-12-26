@@ -6,7 +6,7 @@ import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-ru
 import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import type { RunStatus, SourceRun } from '../../domain/source-run.js';
-import type { CollectionReporter } from '../collection-reporter.js';
+import type { CollectionReporter } from '../ports/collection-reporter.port.js';
 import { ReadStoppedError, SourceReadError } from '../ports/job-source.port.js';
 import {
   CollectSourceUseCase,

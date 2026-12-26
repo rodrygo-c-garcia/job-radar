@@ -16,7 +16,7 @@ import { CollectSourceUseCase } from '../src/collection/application/use-cases/co
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
 import { SourceRunOrmEntity } from '../src/collection/infrastructure/persistence/source-run.orm-entity.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/persistence/typeorm-source-run.repository.js';
-import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
+import { CollectionLogger } from '../src/collection/infrastructure/collection-logger.js';
 import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../src/openings/application/use-cases/register-openings.use-case.js';
 import { OpeningOrmEntity } from '../src/openings/infrastructure/persistence/opening.orm-entity.js';

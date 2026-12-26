@@ -15,7 +15,7 @@ import {
   findSourceAlerts,
   type SourceAlert,
 } from '../../domain/source-alerts.js';
-import type { AlertReporter } from '../alert-reporter.js';
+import type { AlertReporter } from '../ports/alert-reporter.port.js';
 import type { NotificationHistory } from '../ports/notification-history.port.js';
 import type { Notifier } from '../ports/notifier.port.js';
 

@@ -18,7 +18,7 @@ import { SendAlertsUseCase } from './application/use-cases/send-alerts.use-case.
 import { NotificationOrmEntity } from './infrastructure/persistence/notification.orm-entity.js';
 import { TypeOrmNotificationHistory } from './infrastructure/persistence/typeorm-notification-history.js';
 import { TelegramNotifier } from './infrastructure/telegram/telegram-notifier.js';
-import { AlertLogger } from './presentation/alert-logger.js';
+import { AlertLogger } from './infrastructure/alert-logger.js';
 import { ScheduledAlerts } from './presentation/scheduled-alerts.js';
 
 /** Token of what makes the requests to Telegram. The tests replace it. */

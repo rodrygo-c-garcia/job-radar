@@ -4,7 +4,7 @@ import {
   lastScheduledTime,
 } from '../../domain/collection-schedule.js';
 import type { RunStatus } from '../../domain/source-run.js';
-import type { CollectionReporter } from '../collection-reporter.js';
+import type { CollectionReporter } from '../ports/collection-reporter.port.js';
 import { type JobSource, ReadStoppedError } from '../ports/job-source.port.js';
 import type { SourceRunRepository } from '../ports/source-run-repository.port.js';
 import type { CollectSourceUseCase } from './collect-source.use-case.js';

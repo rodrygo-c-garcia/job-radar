@@ -1,4 +1,4 @@
-import type { SourceCollection } from './use-cases/collect-source.use-case.js';
+import type { SourceCollection } from '../use-cases/collect-source.use-case.js';
 
 /** Gets the news of a collection as they happen. */
 export interface CollectionReporter {

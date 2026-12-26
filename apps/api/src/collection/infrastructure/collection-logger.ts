@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import type { CollectionReporter } from '../application/collection-reporter.js';
+import type { CollectionReporter } from '../application/ports/collection-reporter.port.js';
 import { SourceReadError } from '../application/ports/job-source.port.js';
 import type { SourceCollection } from '../application/use-cases/collect-source.use-case.js';
 

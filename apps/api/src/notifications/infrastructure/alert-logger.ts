@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import type { AlertReporter } from '../application/alert-reporter.js';
+import type { AlertReporter } from '../application/ports/alert-reporter.port.js';
 import type { Alert } from '../domain/alert.js';
 import type { AlertedOpening } from '../domain/opening-alerts.js';
 import type { SourceAlert } from '../domain/source-alerts.js';

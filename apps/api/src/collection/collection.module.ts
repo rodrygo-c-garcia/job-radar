@@ -26,7 +26,7 @@ import { SourceRunOrmEntity } from './infrastructure/persistence/source-run.orm-
 import { TypeOrmDiscardedTitleRepository } from './infrastructure/persistence/typeorm-discarded-title.repository.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/persistence/typeorm-source-run.repository.js';
 import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
-import { CollectionLogger } from './presentation/collection-logger.js';
+import { CollectionLogger } from './infrastructure/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
 
 @Module({
