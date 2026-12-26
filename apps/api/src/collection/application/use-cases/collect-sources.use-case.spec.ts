@@ -3,11 +3,14 @@ import { ControlledSource } from '../../../../test/support/controlled-source.js'
 import { defer } from '../../../../test/support/deferred.js';
 import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { InMemorySourceSettings } from '../../../../test/support/in-memory-source-settings.js';
 import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import type { RunStatus, SourceRun } from '../../domain/source-run.js';
 import type { CollectionReporter } from '../ports/collection-reporter.port.js';
 import { ReadStoppedError, SourceReadError } from '../ports/job-source.port.js';
+import { SourceReader } from '../source-reader.js';
+import type { StoredRun } from '../ports/source-run-repository.port.js';
 import {
   CollectSourceUseCase,
   type SourceCollection,
@@ -62,12 +65,14 @@ function runOf(
     closed: 0,
     reopened: 0,
     error: status === 'failed' ? 'broken' : null,
+    isManual: false,
   };
 }
 
 describe('CollectSourcesUseCase', () => {
   let now: Date;
   let runs: InMemorySourceRuns;
+  let settings: InMemorySourceSettings;
   let reporter: RecordingReporter;
   let openings: InMemoryOpenings;
   let a: ControlledSource;
@@ -78,6 +83,7 @@ describe('CollectSourcesUseCase', () => {
   beforeEach(() => {
     now = ELEVEN;
     runs = new InMemorySourceRuns();
+    settings = new InMemorySourceSettings();
     reporter = new RecordingReporter();
     a = new ControlledSource('a');
     b = new ControlledSource('b');
@@ -90,13 +96,18 @@ describe('CollectSourcesUseCase', () => {
   function create() {
     return new CollectSourcesUseCase(
       [a, b, c],
-      new CollectSourceUseCase(
-        new RegisterOpeningsUseCase(openings),
-        new CountOpenOpeningsUseCase(openings),
-        runs,
+      new SourceReader(
+        new CollectSourceUseCase(
+          new RegisterOpeningsUseCase(openings),
+          new CountOpenOpeningsUseCase(openings),
+          runs,
+          () => now,
+        ),
+        reporter,
         () => now,
       ),
       runs,
+      settings,
       reporter,
       () => now,
     );
@@ -175,6 +186,69 @@ describe('CollectSourcesUseCase', () => {
       expect(reads()).toEqual([0, 0, 0]);
       expect(reporter.events).toEqual([]);
     });
+  });
+
+  describe('with a source that is turned off', () => {
+    const turn = (enabled: boolean) =>
+      settings.save('b', { enabled, changedAt: now });
+
+    it('skips it, and follows the schedule when it is on again', async () => {
+      finishAll();
+      await turn(false);
+      await collectSources.execute();
+      expect(reads()).toEqual([1, 0, 1]);
+      expect(reporter.events).toEqual(['a ok', 'c ok']);
+
+      await turn(true);
+      now = FIVE_PAST_ELEVEN;
+      await collectSources.execute();
+      expect(reads()).toEqual([1, 1, 1]);
+    });
+
+    it('looks at it just before its turn, and lets a read end', async () => {
+      const collecting = collectSources.execute();
+      await a.started;
+      await settings.save('a', { enabled: false, changedAt: now });
+      await turn(false);
+      finishAll();
+      await collecting;
+      expect(reporter.events).toEqual(['a ok', 'c ok']);
+    });
+
+    it('goes on with the rest when the settings cannot be read', async () => {
+      const error = new Error('connection lost');
+      vi.spyOn(settings, 'findAll').mockRejectedValueOnce(error);
+      finishAll();
+      await collectSources.execute();
+      expect(reporter.events).toEqual(['a history failed', 'b ok', 'c ok']);
+    });
+  });
+
+  describe('after a read by hand', () => {
+    const byHand = (status: RunStatus) => ({
+      ...runOf('a', ELEVEN, status),
+      isManual: true,
+    });
+
+    it('does not repeat a good one at the same scheduled time', async () => {
+      runs.saved.push(byHand('ok'));
+      finishAll();
+      await collectSources.execute();
+      expect(reads()).toEqual([0, 1, 1]);
+    });
+
+    it.each<RunStatus>(['failed', 'empty'])(
+      'still makes its visit and its three attempts after %s ones',
+      async (status) => {
+        runs.saved.push(byHand(status), byHand(status), byHand(status));
+        const read = vi
+          .spyOn(a, 'fetchOpenings')
+          .mockRejectedValue(new SourceReadError('a', 'fetch failed'));
+        finishAll();
+        for (let check = 0; check < 5; check++) await collectSources.execute();
+        expect(read).toHaveBeenCalledTimes(3);
+      },
+    );
   });
 
   describe('when it looks again and again', () => {
@@ -331,7 +405,7 @@ describe('CollectSourcesUseCase', () => {
 
     // The first one decides whether the source is due. The second one is read
     // by CollectSourceUseCase, before it visits the site.
-    it.each(['findStatusesSince', 'findRunsSinceLastOk'] as const)(
+    it.each(['findRunsSince', 'findRunsSinceLastOk'] as const)(
       'tries again when %s could not read the history',
       async (method) => {
         const error = new Error('connection lost');
@@ -431,11 +505,11 @@ describe('CollectSourcesUseCase', () => {
     });
 
     it('does not start a source while it checks whether it is due', async () => {
-      const statuses = defer<RunStatus[]>();
-      runs.findStatusesSince = () => statuses.promise;
+      const history = defer<StoredRun[]>();
+      runs.findRunsSince = () => history.promise;
       const collecting = collectSources.execute();
       const stopping = collectSources.stop();
-      statuses.resolve([]);
+      history.resolve([]);
 
       await Promise.all([collecting, stopping]);
       expect(reads()).toEqual([0, 0, 0]);

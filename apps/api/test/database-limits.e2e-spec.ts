@@ -12,9 +12,12 @@ import {
   vi,
 } from 'vitest';
 import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
+import { SourceReader } from '../src/collection/application/source-reader.js';
 import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
+import { SourceSettingOrmEntity } from '../src/collection/infrastructure/persistence/source-setting.orm-entity.js';
 import { SourceRunOrmEntity } from '../src/collection/infrastructure/persistence/source-run.orm-entity.js';
+import { TypeOrmSourceSettingRepository } from '../src/collection/infrastructure/persistence/typeorm-source-setting.repository.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/persistence/typeorm-source-run.repository.js';
 import { CollectionLogger } from '../src/collection/infrastructure/collection-logger.js';
 import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
@@ -87,7 +90,7 @@ describe('time limits of PostgreSQL', () => {
         },
         SHORT_LIMITS,
       ),
-      entities: [OpeningOrmEntity, SourceRunOrmEntity],
+      entities: [OpeningOrmEntity, SourceRunOrmEntity, SourceSettingOrmEntity],
     });
   });
 
@@ -117,6 +120,7 @@ describe('time limits of PostgreSQL', () => {
     );
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
+    const reporter = new CollectionLogger(logger);
     const collectSources = new CollectSourcesUseCase(
       [
         {
@@ -125,14 +129,21 @@ describe('time limits of PostgreSQL', () => {
           fetchOpenings: () => Promise.resolve([OPENING]),
         },
       ],
-      new CollectSourceUseCase(
-        new RegisterOpeningsUseCase(openings),
-        new CountOpenOpeningsUseCase(openings),
-        runs,
+      new SourceReader(
+        new CollectSourceUseCase(
+          new RegisterOpeningsUseCase(openings),
+          new CountOpenOpeningsUseCase(openings),
+          runs,
+          now,
+        ),
+        reporter,
         now,
       ),
       runs,
-      new CollectionLogger(logger),
+      new TypeOrmSourceSettingRepository(
+        limited.getRepository(SourceSettingOrmEntity),
+      ),
+      reporter,
       now,
     );
 

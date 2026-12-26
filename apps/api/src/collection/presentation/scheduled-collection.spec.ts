@@ -4,9 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControlledSource } from '../../../test/support/controlled-source.js';
 import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
+import { InMemorySourceSettings } from '../../../test/support/in-memory-source-settings.js';
 import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
 import type { Env } from '../../shared/config/env.js';
+import { SourceReader } from '../application/source-reader.js';
 import { CollectSourceUseCase } from '../application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from '../application/use-cases/collect-sources.use-case.js';
 import { ScheduledCollection } from './scheduled-collection.js';
@@ -45,8 +47,9 @@ describe('ScheduledCollection', () => {
     return new ScheduledCollection(
       new CollectSourcesUseCase(
         [source],
-        collectSource,
+        new SourceReader(collectSource, reporter, () => NOW),
         runs,
+        new InMemorySourceSettings(),
         reporter,
         () => NOW,
       ),

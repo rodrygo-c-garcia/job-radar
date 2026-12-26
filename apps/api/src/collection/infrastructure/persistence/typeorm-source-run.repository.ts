@@ -5,7 +5,7 @@ import type {
   SourceRunRepository,
   StoredRun,
 } from '../../application/ports/source-run-repository.port.js';
-import type { RunStatus, SourceRun } from '../../domain/source-run.js';
+import type { SourceRun } from '../../domain/source-run.js';
 import { toRow } from './source-run.mapper.js';
 import { SourceRunOrmEntity } from './source-run.orm-entity.js';
 
@@ -70,11 +70,6 @@ export class TypeOrmSourceRunRepository implements SourceRunRepository {
       else bySource.set(run.sourceId, [run]);
     }
     return bySource;
-  }
-
-  async findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]> {
-    const runs = await this.findRunsSince(sourceId, since);
-    return runs.map(({ status }) => status);
   }
 
   findRunsSince(sourceId: string, since: Date): Promise<StoredRun[]> {

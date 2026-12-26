@@ -4,6 +4,7 @@ import { CountOpenOpeningsUseCase } from '../openings/application/use-cases/coun
 import { FindStoredOpeningsUseCase } from '../openings/application/use-cases/find-stored-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../openings/application/use-cases/register-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
+import type { CollectionReporter } from './application/ports/collection-reporter.port.js';
 import {
   DISCARDED_TITLE_REPOSITORY,
   type DiscardedTitleRepository,
@@ -16,6 +17,11 @@ import {
   SOURCE_RUN_REPOSITORY,
   type SourceRunRepository,
 } from './application/ports/source-run-repository.port.js';
+import {
+  SOURCE_SETTING_REPOSITORY,
+  type SourceSettingRepository,
+} from './application/ports/source-setting-repository.port.js';
+import { SourceReader } from './application/source-reader.js';
 import { CollectSourceUseCase } from './application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from './application/use-cases/collect-sources.use-case.js';
 import { FindFirstOkRunsUseCase } from './application/use-cases/find-first-ok-runs.use-case.js';
@@ -23,19 +29,35 @@ import { FindSourceStatesUseCase } from './application/use-cases/find-source-sta
 import { createJobSources } from './infrastructure/job-sources.js';
 import { DiscardedTitleOrmEntity } from './infrastructure/persistence/discarded-title.orm-entity.js';
 import { SourceRunOrmEntity } from './infrastructure/persistence/source-run.orm-entity.js';
+import { SourceSettingOrmEntity } from './infrastructure/persistence/source-setting.orm-entity.js';
 import { TypeOrmDiscardedTitleRepository } from './infrastructure/persistence/typeorm-discarded-title.repository.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/persistence/typeorm-source-run.repository.js';
+import { TypeOrmSourceSettingRepository } from './infrastructure/persistence/typeorm-source-setting.repository.js';
 import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
 import { CollectionLogger } from './infrastructure/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
 
+const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
+
 @Module({
   imports: [
-    TypeOrmModule.forFeature([SourceRunOrmEntity, DiscardedTitleOrmEntity]),
+    TypeOrmModule.forFeature([
+      SourceRunOrmEntity,
+      SourceSettingOrmEntity,
+      DiscardedTitleOrmEntity,
+    ]),
     OpeningsModule,
   ],
   providers: [
     { provide: SOURCE_RUN_REPOSITORY, useClass: TypeOrmSourceRunRepository },
+    {
+      provide: SOURCE_SETTING_REPOSITORY,
+      useClass: TypeOrmSourceSettingRepository,
+    },
+    {
+      provide: COLLECTION_REPORTER,
+      useFactory: () => new CollectionLogger(new Logger('CollectSources')),
+    },
     {
       provide: DISCARDED_TITLE_REPOSITORY,
       useClass: TypeOrmDiscardedTitleRepository,
@@ -81,23 +103,43 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
     },
     {
       provide: FindSourceStatesUseCase,
-      inject: [JOB_SOURCES, SOURCE_RUN_REPOSITORY],
-      useFactory: (sources: JobSource[], runs: SourceRunRepository) =>
-        new FindSourceStatesUseCase(sources, runs),
+      inject: [JOB_SOURCES, SOURCE_RUN_REPOSITORY, SOURCE_SETTING_REPOSITORY],
+      useFactory: (
+        sources: JobSource[],
+        runs: SourceRunRepository,
+        settings: SourceSettingRepository,
+      ) => new FindSourceStatesUseCase(sources, runs, settings),
+    },
+    {
+      provide: SourceReader,
+      inject: [CollectSourceUseCase, COLLECTION_REPORTER],
+      useFactory: (
+        collectSource: CollectSourceUseCase,
+        reporter: CollectionReporter,
+      ) => new SourceReader(collectSource, reporter, () => new Date()),
     },
     {
       provide: CollectSourcesUseCase,
-      inject: [JOB_SOURCES, CollectSourceUseCase, SOURCE_RUN_REPOSITORY],
+      inject: [
+        JOB_SOURCES,
+        SourceReader,
+        SOURCE_RUN_REPOSITORY,
+        SOURCE_SETTING_REPOSITORY,
+        COLLECTION_REPORTER,
+      ],
       useFactory: (
         sources: JobSource[],
-        collectSource: CollectSourceUseCase,
+        reader: SourceReader,
         runs: SourceRunRepository,
+        settings: SourceSettingRepository,
+        reporter: CollectionReporter,
       ) =>
         new CollectSourcesUseCase(
           sources,
-          collectSource,
+          reader,
           runs,
-          new CollectionLogger(new Logger('CollectSources')),
+          settings,
+          reporter,
           () => new Date(),
         ),
     },
