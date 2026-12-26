@@ -4,6 +4,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { CollectSourcesUseCase } from '../collection/application/use-cases/collect-sources.use-case.js';
 import { CollectionModule } from '../collection/collection.module.js';
 import { FindJobsUseCase } from '../openings/application/use-cases/find-jobs.use-case.js';
+import { FindMarksUseCase } from '../openings/application/use-cases/find-marks.use-case.js';
 import { FindOpeningsByIdUseCase } from '../openings/application/use-cases/find-openings-by-id.use-case.js';
 import { FindSameJobUseCase } from '../openings/application/use-cases/find-same-job.use-case.js';
 import { GetOpeningUseCase } from '../openings/application/use-cases/get-opening.use-case.js';
@@ -183,16 +184,24 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
       inject: [
         ANALYSIS_REPOSITORY,
         FindJobsUseCase,
+        FindMarksUseCase,
         FindOpeningsByIdUseCase,
         GetCandidateProfileUseCase,
       ],
       useFactory: (
         analyses: AnalysisRepository,
         findJobs: FindJobsUseCase,
+        findMarks: FindMarksUseCase,
         findOpenings: FindOpeningsByIdUseCase,
         getProfile: GetCandidateProfileUseCase,
       ) =>
-        new ListAnalysesUseCase(analyses, findJobs, findOpenings, getProfile),
+        new ListAnalysesUseCase(
+          analyses,
+          findJobs,
+          findMarks,
+          findOpenings,
+          getProfile,
+        ),
     },
     {
       provide: GetAnalysisUseCase,
@@ -200,6 +209,7 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
         ANALYSIS_REPOSITORY,
         GetOpeningUseCase,
         FindSameJobUseCase,
+        FindMarksUseCase,
         FindOpeningsByIdUseCase,
         GetCandidateProfileUseCase,
       ],
@@ -207,6 +217,7 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
         analyses: AnalysisRepository,
         getOpening: GetOpeningUseCase,
         findSameJob: FindSameJobUseCase,
+        findMarks: FindMarksUseCase,
         findOpenings: FindOpeningsByIdUseCase,
         getProfile: GetCandidateProfileUseCase,
       ) =>
@@ -214,6 +225,7 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
           analyses,
           getOpening,
           findSameJob,
+          findMarks,
           findOpenings,
           getProfile,
         ),

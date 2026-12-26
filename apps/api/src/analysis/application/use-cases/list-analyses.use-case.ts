@@ -1,3 +1,7 @@
+import type {
+  MarkStatus,
+  OpeningMark,
+} from '../../../openings/application/opening-mark.js';
 import type { ListedOpening } from '../../../openings/application/ports/opening-reader.port.js';
 import {
   findSameJob,
@@ -5,6 +9,7 @@ import {
   type SameJobLink,
 } from '../../../openings/application/same-job.js';
 import type { FindJobsUseCase } from '../../../openings/application/use-cases/find-jobs.use-case.js';
+import type { FindMarksUseCase } from '../../../openings/application/use-cases/find-marks.use-case.js';
 import type { FindOpeningsByIdUseCase } from '../../../openings/application/use-cases/find-openings-by-id.use-case.js';
 import type { Analysis } from '../../domain/analysis.js';
 import {
@@ -30,6 +35,8 @@ export interface ListedAnalysis extends AnalysisFreshness {
   /** With the current rules, so the groups and brakes explain this score. */
   match: MatchScore;
   opening: ListedOpening;
+  /** What the candidate thinks of the job. */
+  mark: OpeningMark;
   /** The other postings of the job. */
   sameJob: SameJobLink[];
 }
@@ -43,6 +50,7 @@ export interface ListedAnalyses {
 /** A job with an analysis, and what decides its place in the list. */
 interface AnalyzedJob {
   job: OpeningJob;
+  mark: OpeningMark;
   analysis: Analysis | null;
   match: MatchScore | null;
   score: number;
@@ -59,6 +67,7 @@ export class ListAnalysesUseCase {
   constructor(
     private readonly analyses: Pick<AnalysisRepository, 'listCurrent'>,
     private readonly findJobs: Pick<FindJobsUseCase, 'execute'>,
+    private readonly findMarks: Pick<FindMarksUseCase, 'execute'>,
     private readonly findOpenings: Pick<FindOpeningsByIdUseCase, 'execute'>,
     private readonly getProfile: Pick<GetCandidateProfileUseCase, 'execute'>,
   ) {}
@@ -67,17 +76,22 @@ export class ListAnalysesUseCase {
     {
       status,
       levels,
+      marks,
     }: {
       /** Of the openings. */
       status: 'open' | 'closed' | 'all';
       levels?: readonly MatchLevel[];
+      /** Any of these. */
+      marks?: readonly MarkStatus[];
     },
     { limit, offset }: { limit: number; offset: number },
   ): Promise<ListedAnalyses> {
     const jobs = await this.findJobs.execute(status);
-    const current = await this.analyses.listCurrent(
-      jobs.flat().map(({ id }) => id),
-    );
+    const ids = jobs.map((job) => job.map(({ id }) => id));
+    const [current, markOfOpening] = await Promise.all([
+      this.analyses.listCurrent(ids.flat()),
+      this.findMarks.execute(ids),
+    ]);
     const stored = new Map(current.map((one) => [one.openingId, one]));
     const found = jobs
       .flatMap((job) => {
@@ -85,9 +99,11 @@ export class ListAnalysesUseCase {
           job.map(({ id }) => id),
           stored,
         );
-        return chosen ? [toAnalyzedJob(job, chosen)] : [];
+        const mark = markOfOpening.get(job[0].id);
+        return chosen && mark ? [toAnalyzedJob(job, mark, chosen)] : [];
       })
       .filter(({ level }) => !levels || levels.includes(level))
+      .filter(({ mark }) => !marks || marks.includes(mark.status))
       .toSorted(byScore);
 
     // The total counts a damaged reading, so the pages do not move.
@@ -100,7 +116,7 @@ export class ListAnalysesUseCase {
     ]);
     const byId = new Map(analyzed.map((opening) => [opening.id, opening]));
     return {
-      items: page.flatMap(({ job, analysis, match }) => {
+      items: page.flatMap(({ job, mark, analysis, match }) => {
         const source = analysis && byId.get(analysis.openingId);
         if (!source || !match) return [];
         const [opening] = job;
@@ -108,6 +124,7 @@ export class ListAnalysesUseCase {
           analysis,
           match,
           opening,
+          mark,
           sameJob: findSameJob([job], opening.id),
           ...freshnessOf(analysis, source, profile),
         };
@@ -119,11 +136,13 @@ export class ListAnalysesUseCase {
 
 function toAnalyzedJob(
   job: OpeningJob,
+  mark: OpeningMark,
   { analysis, score, level }: CurrentAnalysis,
 ): AnalyzedJob {
   const match = analysis && scoreJob(analysis.reading, analysis);
   return {
     job,
+    mark,
     analysis,
     match,
     score: match?.score ?? score,

@@ -314,6 +314,24 @@ describe('alerts with score with PostgreSQL', () => {
     expect(telegram).toHaveBeenCalledTimes(1);
   });
 
+  it('does not look at the marks to analyze nor to alert', async () => {
+    await watchBoth();
+    readings = { 'DESARROLLADOR 1': APPLY };
+    await collect(cashier, collected('1'));
+    const [row]: { id: number }[] = await database.query(
+      `SELECT id FROM job_opening WHERE external_id = '1'`,
+    );
+    await request(running().getHttpServer())
+      .put(`/openings/${row?.id}/mark`)
+      .set('X-Job-Radar', 'panel')
+      .send({ status: 'discarded', reason: 'Queda lejos' })
+      .expect(200);
+    await analyze();
+    await alert();
+    expect(messages()[0]).toMatch(/^🟢 <b>100/);
+    expect(await saved()).toEqual(['1 accepted']);
+  });
+
   it('says what is missing and why the score is not higher', async () => {
     await watchBoth();
     readings = { 'DESARROLLADOR 1': TRY };

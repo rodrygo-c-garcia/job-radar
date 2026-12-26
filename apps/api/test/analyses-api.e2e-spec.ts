@@ -293,6 +293,7 @@ describe('analyses API', () => {
               acceptedPlace: true,
               status: 'open',
             },
+            mark: { status: 'new', reason: null, changedAt: null },
             sameJob: [],
           },
         ],
