@@ -1,0 +1,115 @@
+import type { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
+import type {
+  Opening,
+  PublishedOpening,
+  RegisteredOpenings,
+  RegisterOpenings,
+} from '../../openings/application/register-openings.js';
+import {
+  findIncidentChange,
+  type IncidentChange,
+  isFirstOkRun,
+  type RunStatus,
+  type SourceRun,
+  statusOfRead,
+} from '../domain/source-run.js';
+import type { CollectedOpening, JobSource } from './job-source.js';
+import type { SourceRunRepository } from './source-run-repository.js';
+
+export type { IncidentChange, SourceRun } from '../domain/source-run.js';
+
+export interface SourceCollection {
+  /** The run, as saved. */
+  run: SourceRun;
+  /** Whether this is the first `ok` run of the source. */
+  firstOk: boolean;
+  incident: IncidentChange;
+  /** Every new opening, whatever its topic, place or closing date. */
+  added: Opening[];
+}
+
+/** Reads one source, registers its openings and saves how it went. */
+export class CollectSource {
+  constructor(
+    private readonly registerOpenings: RegisterOpenings,
+    private readonly countOpenOpenings: CountOpenOpenings,
+    private readonly runs: SourceRunRepository,
+    private readonly now: () => Date,
+  ) {}
+
+  /**
+   * A problem of the source or of the registration does not reject: the run
+   * tells it. Rejects only when the run history cannot be read or saved.
+   */
+  async execute(source: JobSource): Promise<SourceCollection> {
+    const startedAt = this.now();
+    const earlier = await this.runs.findStatusesSinceLastOk(source.id);
+
+    let status: RunStatus;
+    let found = 0;
+    let registered: RegisteredOpenings = {
+      added: [],
+      updated: 0,
+      closed: 0,
+      reopened: 0,
+    };
+    let error: string | null = null;
+    try {
+      const openings = await source.fetchOpenings();
+      found = openings.length;
+      const open = await this.countOpenOpenings.execute(source.id);
+      status = statusOfRead({ found, open }, earlier);
+      if (status === 'ok') {
+        registered = await this.registerOpenings.execute({
+          sourceId: source.id,
+          openings: openings.map(toPublished),
+          now: startedAt,
+        });
+      }
+    } catch (cause) {
+      status = 'failed';
+      error = errorText(cause);
+    }
+
+    const run: SourceRun = {
+      sourceId: source.id,
+      startedAt,
+      finishedAt: this.now(),
+      status,
+      found,
+      added: registered.added.length,
+      updated: registered.updated,
+      closed: registered.closed,
+      reopened: registered.reopened,
+      error,
+    };
+    await this.runs.save(run);
+    return {
+      run,
+      firstOk: isFirstOkRun(status, earlier),
+      incident: findIncidentChange(status, earlier),
+      added: registered.added,
+    };
+  }
+}
+
+/** Only the message: a stack or a response body must not be saved. */
+function errorText(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  return error.message || error.name;
+}
+
+function toPublished(opening: CollectedOpening): PublishedOpening {
+  return {
+    externalId: opening.externalId,
+    title: opening.title,
+    company: opening.company,
+    location: opening.location,
+    country: opening.country,
+    remote: opening.remote,
+    description: opening.description,
+    postedAt: opening.postedAt,
+    closesAt: opening.closesAt,
+    url: opening.url,
+  };
+}

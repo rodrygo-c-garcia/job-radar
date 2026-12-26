@@ -1,28 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { OpeningChanges } from '../domain/opening-changes.js';
-import type { Opening, PublishedOpening } from '../domain/opening.js';
-import type { OpeningRepository } from './opening-repository.js';
+import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
+import type { PublishedOpening } from '../domain/opening.js';
 import { RegisterOpenings } from './register-openings.js';
-
-class InMemoryOpenings implements OpeningRepository {
-  private readonly openings = new Map<string, Opening>();
-
-  findBySource(sourceId: string): Promise<Opening[]> {
-    const found = this.all().filter((opening) => opening.sourceId === sourceId);
-    return Promise.resolve(found);
-  }
-
-  save(changes: OpeningChanges): Promise<void> {
-    for (const opening of Object.values(changes).flat()) {
-      this.openings.set(`${opening.sourceId}/${opening.externalId}`, opening);
-    }
-    return Promise.resolve();
-  }
-
-  all(): Opening[] {
-    return [...this.openings.values()];
-  }
-}
 
 const FIRST = new Date('2026-03-10T11:00:00Z');
 const SECOND = new Date('2026-03-10T15:00:00Z');
@@ -102,6 +81,6 @@ describe('RegisterOpenings', () => {
     expect(other.added).toHaveLength(1);
     await register('source:b', [], THIRD);
 
-    expect(await repository.findBySource('source:a')).toEqual(added);
+    expect(repository.ofSource('source:a')).toEqual(added);
   });
 });

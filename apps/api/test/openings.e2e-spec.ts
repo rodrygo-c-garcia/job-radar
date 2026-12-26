@@ -1,13 +1,23 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
 import {
   type PublishedOpening,
   RegisterOpenings,
 } from '../src/openings/application/register-openings.js';
+import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
+import { toOpening } from '../src/openings/infrastructure/opening.mapper.js';
 import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/typeorm-opening-repository.js';
+import { startTestApp } from './support/start-test-app.js';
 
 const FIRST = new Date('2026-03-10T07:00:00-04:00');
 const SECOND = new Date('2026-03-10T11:00:00-04:00');
@@ -39,11 +49,7 @@ describe('RegisterOpenings with PostgreSQL', () => {
   let repository: TypeOrmOpeningRepository;
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication();
-    await app.init();
+    app = await startTestApp();
     database = app.get(DataSource);
     registerOpenings = app.get(RegisterOpenings, { strict: false });
     repository = app.get(TypeOrmOpeningRepository, { strict: false });
@@ -62,8 +68,12 @@ describe('RegisterOpenings with PostgreSQL', () => {
   }
 
   async function storedOpenings(sourceId: string) {
-    const openings = await repository.findBySource(sourceId);
-    return openings.sort((a, b) => a.externalId.localeCompare(b.externalId));
+    const rows = await database
+      .getRepository(OpeningEntity)
+      .findBy({ sourceId });
+    return rows
+      .map(toOpening)
+      .sort((a, b) => a.externalId.localeCompare(b.externalId));
   }
 
   it('keeps every field of a new opening', async () => {
@@ -131,6 +141,17 @@ describe('RegisterOpenings with PostgreSQL', () => {
     expect(await storedOpenings('source:a')).toEqual(added);
   });
 
+  it('counts the open openings of a source', async () => {
+    const countOpenOpenings = app.get(CountOpenOpenings, { strict: false });
+    await register('source:a', [publish('1'), publish('2')], FIRST);
+    await register('source:b', [publish('1')], FIRST);
+    expect(await countOpenOpenings.execute('source:a')).toBe(2);
+
+    await register('source:a', [publish('1')], SECOND);
+    expect(await countOpenOpenings.execute('source:a')).toBe(1);
+    expect(await countOpenOpenings.execute('source:c')).toBe(0);
+  });
+
   it('stores once an opening that the read repeats', async () => {
     const repeated = [publish('1'), publish('1')];
     expect((await register('source:a', repeated, FIRST)).added).toHaveLength(1);
@@ -150,12 +171,83 @@ describe('RegisterOpenings with PostgreSQL', () => {
   it('rejects a second row with the same source and external id', async () => {
     const { added } = await register('source:a', [publish('1')], FIRST);
 
-    // What a second read at the same time would try.
     const repeated = { added, updated: [], closed: [], reopened: [] };
-    await expect(repository.save(repeated)).rejects.toThrow(
+    await expect(repository.update('source:a', () => repeated)).rejects.toThrow(
       /uq_job_opening_source_id_external_id/,
     );
     expect(await storedOpenings('source:a')).toEqual(added);
+  });
+
+  describe('two registrations at once', () => {
+    /**
+     * Starts both while nobody can write to the table, and lets them go on
+     * when both are waiting. Returns what each one was waiting for.
+     */
+    async function registerTogether(sources: [string, string]) {
+      const blocker = database.createQueryRunner();
+      await blocker.startTransaction();
+      let waitingFor: string[];
+      let results: ReturnType<typeof register>[] = [];
+      try {
+        // Reading is still allowed, so an unprotected read would get old data.
+        await blocker.query('LOCK TABLE job_opening IN SHARE MODE');
+        results = sources.map((source) =>
+          register(source, [publish('1')], FIRST),
+        );
+        waitingFor = await vi.waitFor(
+          async () => {
+            const locks = await waitingLocks();
+            expect(locks).toHaveLength(sources.length);
+            return locks;
+          },
+          { timeout: 3_000 },
+        );
+      } finally {
+        await blocker.commitTransaction();
+        await blocker.release();
+        await Promise.allSettled(results);
+      }
+      return { waitingFor, results: await Promise.all(results) };
+    }
+
+    async function waitingLocks() {
+      const rows: { type: string }[] = await database.query(
+        `SELECT locktype AS type FROM pg_locks
+         WHERE NOT granted AND database = (
+           SELECT oid FROM pg_database WHERE datname = current_database()
+         ) ORDER BY locktype`,
+      );
+      return rows.map(({ type }) => type);
+    }
+
+    it('of one source work one after the other, on current data', async () => {
+      const { waitingFor, results } = await registerTogether([
+        'source:a',
+        'source:a',
+      ]);
+
+      // One was about to write. The other had not read the openings yet.
+      expect(waitingFor).toEqual(['advisory', 'relation']);
+      expect(
+        results
+          .map(({ added, updated }) => [added.length, updated])
+          .sort(([a = 0], [b = 0]) => b - a),
+      ).toEqual([
+        [1, 0],
+        [0, 1],
+      ]);
+      expect(await storedOpenings('source:a')).toHaveLength(1);
+    });
+
+    it('of different sources do not wait for each other', async () => {
+      const { waitingFor, results } = await registerTogether([
+        'source:a',
+        'source:b',
+      ]);
+
+      expect(waitingFor).toEqual(['relation', 'relation']);
+      expect(results.map(({ added }) => added.length)).toEqual([1, 1]);
+    });
   });
 
   it('saves nothing when the read fails in the middle', async () => {

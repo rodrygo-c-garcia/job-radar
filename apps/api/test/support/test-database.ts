@@ -12,12 +12,16 @@ export function testDatabaseName(database: string): string {
   return `${database}${TEST_SUFFIX}`;
 }
 
+export function isTestDatabase(database: string): boolean {
+  return database.endsWith(TEST_SUFFIX);
+}
+
 /** Drops and creates `name`, on the server that `env` points to. */
 export async function recreateTestDatabase(
   env: DatabaseEnv,
   name: string,
 ): Promise<void> {
-  if (!name.endsWith(TEST_SUFFIX)) {
+  if (!isTestDatabase(name)) {
     throw new Error(
       `Refusing to drop "${name}": its name does not end in ${TEST_SUFFIX}`,
     );

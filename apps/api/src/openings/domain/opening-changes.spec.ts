@@ -116,6 +116,32 @@ describe('findOpeningChanges', () => {
         reopened: [stored],
       });
     });
+
+    it('is open again when its closing date was extended', () => {
+      const closed = {
+        ...stored,
+        closesAt: YESTERDAY,
+        closedAt: YESTERDAY,
+      };
+      const extended = { ...published, closesAt: TOMORROW };
+      expect(changes([closed], [extended])).toEqual({
+        ...none,
+        reopened: [{ ...stored, closesAt: TOMORROW }],
+      });
+    });
+
+    it('uses the last closing date when the read repeats it', () => {
+      const expired = { ...published, closesAt: YESTERDAY };
+      const extended = { ...published, closesAt: TOMORROW };
+      expect(changes([stored], [expired, extended])).toEqual({
+        ...none,
+        updated: [{ ...stored, closesAt: TOMORROW }],
+      });
+      expect(changes([stored], [extended, expired])).toEqual({
+        ...none,
+        closed: [{ ...stored, closesAt: YESTERDAY, closedAt: NOW }],
+      });
+    });
   });
 
   describe('an opening missing from the read', () => {
