@@ -192,6 +192,30 @@ The app reads the files when it starts and says in its log which version of the 
 
 In Docker the folder is mounted read-only, and the image never has the files.
 
+### Refresh the CV and the projects
+
+`cv.local.json` and `portfolio.local.json` are copies of what the portfolio of the candidate says, which is another repository. After a change there, look at what is different and then write it:
+
+```bash
+pnpm profile:refresh
+pnpm profile:refresh --write
+```
+
+The first one writes nothing. Both print only the names of the fields, such as `experience[1].bullets`, never their texts. The portfolio is in `../my_portafolio`, from the root of this repository. For another folder: `pnpm profile:refresh ../another --write`.
+
+| Copy                   | From the portfolio                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `cv.local.json`        | `cv/data/es.json`: `lang`, `headline`, `experience`, `education`, `skills` and `languages`                     |
+| `portfolio.local.json` | The Spanish texts of `src/data/cases.ts`, without the `**` that highlight them. `planned` is its `stackFuture` |
+
+- **Nothing else is copied,** such as the name and the contact, or a field that the script does not know. What a copy has and the portfolio does not is removed, except its `note`. The `url` of a project is its page in the portfolio, with the `site` of `astro.config.mjs`.
+- **`profile.local.json` never changes:** you write it by hand.
+- **It checks before it writes,** with the rules of the API above. If the analysis would be off, it writes nothing, says which file and field, and ends with code 1, as with any other problem.
+- **The previous version** stays in `config` as `cv.previous.local.json` or `portfolio.previous.local.json`, which git and the app ignore. Each write replaces it. To go back, copy it over the current one.
+- **Then restart the API.** If something that is sent to the AI changed, every open opening is analyzed again, which has a small cost.
+
+It runs the code of `cases.ts`, so use it only with a portfolio that you trust. It does not read the `.env` file: with another `PROFILE_DIR`, write it before the command, as in `PROFILE_DIR=/my/folder pnpm profile:refresh`.
+
 ### See the profile
 
 `GET /profile` shows the profile that the app is using, read only:
@@ -561,12 +585,13 @@ Stop `pnpm dev` first: both use port 3000.
 
 ## Commands
 
-| Command                                      | What it does                              |
-| -------------------------------------------- | ----------------------------------------- |
-| `pnpm check`                                 | Format check, lint, build and unit tests  |
-| `pnpm test`                                  | Unit tests, no database needed            |
-| `pnpm test:e2e`                              | Tests that need the database running      |
-| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build |
+| Command                                      | What it does                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm check`                                 | Format check, lint, build and unit tests                                                |
+| `pnpm test`                                  | Unit tests, no database needed                                                          |
+| `pnpm test:e2e`                              | Tests that need the database running                                                    |
+| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects) |
+| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                               |
 
 The API also applies pending migrations when it starts.
 
