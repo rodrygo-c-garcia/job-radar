@@ -8,7 +8,7 @@ import {
   type CollectedOpening,
   ReadStoppedError,
   SourceReadError,
-} from './job-source.js';
+} from './ports/job-source.port.js';
 
 const START = new Date('2026-03-10T11:00:00Z');
 const READ_MS = 5_000;

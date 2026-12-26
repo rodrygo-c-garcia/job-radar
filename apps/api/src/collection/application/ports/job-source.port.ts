@@ -20,6 +20,9 @@ export interface CollectedOpening {
   sourceUpdatedAt?: Date;
 }
 
+/** Token of the list of sources. The end-to-end tests replace it. */
+export const JOB_SOURCES = Symbol('JOB_SOURCES');
+
 export interface JobSource {
   readonly id: string;
   /** For people, such as the address of its site. */

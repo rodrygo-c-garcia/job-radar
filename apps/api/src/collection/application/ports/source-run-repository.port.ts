@@ -1,7 +1,9 @@
-import type { PastRun } from '../domain/source-incident.js';
-import type { RunStatus, SourceRun } from '../domain/source-run.js';
+import type { PastRun } from '../../domain/source-incident.js';
+import type { RunStatus, SourceRun } from '../../domain/source-run.js';
 
 export type StoredRun = PastRun & Pick<SourceRun, 'found'>;
+
+export const SOURCE_RUN_REPOSITORY = Symbol('SOURCE_RUN_REPOSITORY');
 
 export interface SourceRunRepository {
   /**

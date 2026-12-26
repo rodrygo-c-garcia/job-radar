@@ -11,7 +11,7 @@ import {
   type CollectedOpening,
   ReadStoppedError,
   SourceReadError,
-} from '../../application/job-source.js';
+} from '../../application/ports/job-source.port.js';
 import type { SiteClientOptions } from '../site-client.js';
 import { TrabajitoSource } from './trabajito-source.js';
 

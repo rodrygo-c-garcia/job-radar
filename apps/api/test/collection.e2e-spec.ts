@@ -6,7 +6,7 @@ import { FindFirstOkRuns } from '../src/collection/application/find-first-ok-run
 import {
   type CollectedOpening,
   SourceReadError,
-} from '../src/collection/application/job-source.js';
+} from '../src/collection/application/ports/job-source.port.js';
 import { startTestApp } from './support/start-test-app.js';
 
 function collected(

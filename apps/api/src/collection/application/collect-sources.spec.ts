@@ -9,7 +9,7 @@ import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { CollectSource, type SourceCollection } from './collect-source.js';
 import { CollectSources } from './collect-sources.js';
 import type { CollectionReporter } from './collection-reporter.js';
-import { ReadStoppedError, SourceReadError } from './job-source.js';
+import { ReadStoppedError, SourceReadError } from './ports/job-source.port.js';
 
 const MORNING = new Date('2026-03-10T07:00:00-04:00');
 const BEFORE_ELEVEN = new Date('2026-03-10T10:59:59-04:00');

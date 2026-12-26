@@ -6,11 +6,20 @@ import { RegisterOpeningsUseCase } from '../openings/application/use-cases/regis
 import { OpeningsModule } from '../openings/openings.module.js';
 import { CollectSource } from './application/collect-source.js';
 import { CollectSources } from './application/collect-sources.js';
-import type { DiscardedTitleRepository } from './application/discarded-title-repository.js';
 import { FindFirstOkRuns } from './application/find-first-ok-runs.js';
 import { FindSourceStates } from './application/find-source-states.js';
-import type { JobSource } from './application/job-source.js';
-import type { SourceRunRepository } from './application/source-run-repository.js';
+import {
+  DISCARDED_TITLE_REPOSITORY,
+  type DiscardedTitleRepository,
+} from './application/ports/discarded-title-repository.port.js';
+import {
+  JOB_SOURCES,
+  type JobSource,
+} from './application/ports/job-source.port.js';
+import {
+  SOURCE_RUN_REPOSITORY,
+  type SourceRunRepository,
+} from './application/ports/source-run-repository.port.js';
 import { DiscardedTitleEntity } from './infrastructure/discarded-title.entity.js';
 import { createJobSources } from './infrastructure/job-sources.js';
 import { SourceRunEntity } from './infrastructure/source-run.entity.js';
@@ -20,23 +29,23 @@ import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-
 import { CollectionLogger } from './presentation/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
 
-/** Token of the list of sources. The end-to-end tests replace it. */
-export const JOB_SOURCES = Symbol('JOB_SOURCES');
-
 @Module({
   imports: [
     TypeOrmModule.forFeature([SourceRunEntity, DiscardedTitleEntity]),
     OpeningsModule,
   ],
   providers: [
-    TypeOrmSourceRunRepository,
-    TypeOrmDiscardedTitleRepository,
+    { provide: SOURCE_RUN_REPOSITORY, useClass: TypeOrmSourceRunRepository },
+    {
+      provide: DISCARDED_TITLE_REPOSITORY,
+      useClass: TypeOrmDiscardedTitleRepository,
+    },
     {
       provide: CollectSource,
       inject: [
         RegisterOpeningsUseCase,
         CountOpenOpeningsUseCase,
-        TypeOrmSourceRunRepository,
+        SOURCE_RUN_REPOSITORY,
       ],
       useFactory: (
         registerOpenings: RegisterOpeningsUseCase,
@@ -52,12 +61,12 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
     },
     {
       provide: FindFirstOkRuns,
-      inject: [TypeOrmSourceRunRepository],
+      inject: [SOURCE_RUN_REPOSITORY],
       useFactory: (runs: SourceRunRepository) => new FindFirstOkRuns(runs),
     },
     {
       provide: JOB_SOURCES,
-      inject: [FindStoredOpeningsUseCase, TypeOrmDiscardedTitleRepository],
+      inject: [FindStoredOpeningsUseCase, DISCARDED_TITLE_REPOSITORY],
       useFactory: (
         storedOpenings: FindStoredOpeningsUseCase,
         discardedTitles: DiscardedTitleRepository,
@@ -71,13 +80,13 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
     },
     {
       provide: FindSourceStates,
-      inject: [JOB_SOURCES, TypeOrmSourceRunRepository],
+      inject: [JOB_SOURCES, SOURCE_RUN_REPOSITORY],
       useFactory: (sources: JobSource[], runs: SourceRunRepository) =>
         new FindSourceStates(sources, runs),
     },
     {
       provide: CollectSources,
-      inject: [JOB_SOURCES, CollectSource, TypeOrmSourceRunRepository],
+      inject: [JOB_SOURCES, CollectSource, SOURCE_RUN_REPOSITORY],
       useFactory: (
         sources: JobSource[],
         collectSource: CollectSource,

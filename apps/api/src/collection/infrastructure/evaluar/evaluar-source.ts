@@ -3,7 +3,7 @@ import {
   type CollectedOpening,
   type JobSource,
   SourceReadError,
-} from '../../application/job-source.js';
+} from '../../application/ports/job-source.port.js';
 import { htmlToText } from '../html-to-text.js';
 import { removeEmails } from '../remove-emails.js';
 import { SiteClient, type SiteClientOptions } from '../site-client.js';

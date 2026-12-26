@@ -1,4 +1,4 @@
-import type { SourceRunRepository } from './source-run-repository.js';
+import type { SourceRunRepository } from './ports/source-run-repository.port.js';
 
 /**
  * When the first `ok` run of each source started, by source id. The openings

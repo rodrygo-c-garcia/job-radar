@@ -2,8 +2,8 @@ import {
   findIncident,
   type SourceIncident,
 } from '../domain/source-incident.js';
-import type { JobSource } from './job-source.js';
-import type { SourceRunRepository } from './source-run-repository.js';
+import type { JobSource } from './ports/job-source.port.js';
+import type { SourceRunRepository } from './ports/source-run-repository.port.js';
 
 /** How a source is now, according to its run history. */
 export interface SourceState {

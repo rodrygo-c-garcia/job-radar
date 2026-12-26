@@ -17,8 +17,8 @@ import {
   type CollectedOpening,
   type JobSource,
   ReadStoppedError,
-} from './job-source.js';
-import type { SourceRunRepository } from './source-run-repository.js';
+} from './ports/job-source.port.js';
+import type { SourceRunRepository } from './ports/source-run-repository.port.js';
 
 export type { IncidentChange, SourceRun } from '../domain/source-run.js';
 

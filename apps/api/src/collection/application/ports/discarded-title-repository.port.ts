@@ -1,3 +1,5 @@
+export const DISCARDED_TITLE_REPOSITORY = Symbol('DISCARDED_TITLE_REPOSITORY');
+
 /**
  * Openings that a source left out by their address, without reading them. They
  * only measure what the first filter misses.

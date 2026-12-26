@@ -13,7 +13,7 @@ import {
 } from 'vitest';
 import { CollectSource } from '../src/collection/application/collect-source.js';
 import { CollectSources } from '../src/collection/application/collect-sources.js';
-import type { CollectedOpening } from '../src/collection/application/job-source.js';
+import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
 import { SourceRunEntity } from '../src/collection/infrastructure/source-run.entity.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';

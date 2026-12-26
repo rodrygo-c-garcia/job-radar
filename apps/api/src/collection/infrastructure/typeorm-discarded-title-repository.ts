@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { DiscardedTitleRepository } from '../application/discarded-title-repository.js';
+import type { DiscardedTitleRepository } from '../application/ports/discarded-title-repository.port.js';
 import { DiscardedTitleEntity } from './discarded-title.entity.js';
 
 @Injectable()

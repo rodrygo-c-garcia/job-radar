@@ -1,4 +1,4 @@
-import type { JobSource } from '../application/job-source.js';
+import type { JobSource } from '../application/ports/job-source.port.js';
 import { EVALUAR_COMPANIES } from './evaluar/evaluar-companies.js';
 import { EvaluarSource } from './evaluar/evaluar-source.js';
 import {

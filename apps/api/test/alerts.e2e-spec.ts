@@ -16,7 +16,7 @@ import {
 } from 'vitest';
 import { CollectSource } from '../src/collection/application/collect-source.js';
 import { CollectSources } from '../src/collection/application/collect-sources.js';
-import type { CollectedOpening } from '../src/collection/application/job-source.js';
+import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
 import { TypeOrmNotificationHistory } from '../src/notifications/infrastructure/typeorm-notification-history.js';
 import {
   ALERTS_JOB,

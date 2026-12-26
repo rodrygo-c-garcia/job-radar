@@ -4,7 +4,7 @@ import { MoreThanOrEqual, Repository } from 'typeorm';
 import type {
   SourceRunRepository,
   StoredRun,
-} from '../application/source-run-repository.js';
+} from '../application/ports/source-run-repository.port.js';
 import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { SourceRunEntity } from './source-run.entity.js';
 import { toRow } from './source-run.mapper.js';

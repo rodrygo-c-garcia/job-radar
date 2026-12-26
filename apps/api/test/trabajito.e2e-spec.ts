@@ -11,9 +11,15 @@ import {
 } from 'vitest';
 import { CollectSource } from '../src/collection/application/collect-source.js';
 import { CollectSources } from '../src/collection/application/collect-sources.js';
+import {
+  DISCARDED_TITLE_REPOSITORY,
+  type DiscardedTitleRepository,
+} from '../src/collection/application/ports/discarded-title-repository.port.js';
+import {
+  SOURCE_RUN_REPOSITORY,
+  type SourceRunRepository,
+} from '../src/collection/application/ports/source-run-repository.port.js';
 import { TrabajitoSource } from '../src/collection/infrastructure/trabajito/trabajito-source.js';
-import { TypeOrmDiscardedTitleRepository } from '../src/collection/infrastructure/typeorm-discarded-title-repository.js';
-import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
 import { FindStoredOpeningsUseCase } from '../src/openings/application/use-cases/find-stored-openings.use-case.js';
 import { FakeTrabajito, jobPage, SITE } from './support/fake-trabajito.js';
 import { startTestApp } from './support/start-test-app.js';
@@ -62,9 +68,12 @@ describe('Trabajito with PostgreSQL', () => {
     return new TrabajitoSource(
       {
         storedOpenings: app.get(FindStoredOpeningsUseCase, { strict: false }),
-        discardedTitles: app.get(TypeOrmDiscardedTitleRepository, {
-          strict: false,
-        }),
+        discardedTitles: app.get<DiscardedTitleRepository>(
+          DISCARDED_TITLE_REPOSITORY,
+          {
+            strict: false,
+          },
+        ),
         logger: { warn: vi.fn() },
         now: () => now,
       },
@@ -229,7 +238,7 @@ describe('Trabajito with PostgreSQL', () => {
     const collectSources = new CollectSources(
       [source],
       collectSource,
-      app.get(TypeOrmSourceRunRepository, { strict: false }),
+      app.get<SourceRunRepository>(SOURCE_RUN_REPOSITORY, { strict: false }),
       reporter,
       () => new Date(),
     );

@@ -1,12 +1,12 @@
 import { applyFirstFilter } from '../../../openings/application/first-filter.js';
 import type { FindStoredOpeningsUseCase } from '../../../openings/application/use-cases/find-stored-openings.use-case.js';
-import type { DiscardedTitleRepository } from '../../application/discarded-title-repository.js';
+import type { DiscardedTitleRepository } from '../../application/ports/discarded-title-repository.port.js';
 import {
   type CollectedOpening,
   type JobSource,
   ReadStoppedError,
   SourceReadError,
-} from '../../application/job-source.js';
+} from '../../application/ports/job-source.port.js';
 import { htmlToText } from '../html-to-text.js';
 import { removeEmails } from '../remove-emails.js';
 import { SiteClient, type SiteClientOptions } from '../site-client.js';

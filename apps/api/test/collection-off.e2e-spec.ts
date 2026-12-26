@@ -2,8 +2,10 @@ import type { INestApplication } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
 import { DataSource } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { JOB_SOURCES } from '../src/collection/collection.module.js';
-import type { JobSource } from '../src/collection/application/job-source.js';
+import {
+  JOB_SOURCES,
+  type JobSource,
+} from '../src/collection/application/ports/job-source.port.js';
 import { COLLECTION_JOB } from '../src/collection/presentation/scheduled-collection.js';
 import { ControlledSource } from './support/controlled-source.js';
 import { startTestApp } from './support/start-test-app.js';

@@ -6,8 +6,8 @@ import {
 import type { RunStatus } from '../domain/source-run.js';
 import type { CollectSource } from './collect-source.js';
 import type { CollectionReporter } from './collection-reporter.js';
-import { type JobSource, ReadStoppedError } from './job-source.js';
-import type { SourceRunRepository } from './source-run-repository.js';
+import { type JobSource, ReadStoppedError } from './ports/job-source.port.js';
+import type { SourceRunRepository } from './ports/source-run-repository.port.js';
 
 /** Collects the due sources, one after another and one collection at a time. */
 export class CollectSources {
