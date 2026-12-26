@@ -1,0 +1,75 @@
+import { describe, expect, it } from 'vitest';
+import type { JobReading } from '../../domain/job-reading.js';
+import type { Analysis } from '../../domain/analysis.js';
+import { SaveAnalysisUseCase } from './save-analysis.use-case.js';
+
+const NOW = new Date('2026-03-10T12:00:00Z');
+
+const opening = {
+  id: 7,
+  title: 'Desarrollador Java',
+  company: 'Empresa Inventada',
+  location: 'Cochabamba',
+  remote: false,
+  description: 'Texto inventado.',
+};
+
+const reading: JobReading = {
+  requirements: [
+    {
+      text: 'Java',
+      kind: 'technology',
+      importance: 'required',
+      isMain: true,
+      status: 'met',
+      evidence: 'Java en Empresa Inventada',
+    },
+  ],
+  role: 'backend',
+  level: 'senior',
+  yearsRequired: 5,
+  isPaid: null,
+  reason: 'Pide más años de los que tiene.',
+  warnings: [],
+  cvHighlights: ['Java'],
+  bestCase: null,
+};
+
+describe('SaveAnalysisUseCase', () => {
+  it('saves the reading with its score, its versions and its time', async () => {
+    const saved: Analysis[] = [];
+    const useCase = new SaveAnalysisUseCase(
+      {
+        save: (analysis) => {
+          saved.push(analysis);
+          return Promise.resolve();
+        },
+      },
+      () => NOW,
+    );
+    const expected: Analysis = {
+      openingId: 7,
+      profileVersion: 'abc123',
+      // SHA-256 of an exact text, so the stored versions stay valid.
+      contentVersion:
+        '6d4d15699513eed88678fea477d89983b16d5f85170d6e827e496a6824f29ab7',
+      model: 'some-model',
+      yearsOfExperience: 3,
+      reading,
+      // 2 years short: the brake of the rules acts.
+      score: 60,
+      level: 'try',
+      rulesVersion: 1,
+      analyzedAt: NOW,
+    };
+
+    const result = await useCase.execute({
+      opening,
+      profile: { version: 'abc123', profile: { yearsOfExperience: 3 } },
+      model: 'some-model',
+      reading,
+    });
+    expect(result).toEqual(expected);
+    expect(saved).toEqual([expected]);
+  });
+});

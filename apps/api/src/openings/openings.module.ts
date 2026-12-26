@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
+  OPENING_LOOKUP,
+  type OpeningLookup,
+} from './application/ports/opening-lookup.port.js';
+import {
   OPENING_READER,
   type OpeningReader,
 } from './application/ports/opening-reader.port.js';
@@ -9,6 +13,8 @@ import {
   type OpeningRepository,
 } from './application/ports/opening-repository.port.js';
 import { CountOpenOpeningsUseCase } from './application/use-cases/count-open-openings.use-case.js';
+import { FindOpeningIdsUseCase } from './application/use-cases/find-opening-ids.use-case.js';
+import { FindOpeningsByIdUseCase } from './application/use-cases/find-openings-by-id.use-case.js';
 import { FindStoredOpeningsUseCase } from './application/use-cases/find-stored-openings.use-case.js';
 import { GetOpeningUseCase } from './application/use-cases/get-opening.use-case.js';
 import { ListOpeningsUseCase } from './application/use-cases/list-openings.use-case.js';
@@ -23,7 +29,9 @@ import { OpeningsController } from './presentation/openings.controller.js';
   controllers: [OpeningsController],
   providers: [
     { provide: OPENING_REPOSITORY, useClass: TypeOrmOpeningRepository },
-    { provide: OPENING_READER, useClass: TypeOrmOpeningReader },
+    TypeOrmOpeningReader,
+    { provide: OPENING_READER, useExisting: TypeOrmOpeningReader },
+    { provide: OPENING_LOOKUP, useExisting: TypeOrmOpeningReader },
     {
       provide: RegisterOpeningsUseCase,
       inject: [OPENING_REPOSITORY],
@@ -52,12 +60,27 @@ import { OpeningsController } from './presentation/openings.controller.js';
       inject: [OPENING_READER],
       useFactory: (reader: OpeningReader) => new GetOpeningUseCase(reader),
     },
+    {
+      provide: FindOpeningIdsUseCase,
+      inject: [OPENING_LOOKUP],
+      useFactory: (openings: OpeningLookup) =>
+        new FindOpeningIdsUseCase(openings),
+    },
+    {
+      provide: FindOpeningsByIdUseCase,
+      inject: [OPENING_LOOKUP],
+      useFactory: (openings: OpeningLookup) =>
+        new FindOpeningsByIdUseCase(openings),
+    },
   ],
   exports: [
     RegisterOpeningsUseCase,
     CountOpenOpeningsUseCase,
     FindStoredOpeningsUseCase,
     ListOpeningsUseCase,
+    GetOpeningUseCase,
+    FindOpeningIdsUseCase,
+    FindOpeningsByIdUseCase,
   ],
 })
 export class OpeningsModule {}
