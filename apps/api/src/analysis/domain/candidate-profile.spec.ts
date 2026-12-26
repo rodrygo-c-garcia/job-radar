@@ -192,6 +192,8 @@ describe('buildCandidateProfile', () => {
     it.each([
       ['C#/.NET', 'C#, .NET, ASP.NET Core, .NET Core, dotnet'],
       ['.NET', 'ASP.NET Core, C#/.NET'],
+      ['C#/.NET', '.NET8, .NetCore, C Sharp, C-Sharp'],
+      ['SQL Server', 'MSSQL'],
       ['AWS (S3, SQS)', 'AWS, S3, AWS S3, Amazon SQS'],
       ['Node.js', 'Node, Node JS, NodeJS'],
       ['Node', 'Node.js'],

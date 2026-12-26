@@ -26,6 +26,7 @@ const ALIASES = new Map([
   ['golang', 'go'],
   ['js', 'javascript'],
   ['k8s', 'kubernetes'],
+  ['mssql', 'sql server'],
   ['postgres', 'postgresql'],
   ['ts', 'typescript'],
 ]);
@@ -33,8 +34,12 @@ const ALIASES = new Map([
 /** One name, although it has a slash. */
 const SLASH_NAMES = /\b(pl|ci|tcp|ui|ux|i|a)\/(sql|cd|ip|ux|ui|o|b)\b/gi;
 const SEPARATORS = /[/,;&|]|\s\+\s/;
+const LIST_SEPARATORS = /[/,;&|:()[\]]|\s\+\s|\s(?:y|e|and)\s/i;
 const LOOSE_SEPARATORS =
   /[/,;&|:()[\]]|\s\+\s|\s(?:y|e|and|con|with|using|en|para)\s/i;
+
+/** The most words of a name that is looked for inside a sentence. */
+const MAX_NAME_WORDS = 5;
 
 /** Names ready to be compared with others. */
 export interface SkillNames {
@@ -97,6 +102,59 @@ export function isRelatedTo(
   });
 }
 
+/**
+ * The technologies of an entry such as "Búsqueda con Elasticsearch" or "AWS (S3,
+ * SQS)", without the ordinary words that say what they are used for.
+ */
+export function technologiesOf(entry: string): string[] {
+  const names = joinSlashNames(entry)
+    .split(LIST_SEPARATORS)
+    .map((part) => part.split(/\s(?:con|with|using|en)\s/i).at(-1) ?? '')
+    .map((part) => part.split(/\spara\s/i)[0]?.trim() ?? '')
+    .filter(nameKey);
+  return names.length > 1
+    ? names.filter((name) => !GENERIC.has(nameKey(name)))
+    : names;
+}
+
+/** Whether two names are the same one, whatever their version or level. */
+export function isSameTechnology(name: string, { loose }: SkillNames): boolean {
+  return formsOf(name).some((form) => loose.has(form));
+}
+
+/**
+ * Whether a sentence such as "Conocimientos de Spring" has one of the names,
+ * and not only inside a longer one of `known`, as "Spring Boot".
+ */
+export function isNamedIn(
+  sentence: string,
+  names: SkillNames,
+  known: SkillNames = readNames([]),
+): boolean {
+  return partsOf(sentence).some((part) => {
+    const words = nameKey(part).split(' ');
+    const knownPlaces = placesOf(known, words);
+    return placesOf(names, words).some(
+      ([start, end]) =>
+        !knownPlaces.some(([from, to]) => from <= start && end <= to),
+    );
+  });
+}
+
+/** From which word to which one the names are, with or without their spaces. */
+function placesOf(
+  { loose }: SkillNames,
+  words: readonly string[],
+): [start: number, end: number][] {
+  const keys = new Set([...loose].map((key) => key.replaceAll(' ', '')));
+  return words.flatMap((_, start) =>
+    words
+      .slice(start, start + MAX_NAME_WORDS)
+      .map((_word, index): [number, number] => [start, start + index + 1])
+      .filter(([from, to]) => keys.has(words.slice(from, to).join(''))),
+  );
+}
+
 /** Lower case words, the same for "Node.js", "NodeJS" and "Node JS". */
 function nameKey(name: string): string {
   return name
@@ -104,7 +162,9 @@ function nameKey(name: string): string {
     .replace(/\p{M}/gu, '')
     .toLowerCase()
     .replace(/\bangular[. -]?js\b/g, 'angularjs')
-    .replace(/(?!angularjs)\b([a-z\d]{2,}?)[. -]?js\b/g, '$1')
+    .replace(/\b(asp)?net(?=core\b|\d)/g, '$1 net ')
+    .replace(/\bc[ -]sharp\b/g, 'c#')
+    .replace(/(?!(?:angularjs|de|con|en)\b)\b([a-z\d]{2,}?)[. -]?js\b/g, '$1')
     .replace(/[^\p{L}\p{N}+#]+/gu, ' ')
     .trim()
     .split(' ')
@@ -150,6 +210,7 @@ function compact(key: string): string {
   return withoutVendor(key.split(' ')).join('');
 }
 
-function joinSlashNames(name: string): string {
+/** "PL/SQL" as "PL SQL", so its slash does not split it. */
+export function joinSlashNames(name: string): string {
   return name.replace(SLASH_NAMES, '$1 $2');
 }

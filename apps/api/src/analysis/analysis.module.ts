@@ -6,10 +6,15 @@ import { FindOpeningsByIdUseCase } from '../openings/application/use-cases/find-
 import { GetOpeningUseCase } from '../openings/application/use-cases/get-opening.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import type { Env } from '../shared/config/env.js';
+import { findUsableProfile } from './application/analysis-freshness.js';
 import {
   ANALYSIS_REPOSITORY,
   type AnalysisRepository,
 } from './application/ports/analysis-repository.port.js';
+import {
+  JOB_READER,
+  type JobReader,
+} from './application/ports/job-reader.port.js';
 import {
   PROFILE_READER,
   type ProfileReader,
@@ -19,12 +24,16 @@ import { GetCandidateProfileUseCase } from './application/use-cases/get-candidat
 import { ListAnalysesUseCase } from './application/use-cases/list-analyses.use-case.js';
 import { RescoreAnalysesUseCase } from './application/use-cases/rescore-analyses.use-case.js';
 import { SaveAnalysisUseCase } from './application/use-cases/save-analysis.use-case.js';
+import { GeminiJobReader } from './infrastructure/gemini/gemini-job-reader.js';
 import { JsonProfileReader } from './infrastructure/json-profile.reader.js';
 import { AnalysisOrmEntity } from './infrastructure/persistence/analysis.orm-entity.js';
 import { TypeOrmAnalysisRepository } from './infrastructure/persistence/typeorm-analysis.repository.js';
 import { AnalysesController } from './presentation/analyses.controller.js';
 import { ProfileCheck } from './presentation/profile-check.js';
 import { ScoreUpdate } from './presentation/score-update.js';
+
+/** Token of what makes the requests to Gemini. The tests replace it. */
+export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
 
 @Module({
   imports: [TypeOrmModule.forFeature([AnalysisOrmEntity]), OpeningsModule],
@@ -42,6 +51,22 @@ import { ScoreUpdate } from './presentation/score-update.js';
       inject: [PROFILE_READER],
       useFactory: (reader: ProfileReader) =>
         new GetCandidateProfileUseCase(reader),
+    },
+    { provide: GEMINI_FETCH, useFactory: () => fetch },
+    {
+      provide: JOB_READER,
+      inject: [ConfigService, GetCandidateProfileUseCase, GEMINI_FETCH],
+      // Null without a key or a profile. A new profile needs a restart.
+      useFactory: async (
+        config: ConfigService<Env, true>,
+        getProfile: GetCandidateProfileUseCase,
+        geminiFetch: typeof fetch,
+      ): Promise<JobReader | null> => {
+        const apiKey = config.get('GEMINI_API_KEY', { infer: true });
+        const model = config.get('GEMINI_MODEL', { infer: true });
+        if (!apiKey || !(await findUsableProfile(getProfile))) return null;
+        return new GeminiJobReader({ apiKey, model }, { fetch: geminiFetch });
+      },
     },
     {
       provide: SaveAnalysisUseCase,

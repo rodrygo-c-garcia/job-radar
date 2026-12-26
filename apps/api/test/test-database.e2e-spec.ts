@@ -91,6 +91,27 @@ describe('alerts of the end-to-end tests', () => {
   });
 });
 
+describe('AI of the end-to-end tests', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('is off, whatever the settings of the developer say', () => {
+    expect(process.env.GEMINI_API_KEY).toBe('');
+  });
+
+  it('refuses to spend real credits', async () => {
+    vi.stubEnv('GEMINI_API_KEY', 'invented-key');
+    vi.resetModules();
+    const reloaded = await import('./support/start-test-app.js');
+
+    await expect(reloaded.startTestApp()).rejects.toThrow(
+      'Refusing to start: the key of Gemini is set and would spend its credits',
+    );
+  });
+});
+
 describe('recreateTestDatabase', () => {
   // Nothing listens there, so a broken check could not drop anything.
   const nowhere = {

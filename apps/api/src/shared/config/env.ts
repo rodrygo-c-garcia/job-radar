@@ -7,6 +7,8 @@ export const DEFAULT_PROFILE_DIR = join(
   '../../../../../config',
 );
 
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+
 const port = z.coerce.number().int().min(1).max(65535);
 
 // Only these two words: a typo stops the app instead of turning something on.
@@ -22,6 +24,11 @@ const folder = optionalText.refine((value) => !value || isAbsolute(value), {
 
 const settings = z.object({
   COLLECTION_ENABLED: flag.default(true),
+  /** Secret. The AI reads no opening when it is empty. */
+  GEMINI_API_KEY: optionalText,
+  GEMINI_MODEL: optionalText.transform(
+    (value) => value || DEFAULT_GEMINI_MODEL,
+  ),
   HOST: z.string().min(1).default('127.0.0.1'),
   PORT: port.default(3000),
   /** Where the private files of the candidate are. */
