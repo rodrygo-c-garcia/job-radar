@@ -1,0 +1,74 @@
+import type { Explanation } from '../app/openings/domain/explanation';
+import type {
+  Job,
+  MarkStatus,
+  Match,
+  Opening,
+} from '../app/openings/domain/opening';
+
+// Everything here is invented: the repository is public.
+
+export function anOpening(changes: Partial<Opening> = {}): Opening {
+  return {
+    id: 1,
+    title: 'Desarrollador Backend',
+    company: 'Empresa Inventada',
+    location: 'Santa Cruz',
+    remote: false,
+    url: 'https://www.empleos.example/aviso/1',
+    postedAt: '2026-12-01T15:00:00.000Z',
+    closesAt: null,
+    acceptedPlace: true,
+    status: 'open',
+    ...changes,
+  };
+}
+
+export function aMatch(changes: Partial<Match> = {}): Match {
+  const score = changes.score ?? 80;
+  return {
+    score,
+    scoreBeforeBrakes: score,
+    level: score >= 75 ? 'apply' : score >= 50 ? 'try' : 'low',
+    reason: 'Usás casi todo lo que piden.',
+    brakes: [],
+    ...changes,
+  };
+}
+
+/** A job with its score, or without analysis when the score is null. */
+export function aJob(
+  id: number,
+  score: number | null,
+  opening: Partial<Opening> = {},
+  { status = 'new', ...changes }: Partial<Job> & { status?: MarkStatus } = {},
+): Job {
+  return {
+    opening: anOpening({ id, title: `Vacante ${id}`, ...opening }),
+    match: score === null ? null : aMatch({ score }),
+    mark: { status, reason: null },
+    sameJob: [],
+    ...changes,
+  };
+}
+
+export function anExplanation(changes: Partial<Explanation> = {}): Explanation {
+  return {
+    ...aMatch({ score: 90 }),
+    isProfileOutdated: false,
+    isContentOutdated: false,
+    groups: [
+      { name: 'technologies', points: 45, maximum: 45 },
+      { name: 'experience', points: 25, maximum: 25 },
+      { name: 'role', points: 15, maximum: 15 },
+      { name: 'desirable', points: 5, maximum: 10 },
+      { name: 'conditions', points: 0, maximum: 5 },
+    ],
+    requirements: [],
+    warnings: [],
+    cvHighlights: [],
+    bestCase: null,
+    bestCaseUrl: null,
+    ...changes,
+  };
+}

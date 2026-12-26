@@ -1,0 +1,66 @@
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  isolation: isolate;
+
+  &.cream {
+    background: linear-gradient(180deg, var(--cream), var(--card));
+  }
+
+  > h2 {
+    margin-bottom: 12px;
+    font-size: 1.625rem;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+
+  /* All of it is a link, so it turns to cream. */
+  &.hoverable {
+    overflow: hidden;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: linear-gradient(180deg, var(--cream), var(--card));
+      opacity: 0;
+      transition: opacity 300ms;
+    }
+
+    &:is(:hover, :focus-within)::before {
+      opacity: 1;
+    }
+  }
+
+  @media (width <= 760px) {
+    padding: 24px;
+  }
+}
+
+/* A link that covers the card or the row that has it. */
+.stretched {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+
+  &:focus-visible {
+    outline: none;
+
+    &::after {
+      outline: 3px solid var(--focus);
+      outline-offset: -5px;
+    }
+  }
+}

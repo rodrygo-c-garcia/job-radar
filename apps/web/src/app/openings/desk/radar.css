@@ -1,0 +1,86 @@
+/* A screen of a radar, so it is the same in both themes. */
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 240px;
+  border-radius: var(--radius-card);
+  background: #10281b;
+  color: #ffffff;
+  overflow: hidden;
+
+  @media (width <= 760px) {
+    min-height: 210px;
+  }
+}
+
+.screen {
+  position: relative;
+  flex: 1;
+  background: #173726;
+  overflow: hidden;
+
+  /* The sweep. */
+  &::before {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 150%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: conic-gradient(#2fc56600 0 74%, #2fc566b0 99.6%, #2fc56600);
+    animation: turn 7s linear infinite;
+  }
+
+  /* It fades before the text, which stays still on a flat color. */
+  &::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 0;
+    height: 46px;
+    background: linear-gradient(#10281b00, #10281b);
+  }
+}
+
+svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+circle {
+  fill: none;
+  stroke: #7fd9a2;
+  stroke-opacity: 0.45;
+  stroke-width: 1.2;
+}
+
+.dot {
+  fill: #fbe3bd;
+  stroke: none;
+
+  &.best {
+    fill: #5cf096;
+  }
+}
+
+p {
+  padding: 4px 30px 24px;
+  font-size: 1.125rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .screen::before {
+    rotate: 40deg;
+  }
+}

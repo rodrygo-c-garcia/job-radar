@@ -16,6 +16,7 @@ interface Answer {
   version: string | null;
   loadedAt: string | null;
   profile: Record<string, unknown> | null;
+  displayName: string | null;
   analysis: { isOn: boolean; model: string };
   minimumAlertScore: number;
 }
@@ -123,6 +124,7 @@ describe('GET /profile', () => {
         target: 'Desarrolladora backend semi senior',
         notConfirmed: ['Kubernetes', 'AWS'],
       }) as object,
+      displayName: null,
       analysis: { isOn: true, model: 'some-model' },
       minimumAlertScore: 50,
     });
@@ -198,6 +200,7 @@ describe('GET /profile', () => {
     version: null,
     loadedAt: null,
     profile: null,
+    displayName: null,
     analysis: { isOn: false, model: 'some-model' },
     minimumAlertScore: 50,
   };
@@ -212,6 +215,23 @@ describe('GET /profile', () => {
     await writeFile(join(folder, 'cv.local.json'), '{"experience":["x"]}');
     await start();
     expect(await get()).toEqual(WITHOUT_PROFILE);
+  });
+
+  it('gives the name for the panel, which the AI never gets', async () => {
+    vi.stubEnv('DISPLAY_NAME', ' Ana ');
+    await copyExamples();
+    await start();
+    const { displayName, profile } = await get();
+    expect(displayName).toBe('Ana');
+    expect(profile).not.toHaveProperty('displayName');
+    expect(await sentCandidate()).not.toMatch(/displayName|\bAna\b/);
+    expect(gemini.mock.calls[0]?.[1]?.body).not.toMatch(/\bAna\b/);
+  });
+
+  it('gives the name also without a profile', async () => {
+    vi.stubEnv('DISPLAY_NAME', 'Ana');
+    await start();
+    expect(await get()).toEqual({ ...WITHOUT_PROFILE, displayName: 'Ana' });
   });
 
   it('is the lowest score that the alerts send', async () => {

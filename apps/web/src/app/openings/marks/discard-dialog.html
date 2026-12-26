@@ -1,0 +1,23 @@
+<dialog #dialog aria-labelledby="discard-title" (close)="close()">
+  <form #form method="dialog">
+    <h2 id="discard-title">¿Por qué no te sirve?</h2>
+    <p id="discard-note">Es opcional, y te sirve para acordarte después.</p>
+    <div
+      class="pills"
+      role="radiogroup"
+      aria-label="Motivo"
+      aria-describedby="discard-note"
+    >
+      @for (reason of reasons; track reason) {
+        <label>
+          <input type="radio" name="reason" [value]="reason" />
+          {{ reason }}
+        </label>
+      }
+    </div>
+    <div class="answers">
+      <button class="button strong caps" value="discard">Descartar</button>
+      <button class="button caps" value="cancel">Cancelar</button>
+    </div>
+  </form>
+</dialog>

@@ -1,0 +1,54 @@
+<a
+  class="skip button strong caps"
+  href="#contenido"
+  (click)="skipToContent($event)"
+>
+  Ir al contenido
+</a>
+
+<header [class.scrolled]="isScrolled()">
+  <div class="wide bar">
+    <a class="brand" routerLink="/">
+      <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true">
+        <circle cx="19" cy="19" r="4.6" />
+        <path
+          d="M19 9.5a9.5 9.5 0 0 1 9.5 9.5M19 28.5A9.5 9.5 0 0 1 9.5 19M19 2.5A16.5 16.5 0 0 1 35.5 19M19 35.5A16.5 16.5 0 0 1 2.5 19"
+        />
+      </svg>
+      <span>
+        Job Radar
+        @if (profile.displayName(); as name) {
+          <small>para {{ name }}</small>
+        }
+      </span>
+    </a>
+
+    <nav aria-label="Principal">
+      @for (section of sections; track section.path) {
+        <a
+          class="caps"
+          [routerLink]="section.path"
+          routerLinkActive
+          ariaCurrentWhenActive="page"
+        >
+          {{ section.name }}
+        </a>
+      }
+    </nav>
+
+    <button
+      class="theme circle"
+      type="button"
+      [attr.aria-label]="themeLabel()"
+      (click)="theme.toggle()"
+    >
+      <app-icon [name]="theme.current() === 'dark' ? 'sun' : 'moon'" />
+    </button>
+  </div>
+</header>
+
+<main #main id="contenido" tabindex="-1" [class.is-new]="pages.isNew()">
+  <router-outlet />
+</main>
+
+<app-toast />

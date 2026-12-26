@@ -1,0 +1,45 @@
+@if (bar().brake; as brake) {
+  <p
+    class="limit"
+    [class.before]="isTextBefore()"
+    [style.--limit.%]="brake.limit"
+  >
+    {{ brake.text }}
+  </p>
+}
+
+<div class="track" role="img" [attr.aria-label]="bar().description">
+  <div class="fill">
+    @for (part of bar().parts; track part.start) {
+      <i
+        [class.even]="part.group % 2 === 1"
+        [class.over]="part.isOver"
+        [style.left.%]="part.start"
+        [style.width.%]="part.end - part.start"
+      ></i>
+    }
+  </div>
+  @if (bar().brake; as brake) {
+    <span class="mark" [style.left.%]="brake.limit"></span>
+  }
+</div>
+
+@for (brake of bar().otherBrakes; track $index) {
+  <p class="note">También: {{ brake.text }}</p>
+}
+
+@if (bar().groups.length > 0) {
+  <dl>
+    @for (group of bar().groups; track $index) {
+      <div>
+        <dt>{{ group.label }}</dt>
+        <dd>{{ format(group.points) }} de {{ format(group.maximum) }}</dd>
+      </div>
+    }
+  </dl>
+}
+@if (isScaled()) {
+  <p class="note">
+    Lo que el aviso no menciona no cuenta, y el resto se lleva a 100.
+  </p>
+}
