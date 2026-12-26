@@ -20,6 +20,8 @@ export interface CollectedOpening {
 
 export interface JobSource {
   readonly id: string;
+  /** For people, such as the address of its site. */
+  readonly name: string;
 
   /**
    * Returns every open position of the source. Rejects with SourceReadError

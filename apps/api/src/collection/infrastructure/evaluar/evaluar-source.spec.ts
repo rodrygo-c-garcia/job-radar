@@ -56,6 +56,10 @@ describe('EvaluarSource', () => {
     ]);
   });
 
+  it('is named for people as the site of its company', () => {
+    expect(new EvaluarSource('bnb').name).toBe('bnb.evaluar.com');
+  });
+
   it('returns normalized openings, without the recruiter contact', async () => {
     const openings = await sourceWith([page([developer])]).fetchOpenings();
     expect(openings).toStrictEqual([
