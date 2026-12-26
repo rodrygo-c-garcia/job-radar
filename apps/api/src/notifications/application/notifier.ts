@@ -1,4 +1,4 @@
-import type { OpeningAlert } from '../domain/opening-alerts.js';
+import type { Alert } from '../domain/alert.js';
 
 /**
  * What happened with a message:
@@ -23,5 +23,5 @@ export interface Notifier {
    * A problem of the channel does not reject: the delivery tells it. A reason
    * goes to the log, so it never has a secret.
    */
-  send(alert: OpeningAlert): Promise<Delivery>;
+  send(alert: Alert): Promise<Delivery>;
 }
