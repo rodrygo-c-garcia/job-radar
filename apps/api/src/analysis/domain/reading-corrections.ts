@@ -1,17 +1,24 @@
 import type { CandidateProfile } from './candidate-profile.js';
 import type { JobReading, JobRequirement } from './job-reading.js';
 import {
-  isNamedIn,
+  isOneOf,
+  isSameTechnology,
   readNames,
-  splitAlternatives,
+  technologiesOf,
   type SkillNames,
 } from './skill-names.js';
+import { unmetRequest } from './unmet-request.js';
 
 const MAX_YEARS = 50;
 
+/** An evidence with only these words says that there is none. */
+const NO_EVIDENCE = new Set(
+  'no ninguna ninguno nada sin evidencia none null n a na'.split(' '),
+);
+
 /** How many times each rule acted. They say nothing of the content. */
 export interface ReadingCorrections {
-  /** Technologies that are not confirmed, or only planned. */
+  /** Lowered for a technology that is not confirmed, or only planned. */
   notConfirmed: number;
   /** Requirements met, or met in part, without saying what proves it. */
   withoutEvidence: number;
@@ -40,17 +47,26 @@ export function correctReading(
     unknownCase: 0,
     impossibleYears: 0,
   };
-  const isContradicted = contradictionRule(profile);
+  const confirmed = confirmedNames(profile);
+  const lacking = lackingNames(profile, confirmed);
 
   const requirements = reading.requirements.map((requirement) => {
     if (requirement.status === 'missing') return missing(requirement);
-    if (requirement.kind === 'technology' && isContradicted(requirement.text)) {
+    const unmet =
+      requirement.kind === 'technology'
+        ? unmetRequest(requirement.text, lacking, confirmed)
+        : 'nothing';
+    if (unmet === 'all') {
       corrections.notConfirmed++;
       return missing(requirement);
     }
-    if (!requirement.evidence.trim()) {
+    if (!hasEvidence(requirement)) {
       corrections.withoutEvidence++;
       return missing(requirement);
+    }
+    if (unmet === 'part' && requirement.status === 'met') {
+      corrections.notConfirmed++;
+      return { ...requirement, status: 'partial' as const };
     }
     return requirement;
   });
@@ -78,28 +94,27 @@ function missing(requirement: JobRequirement): JobRequirement {
 }
 
 /**
- * Whether a requirement needs a technology that he does not have. One of its
- * alternatives is enough, but only if the profile confirms it: "C# o similares"
- * is still C#.
+ * What he does not have. A plan to use a new version of what he knows does not
+ * count, nor a plan that another job or case already did.
  */
-function contradictionRule(
-  profile: CandidateProfile,
-): (text: string) => boolean {
-  const pending = readNames([
-    ...profile.notConfirmed,
-    ...profile.cases.flatMap(({ planned }) => planned),
+function lackingNames(
+  { notConfirmed, cases }: CandidateProfile,
+  confirmed: SkillNames,
+): SkillNames {
+  const planned = cases.flatMap((item) => item.planned);
+  return readNames([
+    ...notConfirmed
+      .flatMap(technologiesOf)
+      .filter((name) => !isOneOf(name, confirmed)),
+    ...planned
+      .flatMap(technologiesOf)
+      .filter((name) => !isSameTechnology(name, confirmed)),
   ]);
-  const confirmed = confirmedNames(profile);
-  return (text) => {
-    const alternatives = splitAlternatives(text);
-    const possible = alternatives.filter(
-      (alternative) => !isNamedIn(alternative, pending, confirmed),
-    );
-    return (
-      possible.length < alternatives.length &&
-      !possible.some((alternative) => isNamedIn(alternative, confirmed))
-    );
-  };
+}
+
+function hasEvidence({ evidence }: JobRequirement): boolean {
+  const words = evidence.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  return words.some((word) => !NO_EVIDENCE.has(word));
 }
 
 /** The lists of the profile, which already left out what is not confirmed. */

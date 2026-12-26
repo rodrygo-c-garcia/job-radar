@@ -22,7 +22,13 @@ function profileWith(
       domain: [],
       alsoUsed: ['React'],
       familiarOnly: [],
-      notConfirmed: ['C#/.NET', 'AWS (S3, SQS)', 'React Native', 'Power BI'],
+      notConfirmed: [
+        'C#/.NET',
+        'AWS (S3, SQS)',
+        'React Native',
+        'Power BI',
+        'SQL Server',
+      ],
       limits: [],
       languages: { spanish: 'Nativo', english: 'B1' },
       ...profile,
@@ -134,30 +140,61 @@ describe('correctReading', () => {
       });
     });
 
+    /** What stays of a requirement that the AI takes as met. */
+    const statusOf = (text: string, profile = profileWith()) =>
+      correctOne({ text }, profile).requirement?.status;
+
     it.each([
       '.NET',
       'ASP.NET Core',
       'C# y .NET',
+      'C#/.NET',
+      'C# o .NET',
+      'C# (avanzado)',
+      'C#, .NET, etc.',
+      'C# 8 o superior',
+      'Al menos uno: C#, AWS',
+      'AWS (S3, SQS)',
       'Amazon S3',
-      'Experiencia de 2 años en C#',
+      'Experiencia de 2 o más años en C#',
       'Conocimientos de AWS',
       'Conocimientos de PowerBI',
       'Dominio de React Native',
       'Manejo de Redis',
-      'Java y AWS',
-      'Java/C#',
-      // No confirmed alternative.
-      'C# o .NET',
-      'C# o similares',
-      'AWS, Azure o GCP',
-    ])('is missing when the job says "%s"', (text) => {
+      '.NetCore',
+      '.NET8',
+      'C Sharp',
+      'Conocimientos de C-Sharp',
+      'MSSQL',
+    ])('is missing when the job asks only for it: "%s"', (text) => {
       const { requirement, corrections } = correctOne({ text });
-      expect(requirement?.status).toBe('missing');
+      expect(requirement).toMatchObject({ status: 'missing', evidence: '' });
       expect(corrections).toEqual({ ...NONE, notConfirmed: 1 });
     });
 
     it.each([
+      'Java y AWS',
+      'Java con AWS',
+      'Java/C#',
+      'Java, C# y .NET',
+      'Java 8 o superior con AWS',
+      'Java o Kotlin y AWS',
+      'C# y bases de datos relacionales',
+    ])('leaves at most partial what asks for more: "%s"', (text) => {
+      expect(correctOne({ text })).toEqual({
+        requirement: { ...java, text, status: 'partial' },
+        corrections: { ...NONE, notConfirmed: 1 },
+      });
+      const already = { ...java, text, status: 'partial' } as const;
+      expect(correctOne(already)).toEqual({
+        requirement: already,
+        corrections: NONE,
+      });
+    });
+
+    it.each([
       'Java o C#',
+      'Java ó C#',
       'C# o Java',
       'C# or Java',
       'C# y/o Java',
@@ -166,11 +203,38 @@ describe('correctReading', () => {
       'AWS o Docker',
       '.NET o Angular',
       'Redis u PostgreSQL',
-    ])('does not matter with a confirmed alternative: "%s"', (text) => {
+      'Java (o C#)',
+      'C# (o Java)',
+      'Java/C# o similar',
+      'C# o cualquier lenguaje orientado a objetos',
+      'Lenguajes orientados a objetos (Java, C#, etc.)',
+      'Al menos uno: Java, C#, Python',
+      'Bases de datos SQL (PostgreSQL, MySQL, SQL Server)',
+      '.NET Core, Angular u otras herramientas equivalentes',
+      'C# o buen manejo de JS',
+    ])('does not matter in alternatives and examples: "%s"', (text) => {
       expect(correctOne({ text })).toEqual({
         requirement: { ...java, text },
         corrections: NONE,
       });
+    });
+
+    it('does not take the ordinary words of a planned phrase', () => {
+      const profile = profileWith({}, [
+        'Autenticación con Google',
+        'Búsqueda con Elasticsearch',
+      ]);
+      expect(statusOf('Autenticación JWT', profile)).toBe('met');
+      expect(statusOf('Algoritmos de búsqueda', profile)).toBe('met');
+      expect(statusOf('Elasticsearch', profile)).toBe('missing');
+      expect(statusOf('Autenticación con Google', profile)).toBe('missing');
+    });
+
+    it('does not take a confirmed technology with a planned version', () => {
+      const profile = profileWith({}, ['React 20', 'React Native']);
+      expect(statusOf('React', profile)).toBe('met');
+      expect(statusOf('React 20', profile)).toBe('met');
+      expect(statusOf('React Native', profile)).toBe('missing');
     });
 
     it.each(['React', 'Buen manejo de React', 'JavaScript', 'MySQL'])(
@@ -182,11 +246,9 @@ describe('correctReading', () => {
 
     it('is not a longer name that the profile confirms', () => {
       const profile = profileWith({ notConfirmed: ['Spring'] });
-      const statusOf = (text: string) =>
-        correctOne({ text }, profile).requirement?.status;
-      expect(statusOf('Conocimientos de Spring Boot')).toBe('met');
-      expect(statusOf('Conocimientos de SpringBoot')).toBe('met');
-      expect(statusOf('Conocimientos de Spring')).toBe('missing');
+      expect(statusOf('Conocimientos de Spring Boot', profile)).toBe('met');
+      expect(statusOf('Conocimientos de SpringBoot', profile)).toBe('met');
+      expect(statusOf('Conocimientos de Spring', profile)).toBe('missing');
     });
 
     it('is confirmed when it is planned in a case but done elsewhere', () => {
@@ -214,6 +276,11 @@ describe('correctReading', () => {
     it.each([
       ['met', ''],
       ['partial', ' \n'],
+      ['met', '-'],
+      ['met', '...'],
+      ['met', 'Ninguna.'],
+      ['partial', 'No'],
+      ['met', 'N/A'],
     ] as const)('is missing, not %s', (status, evidence) => {
       expect(
         correctOne({ kind: 'education', text: 'Título', status, evidence }),

@@ -176,7 +176,7 @@ Each request has one opening:
 - **Not sent:** the `note`, `neverSend` and `url` of the private files, the address and dates of the opening, and any other opening.
 - **Not kept as history:** each request asks Google not to store it (`store: false`), which it does by default. The terms of its paid tier say what else it can keep.
 
-The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a technology that is not confirmed or only planned is always missing, and so is what has no evidence. The key, the profile and the answer are never in an error.
+The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a requirement that asks only for technologies that are not confirmed, or only planned, is missing, and one that asks for them together with something else is met in part at most. When they are alternatives or examples, as in "Java o C#", what the AI says stays. What has no evidence is missing too. The key, the profile and the answer are never in an error.
 
 ## How an opening is scored
 
