@@ -159,6 +159,47 @@ The app reads the files when it starts and says in its log which version of the 
 
 In Docker the folder is mounted read-only, and the image never has the files.
 
+## How an opening is scored
+
+The rules of the score are ready, but nothing uses them yet: the reading of the openings by the AI comes next, and the alerts have no score for now.
+
+The AI will not give the score. It will read what a job asks for and say what the candidate meets, meets in part or misses. The code turns that into a number from 0 to 100, so the same reading always gives the same score.
+
+**Groups.** Each one is the average of its items: met counts 1, in part counts half and missing counts 0. A group that the job does not mention is left out, and the rest is scaled to 100.
+
+| Group                 | Points | What counts                                                                                                      |
+| --------------------- | ------ | ---------------------------------------------------------------------------------------------------------------- |
+| Required technologies | 45     | Alternatives such as "Java o C#" are one item                                                                    |
+| Years and level       | 25     | His years divided by the ones asked for. Without years, up to semi senior gives all and senior or lead gives 60% |
+| Kind of role          | 15     | All for backend and full stack, half for frontend, nothing for the rest                                          |
+| Desirable things      | 10     | Of any kind                                                                                                      |
+| Conditions            | 5      | What is required and is not a technology, such as a degree or a language                                         |
+
+**Brakes.** Some things matter more than the sum, so they set the highest score that a job can have. The lowest one wins:
+
+| Brake                                                                   | At most |
+| ----------------------------------------------------------------------- | ------- |
+| The main technology of the job is missing                               | 45      |
+| An internship that is not paid, or does not say it. A paid one has none | 45      |
+| 2 or more years short, or senior or lead when no years are given        | 60      |
+| The job names no technology, so there is nothing to compare             | 70      |
+
+**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which will be stored without an alert.
+
+**An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
+
+| Group                 | Points   | Why                       |
+| --------------------- | -------- | ------------------------- |
+| Required technologies | 45 of 45 | He has the three          |
+| Years and level       | 15 of 25 | 3 of 5 years              |
+| Kind of role          | 15 of 15 | Full stack                |
+| Desirable things      | 5 of 10  | Docker yes, Kubernetes no |
+| Conditions            | 5 of 5   | He has the degree         |
+
+That is 85, but he is 2 years short, so the brake leaves it at **60**: `try`.
+
+All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its `version` with every change.
+
 ## Read the openings
 
 Two read-only endpoints answer in JSON. There is no login, so keep the API on your computer.
