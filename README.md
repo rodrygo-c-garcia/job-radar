@@ -245,6 +245,7 @@ For the invented person of the examples, with the version and the profile shorte
     "notConfirmed": ["Kubernetes", "AWS"],
     "cases": [{ "id": "inventario-simple", "name": "Inventario Simple" }]
   },
+  "displayName": "Ana",
   "analysis": { "isOn": true, "model": "gemini-3.5-flash-lite" },
   "minimumAlertScore": 50
 }
@@ -255,6 +256,7 @@ For the invented person of the examples, with the version and the profile shorte
 | `version`           | The one in the log and in the stored analyses                                                                                                    |
 | `loadedAt`          | When the app read the files, which is when it started. It is not when they were edited: a change is not here, nor sent, until a restart          |
 | `profile`           | Exactly what is sent to the AI, with all its fields. It never has a `note`, `neverSend`, the `url` of a project, nor the fields it does not know |
+| `displayName`       | The setting `DISPLAY_NAME`, or null. It is not a part of the profile, so the AI never gets it                                                    |
 | `analysis`          | `isOn` says whether there is a usable profile and a key, so the openings are read. `model` is the one of the settings, also when it is off       |
 | `minimumAlertScore` | The lowest [score](#how-an-opening-is-scored) that sends an alert                                                                                |
 
@@ -361,13 +363,15 @@ All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its 
 
 ## See the openings in the panel
 
-The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](#run-it-for-development).
+The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](#run-it-for-development). To be greeted by name, set `DISPLAY_NAME` in your `.env` file and restart the API.
 
-- **The list** has the openings on a scale from 0 to 100, in groups: "Aplicá ya", "Podés intentar", "Sin aviso" and "Sin analizar", for the ones that the AI has not read yet. In each group the highest score goes first, and then the one that closes first. It can show one place, or the closed ones, and the address keeps the filters.
-- **The detail** explains a score: the points of each group, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting.
-- **The theme** follows the system, or stays light or dark if you choose it.
+- **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the ones that close within 14 days, and a radar with every open analyzed job, nearer to the center with a better score.
+- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters.
+- **The detail** explains a score: the points of each group, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
+- **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, and goes back alone if it could not be saved. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
+- **The theme** follows the system until you switch it in the header.
 
-It only reads. Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
+Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
 
 ## Read the analyses
 
@@ -586,6 +590,7 @@ Docker Compose and the API read the same `.env` file.
 | `PORT`               | `3000`                  | API port                                                                                                                           |
 | `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                                                        |
 | `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                                                         |
+| `DISPLAY_NAME`       | none                    | How the panel calls you, up to 40 characters. It is never sent to the AI                                                           |
 | `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                                                     |
 | `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                                                            |
 | `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app                                           |
