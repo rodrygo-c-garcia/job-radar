@@ -3,6 +3,8 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './support/start-test-app.js';
 
+const TABLES = ['job_opening', 'migrations', 'notification', 'source_run'];
+
 describe('migrations', () => {
   let app: INestApplication;
   let database: DataSource;
@@ -31,7 +33,7 @@ describe('migrations', () => {
   }
 
   it('create the tables that the entities describe', async () => {
-    expect(await tables()).toEqual(['job_opening', 'migrations', 'source_run']);
+    expect(await tables()).toEqual(TABLES);
     expect(await pendingChanges()).toEqual([]);
   });
 
@@ -43,7 +45,7 @@ describe('migrations', () => {
     expect(await tables()).toEqual(['migrations']);
 
     expect(await database.runMigrations()).toHaveLength(applied);
-    expect(await tables()).toEqual(['job_opening', 'migrations', 'source_run']);
+    expect(await tables()).toEqual(TABLES);
     expect(await pendingChanges()).toEqual([]);
   });
 });

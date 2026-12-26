@@ -6,6 +6,7 @@ import { CollectionModule } from './collection/collection.module.js';
 import { validateEnv } from './shared/config/env.js';
 import { DatabaseModule } from './shared/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { OpeningsModule } from './openings/openings.module.js';
 
 /** Loads and checks the settings. The end-to-end tests load them the same way. */
@@ -23,6 +24,7 @@ export const settingsModule = ConfigModule.forRoot({
     HealthModule,
     OpeningsModule,
     CollectionModule,
+    NotificationsModule,
   ],
 })
 export class AppModule {}

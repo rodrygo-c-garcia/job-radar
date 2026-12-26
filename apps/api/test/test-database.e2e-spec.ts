@@ -68,6 +68,29 @@ describe('startTestApp', () => {
   });
 });
 
+describe('alerts of the end-to-end tests', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it('are off, whatever the settings of the developer say', () => {
+    expect(process.env.TELEGRAM_BOT_TOKEN).toBe('');
+    expect(process.env.TELEGRAM_CHAT_ID).toBe('');
+  });
+
+  it('refuse to reach a real chat', async () => {
+    vi.stubEnv('TELEGRAM_BOT_TOKEN', '123456:invented-token');
+    vi.stubEnv('TELEGRAM_CHAT_ID', '1');
+    vi.resetModules();
+    const reloaded = await import('./support/start-test-app.js');
+
+    await expect(reloaded.startTestApp()).rejects.toThrow(
+      'Refusing to start: the alerts are on and would reach a real chat',
+    );
+  });
+});
+
 describe('recreateTestDatabase', () => {
   // Nothing listens there, so a broken check could not drop anything.
   const nowhere = {
