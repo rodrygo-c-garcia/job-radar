@@ -3,7 +3,13 @@ import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './support/start-test-app.js';
 
-const TABLES = ['job_opening', 'migrations', 'notification', 'source_run'];
+const TABLES = [
+  'discarded_title',
+  'job_opening',
+  'migrations',
+  'notification',
+  'source_run',
+];
 
 describe('migrations', () => {
   let app: INestApplication;

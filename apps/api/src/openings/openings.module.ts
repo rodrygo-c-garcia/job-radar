@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountOpenOpenings } from './application/count-open-openings.js';
+import { FindStoredOpenings } from './application/find-stored-openings.js';
 import { GetOpening } from './application/get-opening.js';
 import { ListOpenings } from './application/list-openings.js';
 import type { OpeningReader } from './application/opening-reader.js';
@@ -30,6 +31,12 @@ import { OpeningsController } from './presentation/openings.controller.js';
         new CountOpenOpenings(repository),
     },
     {
+      provide: FindStoredOpenings,
+      inject: [TypeOrmOpeningRepository],
+      useFactory: (repository: OpeningRepository) =>
+        new FindStoredOpenings(repository),
+    },
+    {
       provide: ListOpenings,
       inject: [TypeOrmOpeningReader],
       useFactory: (reader: OpeningReader) => new ListOpenings(reader),
@@ -40,6 +47,11 @@ import { OpeningsController } from './presentation/openings.controller.js';
       useFactory: (reader: OpeningReader) => new GetOpening(reader),
     },
   ],
-  exports: [RegisterOpenings, CountOpenOpenings, ListOpenings],
+  exports: [
+    RegisterOpenings,
+    CountOpenOpenings,
+    FindStoredOpenings,
+    ListOpenings,
+  ],
 })
 export class OpeningsModule {}

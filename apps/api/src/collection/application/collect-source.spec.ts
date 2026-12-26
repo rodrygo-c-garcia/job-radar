@@ -4,7 +4,11 @@ import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.
 import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
 import { RegisterOpenings } from '../../openings/application/register-openings.js';
 import { CollectSource } from './collect-source.js';
-import { type CollectedOpening, SourceReadError } from './job-source.js';
+import {
+  type CollectedOpening,
+  ReadStoppedError,
+  SourceReadError,
+} from './job-source.js';
 
 const START = new Date('2026-03-10T11:00:00Z');
 const READ_MS = 5_000;
@@ -73,6 +77,24 @@ describe('CollectSource', () => {
       .all()
       .filter(({ closedAt }) => closedAt === null)
       .map(({ externalId }) => externalId);
+
+  it('stores when the source says that it changed an opening', async () => {
+    const sourceUpdatedAt = new Date('2026-03-02T12:00:00Z');
+    await collect(() => [{ ...collected('1'), sourceUpdatedAt }]);
+    expect(openings.all()).toMatchObject([{ sourceUpdatedAt }]);
+  });
+
+  it('saves no run and changes nothing when the read was stopped', async () => {
+    await answers('1');
+    const stopped = new ReadStoppedError('source:a');
+    await expect(
+      collect(() => {
+        throw stopped;
+      }),
+    ).rejects.toBe(stopped);
+    expect(runs.saved).toHaveLength(1);
+    expect(openIds()).toEqual(['1']);
+  });
 
   it('registers the openings and saves an ok run', async () => {
     const { run, added } = await answers('1', '2');

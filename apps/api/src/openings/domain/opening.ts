@@ -17,6 +17,8 @@ export interface PublishedOpening {
   /** Last moment to apply. Null when the source does not publish it. */
   closesAt: Date | null;
   url: string;
+  /** Last change of the opening, for the sources that say it. */
+  sourceUpdatedAt?: Date;
 }
 
 /** An opening as job-radar keeps it. Its source and external id identify it. */

@@ -10,6 +10,7 @@ import {
   vi,
 } from 'vitest';
 import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
+import { FindStoredOpenings } from '../src/openings/application/find-stored-openings.js';
 import {
   type PublishedOpening,
   RegisterOpenings,
@@ -139,6 +140,33 @@ describe('RegisterOpenings with PostgreSQL', () => {
     const third = await register('source:a', [publish('1')], THIRD);
     expect(third).toEqual({ added: [], updated: 0, closed: 0, reopened: 1 });
     expect(await storedOpenings('source:a')).toEqual(added);
+  });
+
+  it('changes nothing when it gets its stored openings again', async () => {
+    const findStoredOpenings = app.get(FindStoredOpenings, { strict: false });
+    const rows = (): Promise<unknown> =>
+      database.query('SELECT * FROM job_opening ORDER BY id');
+    const expired = publish('2', { closesAt: new Date('2026-03-09T12:00Z') });
+    const changedAt = new Date('2026-03-05T18:29:11-04:00');
+    await register(
+      'source:a',
+      [publish('1', { sourceUpdatedAt: changedAt }), expired],
+      FIRST,
+    );
+    const before = await rows();
+    expect(before).toMatchObject([
+      { source_updated_at: changedAt, closed_at: null },
+      { source_updated_at: null, closed_at: FIRST },
+    ]);
+
+    const stored = await findStoredOpenings.execute('source:a');
+    expect(await register('source:a', stored, SECOND)).toEqual({
+      added: [],
+      updated: 2,
+      closed: 0,
+      reopened: 0,
+    });
+    expect(await rows()).toEqual(before);
   });
 
   it('counts the open openings of a source', async () => {

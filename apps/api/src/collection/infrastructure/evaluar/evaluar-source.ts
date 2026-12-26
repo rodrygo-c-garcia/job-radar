@@ -1,26 +1,16 @@
-import { setTimeout as wait } from 'node:timers/promises';
 import { z } from 'zod';
 import {
   type CollectedOpening,
   type JobSource,
   SourceReadError,
 } from '../../application/job-source.js';
+import { htmlToText } from '../html-to-text.js';
 import { removeEmails } from '../remove-emails.js';
+import { SiteClient, type SiteClientOptions } from '../site-client.js';
 import { EVALUAR_COUNTRY, type EvaluarCompany } from './evaluar-companies.js';
-import { htmlToText } from './html-to-text.js';
 import { type JobListing, jobListingsSchema } from './job-listings.schema.js';
 
-const USER_AGENT =
-  'job-radar/0.1 (personal job alerts; +https://github.com/rodrygo-c-garcia/job-radar)';
 const PAGE_SIZE = 100;
-const PAUSE_MS = 2_000;
-const TIMEOUT_MS = 30_000;
-
-export interface EvaluarSourceOptions {
-  fetch?: typeof fetch;
-  pause?: (ms: number) => Promise<unknown>;
-  timeoutMs?: number;
-}
 
 interface ListingsPage {
   listings: JobListing[];
@@ -32,26 +22,22 @@ interface ListingsPage {
 export class EvaluarSource implements JobSource {
   readonly id: string;
   readonly name: string;
-  private readonly fetch: typeof fetch;
-  private readonly pause: (ms: number) => Promise<unknown>;
-  private readonly timeoutMs: number;
+  private readonly site: SiteClient;
 
   constructor(
     private readonly company: EvaluarCompany,
-    options: EvaluarSourceOptions = {},
+    options: SiteClientOptions = {},
   ) {
     this.id = `evaluar:${company}`;
     this.name = `${company}.evaluar.com`;
-    this.fetch = options.fetch ?? fetch;
-    this.pause = options.pause ?? wait;
-    this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
+    this.site = new SiteClient(options);
   }
 
   async fetchOpenings(): Promise<CollectedOpening[]> {
     const first = await this.readPage(1);
     const listings = [...first.listings];
     for (let page = 2; page <= first.pages; page++) {
-      await this.pause(PAUSE_MS);
+      await this.site.pause();
       listings.push(...(await this.readPage(page)).listings);
     }
 
@@ -92,12 +78,7 @@ export class EvaluarSource implements JobSource {
   private async request(page: number) {
     const url = `https://${this.company}.evaluar.com/wp-json/wp/v2/job-listings?per_page=${PAGE_SIZE}&page=${page}`;
     try {
-      const response = await this.fetch(url, {
-        headers: { 'User-Agent': USER_AGENT },
-        signal: AbortSignal.timeout(this.timeoutMs),
-      });
-      // The timeout also covers the body.
-      return { response, body: await response.text() };
+      return await this.site.get(url);
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : String(cause);
       throw this.pageError(page, `could not be read: ${reason}`, { cause });

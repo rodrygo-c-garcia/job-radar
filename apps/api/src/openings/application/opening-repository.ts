@@ -13,5 +13,8 @@ export interface OpeningRepository {
     findChanges: (stored: Opening[]) => OpeningChanges,
   ): Promise<OpeningChanges>;
 
+  /** Every opening of the source, open or closed. */
+  findBySource(sourceId: string): Promise<Opening[]>;
+
   countOpen(sourceId: string): Promise<number>;
 }

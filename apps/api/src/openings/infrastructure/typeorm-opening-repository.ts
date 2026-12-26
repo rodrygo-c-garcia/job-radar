@@ -7,7 +7,7 @@ import type { Opening } from '../domain/opening.js';
 import { OpeningEntity } from './opening.entity.js';
 import { toOpening, toRow } from './opening.mapper.js';
 
-/** PostgreSQL accepts 65,535 values in a statement, and a row has 15. */
+/** PostgreSQL accepts 65,535 values in a statement, and a row has 16. */
 const BATCH_SIZE = 1_000;
 
 @Injectable()
@@ -28,7 +28,7 @@ export class TypeOrmOpeningRepository implements OpeningRepository {
       async (manager) => {
         await lockSource(manager, sourceId);
         const openings = manager.getRepository(OpeningEntity);
-        const stored = (await openings.findBy({ sourceId })).map(toOpening);
+        const stored = await findBySource(openings, sourceId);
         const changes = findChanges(stored);
         await saveChanges(openings, changes);
         return changes;
@@ -36,9 +36,20 @@ export class TypeOrmOpeningRepository implements OpeningRepository {
     );
   }
 
+  findBySource(sourceId: string): Promise<Opening[]> {
+    return findBySource(this.openings, sourceId);
+  }
+
   countOpen(sourceId: string): Promise<number> {
     return this.openings.countBy({ sourceId, closedAt: IsNull() });
   }
+}
+
+async function findBySource(
+  openings: Repository<OpeningEntity>,
+  sourceId: string,
+): Promise<Opening[]> {
+  return (await openings.findBy({ sourceId })).map(toOpening);
 }
 
 /** Waits for its turn. PostgreSQL frees the lock when the transaction ends. */

@@ -9,8 +9,10 @@ import { FindFirstOkRuns } from './application/find-first-ok-runs.js';
 import { FindSourceStates } from './application/find-source-states.js';
 import type { JobSource } from './application/job-source.js';
 import type { SourceRunRepository } from './application/source-run-repository.js';
+import { DiscardedTitleEntity } from './infrastructure/discarded-title.entity.js';
 import { createJobSources } from './infrastructure/job-sources.js';
 import { SourceRunEntity } from './infrastructure/source-run.entity.js';
+import { TypeOrmDiscardedTitleRepository } from './infrastructure/typeorm-discarded-title-repository.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from './presentation/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
@@ -19,9 +21,13 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
 export const JOB_SOURCES = Symbol('JOB_SOURCES');
 
 @Module({
-  imports: [TypeOrmModule.forFeature([SourceRunEntity]), OpeningsModule],
+  imports: [
+    TypeOrmModule.forFeature([SourceRunEntity, DiscardedTitleEntity]),
+    OpeningsModule,
+  ],
   providers: [
     TypeOrmSourceRunRepository,
+    TypeOrmDiscardedTitleRepository,
     {
       provide: CollectSource,
       inject: [RegisterOpenings, CountOpenOpenings, TypeOrmSourceRunRepository],

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { classifyTopic, type OpeningTopic } from './opening-topic.js';
+import {
+  classifyTopic,
+  mayBeSoftware,
+  type OpeningTopic,
+} from './opening-topic.js';
 
 const topicOf = (title: string, description = 'Texto inventado.') =>
   classifyTopic({ title, description });
@@ -19,8 +23,14 @@ describe('classifyTopic', () => {
     ['development', 'JEFE DE DESARROLLO DE SISTEMAS'],
     ['development', 'DESARROLLADOR JAVA PARA SISTEMA DE VENTAS'],
     ['qa', 'ANALISTA DE PRUEBAS Y CALIDAD DE SOFTWARE'],
-    ['qa', 'Ingeniero QA'],
     ['qa', 'TESTER DE SOFTWARE'],
+    ['qa', 'QA Tester'],
+    ['qa', 'QA Automation Engineer'],
+    ['qa', 'Especialista QA de software'],
+    ['qa', 'QA Mobile'],
+    ['qa', 'DESARROLLADOR QA'],
+    ['qa', 'QA Backend'],
+    ['qa', 'Analista QA de datos'],
     ['data', 'ANALISTA DE DESARROLLO DATOS E INTELIGENCIA ARTIFICIAL'],
     ['data', 'Data Engineer'],
     ['data', 'Científico(a) de datos'],
@@ -78,5 +88,94 @@ describe('classifyTopic', () => {
     ])('and finds no software in "%s"', (description) => {
       expect(topicOf(title, description)).toBe('other');
     });
+  });
+
+  describe.each([
+    'Especialista QA',
+    'Asistente de QA (Quality Assurance)',
+    'QUALITY ASSURANCE ANALYST',
+  ])('reads the description of the QA title "%s"', (title) => {
+    it.each([
+      'Ejecutar pruebas de software.',
+      'Velar por la calidad del software.',
+      'Diseñar casos de prueba y reportarlos en Jira.',
+      'Pruebas de regresión en aplicaciones web y móviles.',
+      'Automatización de pruebas con Selenium.',
+      'Trabajar con el equipo de desarrollo de software.',
+      'Diseñar y ejecutar planes de prueba de la aplicación móvil.',
+      'Asegurar la calidad de los productos de software.',
+      'Testing manual y automatizado de APIs.',
+      'Manual testing, bug reporting, Scrum, REST APIs.',
+      'Automatizar pruebas con Appium y JMeter.',
+    ])('and finds software in "%s"', (description) => {
+      expect(topicOf(title, description)).toBe('qa');
+    });
+
+    it.each([
+      '',
+      'Control de calidad de baterías en la planta.',
+      'Desarrollar e implementar el sistema de gestión de calidad.',
+      'Pruebas de laboratorio a la materia prima.',
+      'Manejo de software de oficina.',
+      'Aplicación de normas ISO 9001 en la planta.',
+    ])('and finds the quality of a product in "%s"', (description) => {
+      expect(topicOf(title, description)).toBe('other');
+    });
+  });
+
+  it('still takes a QA title about systems that builds software', () => {
+    const title = 'ANALISTA QA DE SISTEMAS';
+    expect(topicOf(title, 'Desarrollo de sistemas internos.')).toBe('qa');
+    expect(topicOf(title, 'Soporte a usuarios.')).toBe('other');
+  });
+});
+
+describe('mayBeSoftware', () => {
+  /** As a site writes a title in an address: most punctuation disappears. */
+  const inAddress = (title: string) =>
+    title
+      .normalize('NFD')
+      .replace(/[^A-Za-z0-9 -]/g, '')
+      .toLowerCase()
+      .replace(/[ -]+/g, '-');
+
+  it.each([
+    'DESARROLLADOR DE SOFTWARE',
+    'Desarrollador/a',
+    'ANALISTA/PROGRAMADOR',
+    'Frontend/Backend',
+    'Arquitecto/a de Software .NET',
+    'Ingeniero ASP.NET',
+    'Ingeniero Node.js',
+    'Lider técnico',
+    'ANALISTA DE PRUEBAS Y CALIDAD DE SOFTWARE',
+    'Especialista QA',
+    'Analista QA/QC',
+    'Asistente de QA (Quality Assurance)',
+    'TESTER',
+    'ANALISTA DE DESARROLLO DATOS E INTELIGENCIA ARTIFICIAL',
+    'ADMINISTRADOR(A) DE BASE DE DATOS',
+    'Científico/a de datos',
+    'DBA',
+    'ANALISTA DE SISTEMAS',
+    'INGENIERO(A) DE SISTEMAS',
+    'Pasante de TI',
+  ])('accepts "%s", whatever the company is called', (title) => {
+    const companies = ['', ' Ventas y Negocios SRL', ' Centro de Datos S.A.'];
+    for (const company of companies) {
+      expect(mayBeSoftware(title + company)).toBe(true);
+      expect(mayBeSoftware(inAddress(title + company))).toBe(true);
+    }
+  });
+
+  it.each([
+    'CAJERO',
+    'Ejecutivo/a de Ventas',
+    'ASISTENTE DE PROYECTOS DE SOFTWARE',
+    'GESTOR DE PORTAFOLIO DE TI',
+    'Analista de Negocios',
+    'Base de datos de profesionales',
+  ])('rejects "%s"', (title) => {
+    expect(mayBeSoftware(inAddress(title))).toBe(false);
   });
 });

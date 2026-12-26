@@ -1,3 +1,5 @@
+const MIN_STUCK_LENGTH = 4;
+
 /** Lower case words without accents or punctuation, separated by one space. */
 export function normalizeText(text: string): string {
   return text
@@ -26,6 +28,20 @@ export function splitSentences(text: string): string[][] {
 /** Whether a normalized text has any of the phrases, as whole words. */
 export function hasAny(text: string, phrases: readonly string[]): boolean {
   return phrases.some((phrase) => ` ${text} `.includes(` ${phrase} `));
+}
+
+/**
+ * As `hasAny`, for a text that lost its punctuation, as "arquitectoa" from
+ * "Arquitecto/a" or "nodejs" from "Node.js": a phrase can have something stuck
+ * before or after it. Short phrases still need to be whole words, because many
+ * words start or end like them.
+ */
+export function hasAnyStuck(text: string, phrases: readonly string[]): boolean {
+  return phrases.some((phrase) =>
+    phrase.length < MIN_STUCK_LENGTH
+      ? hasAny(text, [phrase])
+      : ` ${text}`.includes(` ${phrase}`) || `${text} `.includes(`${phrase} `),
+  );
 }
 
 export function removePhrases(

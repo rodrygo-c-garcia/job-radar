@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { SourceReadError } from '../../application/job-source.js';
+import type { SiteClientOptions } from '../site-client.js';
 import { EVALUAR_COMPANIES } from './evaluar-companies.js';
-import { EvaluarSource, type EvaluarSourceOptions } from './evaluar-source.js';
+import { EvaluarSource } from './evaluar-source.js';
 import listings from './job-listings.fixture.json' with { type: 'json' };
 
 const [tester, cashier, developer] = listings as [Listing, Listing, Listing];
@@ -28,7 +29,7 @@ function withMeta(listing: Listing, meta: Partial<Listing['meta']>): Listing {
 /** A source that receives these responses in order, without real waiting. */
 function sourceWith(
   responses: Response[],
-  options: EvaluarSourceOptions = {},
+  options: SiteClientOptions = {},
 ): EvaluarSource {
   const pending = [...responses];
   return new EvaluarSource('bancoganadero', {

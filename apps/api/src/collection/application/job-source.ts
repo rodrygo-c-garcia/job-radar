@@ -16,6 +16,8 @@ export interface CollectedOpening {
   /** Null when the source does not publish it. */
   closesAt: Date | null;
   url: string;
+  /** Last change of the opening, only from the sources that say it. */
+  sourceUpdatedAt?: Date;
 }
 
 export interface JobSource {
@@ -27,8 +29,11 @@ export interface JobSource {
    * Returns every open position of the source. Rejects with SourceReadError
    * when the read fails or is incomplete, so an empty list always means that
    * the source has no openings.
+   *
+   * The signal says that the app is stopping. A source that takes long should
+   * then reject at once with ReadStoppedError. A short one can ignore it.
    */
-  fetchOpenings(): Promise<CollectedOpening[]>;
+  fetchOpenings(signal?: AbortSignal): Promise<CollectedOpening[]>;
 }
 
 export class SourceReadError extends Error {
@@ -40,5 +45,14 @@ export class SourceReadError extends Error {
     options?: ErrorOptions,
   ) {
     super(`${sourceId}: ${reason}`, options);
+  }
+}
+
+/** The read ended early because the app is stopping. The source did not fail. */
+export class ReadStoppedError extends Error {
+  override readonly name = 'ReadStoppedError';
+
+  constructor(readonly sourceId: string) {
+    super(`${sourceId}: the read was stopped`);
   }
 }
