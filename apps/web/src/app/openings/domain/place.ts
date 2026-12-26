@@ -1,6 +1,6 @@
 import { toNormalCase } from './normal-case';
 import type { Opening } from './opening';
-import { toPlain } from './plain-text';
+import { toPlain } from '../../shared/domain/plain-text';
 
 /** The values of `lugar` in the URL, with their names. */
 export const PLACES = [

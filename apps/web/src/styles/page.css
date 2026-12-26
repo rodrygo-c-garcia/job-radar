@@ -23,11 +23,6 @@
     font-size: 1.125rem;
   }
 
-  .urgent:not(.tag) {
-    color: var(--alert);
-    font-weight: 700;
-  }
-
   /* The place of the tag of a page, before it is known. */
   &.waits-tag:not(:has(.tag)) {
     padding-top: 47px;

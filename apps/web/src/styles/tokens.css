@@ -44,6 +44,13 @@
   /* A low score, and controls that are off. */
   --mute: light-dark(#8b8274, #9d917f);
 
+  /* The parts of a score, in the bar, its list and the help. */
+  --tone-technologies: var(--go);
+  --tone-experience: light-dark(#14734a, #1f8a5b);
+  --tone-role: light-dark(#c98018, #e7a13a);
+  --tone-desirable: light-dark(#3a8f9c, #63b6c2);
+  --tone-conditions: var(--mute);
+
   --shadow: 0 14px 40px #2b1d0a26;
 
   --radius-card: 44px;

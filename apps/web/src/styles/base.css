@@ -13,6 +13,10 @@ html {
   scroll-padding: 7rem 0;
   /* A short list and a long one have the same width. */
   overflow-y: scroll;
+
+  @media (prefers-reduced-motion: no-preference) {
+    scroll-behavior: smooth;
+  }
 }
 
 body {

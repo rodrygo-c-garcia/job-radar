@@ -1,7 +1,7 @@
 import { isInView, type View, VIEWS } from './mark';
 import type { Job } from './opening';
 import { isInPlace, type Place } from './place';
-import { toPlain } from './plain-text';
+import { toPlain } from '../../shared/domain/plain-text';
 
 export interface Filters {
   /** Words of the title or the company. */
