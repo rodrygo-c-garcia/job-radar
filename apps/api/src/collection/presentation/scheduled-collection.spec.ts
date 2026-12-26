@@ -19,6 +19,7 @@ describe('ScheduledCollection', () => {
   const reporter = {
     collected: vi.fn(),
     historyFailed: vi.fn(),
+    stopped: vi.fn(),
     skipped: vi.fn(),
   };
 

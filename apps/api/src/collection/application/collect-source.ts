@@ -13,7 +13,11 @@ import {
   type SourceRun,
   statusOfRead,
 } from '../domain/source-run.js';
-import type { CollectedOpening, JobSource } from './job-source.js';
+import {
+  type CollectedOpening,
+  type JobSource,
+  ReadStoppedError,
+} from './job-source.js';
 import type { SourceRunRepository } from './source-run-repository.js';
 
 export type { IncidentChange, SourceRun } from '../domain/source-run.js';
@@ -41,7 +45,8 @@ export class CollectSource {
 
   /**
    * A problem of the source or of the registration does not reject: the run
-   * tells it. Rejects only when the run history cannot be read or saved.
+   * tells it. Rejects only when the run history cannot be read or saved, or
+   * when the read was stopped: that is not a run.
    */
   async execute(
     source: Pick<JobSource, 'id' | 'fetchOpenings'>,
@@ -74,6 +79,7 @@ export class CollectSource {
         });
       }
     } catch (thrown) {
+      if (thrown instanceof ReadStoppedError) throw thrown;
       status = 'failed';
       error = errorText(thrown);
       cause = thrown;
@@ -120,5 +126,6 @@ function toPublished(opening: CollectedOpening): PublishedOpening {
     postedAt: opening.postedAt,
     closesAt: opening.closesAt,
     url: opening.url,
+    sourceUpdatedAt: opening.sourceUpdatedAt,
   };
 }

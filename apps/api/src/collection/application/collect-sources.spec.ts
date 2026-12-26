@@ -9,7 +9,7 @@ import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { CollectSource, type SourceCollection } from './collect-source.js';
 import { CollectSources } from './collect-sources.js';
 import type { CollectionReporter } from './collection-reporter.js';
-import { SourceReadError } from './job-source.js';
+import { ReadStoppedError, SourceReadError } from './job-source.js';
 
 const MORNING = new Date('2026-03-10T07:00:00-04:00');
 const BEFORE_ELEVEN = new Date('2026-03-10T10:59:59-04:00');
@@ -32,6 +32,10 @@ class RecordingReporter implements CollectionReporter {
   historyFailed(sourceId: string, error: unknown): void {
     this.errors.push(error);
     this.events.push(`${sourceId} history failed`);
+  }
+
+  stopped(sourceId: string): void {
+    this.events.push(`${sourceId} stopped`);
   }
 
   skipped(): void {
@@ -396,6 +400,31 @@ describe('CollectSources', () => {
       await collecting;
       expect(reads()).toEqual([1, 0, 0]);
       expect(reporter.events).toEqual(['a ok']);
+    });
+
+    it('tells the current source, which can end without a run', async () => {
+      const read = vi.spyOn(a, 'fetchOpenings').mockImplementation(
+        (signal?: AbortSignal) =>
+          new Promise<[]>((_resolve, reject) => {
+            signal?.addEventListener('abort', () =>
+              reject(new ReadStoppedError('a')),
+            );
+          }),
+      );
+      const collecting = collectSources.execute();
+      await vi.waitFor(() => expect(read).toHaveBeenCalled());
+
+      await collectSources.stop();
+      await collecting;
+      expect(runs.saved).toEqual([]);
+      expect(reporter.events).toEqual(['a stopped']);
+      expect(reads()).toEqual([0, 0, 0]);
+
+      // It is still due, so the next start reads it again.
+      read.mockRestore();
+      finishAll();
+      await create().execute();
+      expect(reporter.events).toEqual(['a stopped', 'a ok', 'b ok', 'c ok']);
     });
 
     it('does not start a source while it checks whether it is due', async () => {

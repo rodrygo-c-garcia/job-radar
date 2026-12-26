@@ -129,4 +129,14 @@ describe('CollectionLogger', () => {
       error: [],
     });
   });
+
+  it('writes one line for a read stopped with the app', () => {
+    const { logger, reporter } = setup();
+    reporter.stopped('source:a');
+    expect(calls(logger)).toEqual({
+      log: [['source:a stopped before its end. The next start reads it again']],
+      warn: [],
+      error: [],
+    });
+  });
 });

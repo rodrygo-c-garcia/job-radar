@@ -32,6 +32,12 @@ export class CollectionLogger implements CollectionReporter {
     );
   }
 
+  stopped(sourceId: string): void {
+    this.logger.log(
+      `${sourceId} stopped before its end. The next start reads it again`,
+    );
+  }
+
   skipped(): void {
     this.logger.warn('Collection skipped: another one is still running');
   }

@@ -6,7 +6,7 @@ import {
 import type { RunStatus } from '../domain/source-run.js';
 import type { CollectSource } from './collect-source.js';
 import type { CollectionReporter } from './collection-reporter.js';
-import type { JobSource } from './job-source.js';
+import { type JobSource, ReadStoppedError } from './job-source.js';
 import type { SourceRunRepository } from './source-run-repository.js';
 
 /** Collects the due sources, one after another and one collection at a time. */
@@ -14,7 +14,7 @@ export class CollectSources {
   /** When each source was visited without being able to save its run. */
   private readonly unsavedVisits = new Map<string, Date[]>();
   private running: Promise<void> | null = null;
-  private stopping = false;
+  private readonly stopRequest = new AbortController();
 
   constructor(
     private readonly sources: readonly JobSource[],
@@ -47,10 +47,17 @@ export class CollectSources {
     }
   }
 
-  /** Waits for the current source and skips the rest, for good. */
+  /**
+   * Waits for the current source and skips the rest, for good. The source is
+   * told, so a long read ends early and leaves no run.
+   */
   async stop(): Promise<void> {
-    this.stopping = true;
+    this.stopRequest.abort();
     await this.running;
+  }
+
+  private get stopping(): boolean {
+    return this.stopRequest.signal.aborted;
   }
 
   private async collectDue(): Promise<void> {
@@ -71,12 +78,16 @@ export class CollectSources {
         fetchOpenings: () => {
           // Only here: CollectSource can fail before it visits the site.
           unsavedVisit = this.now();
-          return source.fetchOpenings();
+          return source.fetchOpenings(this.stopRequest.signal);
         },
       });
       unsavedVisit = null;
       this.reporter.collected(collection);
     } catch (error) {
+      if (error instanceof ReadStoppedError) {
+        this.reporter.stopped(source.id);
+        return;
+      }
       if (unsavedVisit) this.addUnsavedVisit(source.id, unsavedVisit);
       this.reporter.historyFailed(source.id, error);
     }
