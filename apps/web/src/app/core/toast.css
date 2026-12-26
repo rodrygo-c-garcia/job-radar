@@ -1,0 +1,61 @@
+:host {
+  position: fixed;
+  top: 100px;
+  left: 50%;
+  z-index: 40;
+  max-width: calc(100vw - 24px);
+  translate: -50% 0;
+}
+
+.message {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 58px;
+  padding: 9px 26px;
+  border-radius: 32px;
+  background: var(--ink);
+  color: var(--ground-top);
+  animation: drop 280ms;
+
+  &:has(button) {
+    padding-right: 10px;
+  }
+}
+
+button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 22px;
+  background: var(--go);
+  color: var(--on-go);
+  font-weight: 650;
+
+  &:focus-visible {
+    outline-color: var(--ground-top);
+  }
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+@media (width <= 760px) {
+  :host {
+    top: var(--toast-top, 78px);
+    width: calc(100vw - 24px);
+  }
+
+  .message {
+    justify-content: space-between;
+  }
+}
+
+/* Below the link to go back of the detail, which is there on a phone. */
+:host-context(body:has(.back)) {
+  --toast-top: 134px;
+}
