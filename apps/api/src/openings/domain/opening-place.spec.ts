@@ -100,6 +100,22 @@ describe('isAcceptedPlace', () => {
     expect(isAcceptedPlace(region)).toBe(false);
   });
 
+  it.each([
+    'Cochabamba, calle Jordán',
+    'Calle Jordán 0345, Cochabamba',
+    'Santa Cruz, Av. Brasil',
+    'Warnes, zona Chile',
+  ])('does not take the street of "%s" for a country', (location) => {
+    expect(isAcceptedPlace({ ...elsewhere, location })).toBe(true);
+  });
+
+  it('does not take a street for the country of a remote job', () => {
+    const location = 'La Paz, calle México';
+    expect(isAcceptedPlace({ ...elsewhere, location, remote: true })).toBe(
+      true,
+    );
+  });
+
   it('rejects remote work that is only for another country', () => {
     const abroad = { ...elsewhere, country: 'PE', location: 'Lima' };
     expect(isAcceptedPlace({ ...abroad, remote: true })).toBe(false);

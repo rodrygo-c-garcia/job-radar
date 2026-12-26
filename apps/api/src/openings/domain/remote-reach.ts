@@ -3,6 +3,7 @@ import {
   findNamedPlaces,
   type NamedPlace,
   spellOutCountries,
+  withoutStreets,
 } from './place-names.js';
 
 export interface RemoteReach {
@@ -48,7 +49,8 @@ export function canBeDoneFrom(
   homeCountries: readonly string[],
   opening: RemoteReach,
 ): boolean {
-  const { title, description, location, country } = opening;
+  const { title, description, country } = opening;
+  const location = withoutStreets(opening.location);
   const isHome = (place: NamedPlace) =>
     place.kind === 'region' ||
     (place.country !== null && homeCountries.includes(place.country));

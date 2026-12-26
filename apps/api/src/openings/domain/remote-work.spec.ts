@@ -83,6 +83,25 @@ describe('isRemoteWork', () => {
     expect(isRemoteWork({ ...onSite, description })).toBe(true);
   });
 
+  it.each([
+    'Trabajo remoto y 15 días de vacaciones',
+    'Modalidad remota con 15 días hábiles de vacaciones',
+    'Trabajo remoto, 20 vacation days',
+    '15 días de vacaciones y trabajo remoto',
+    '5 días de teletrabajo',
+  ])('does not take the days of "%s" for days at the office', (description) => {
+    expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(true);
+  });
+
+  it.each(['Trabajo remoto con 2 días de oficina', 'Remote job, 1 office day'])(
+    'finds the days at the office of "%s"',
+    (description) => {
+      expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(
+        false,
+      );
+    },
+  );
+
   it('reads the published place', () => {
     expect(isRemoteWork({ ...onSite, location: 'Remoto' })).toBe(true);
     expect(isRemoteWork({ ...onSite, location: 'Hybrid' })).toBe(false);

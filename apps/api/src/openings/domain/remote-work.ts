@@ -43,10 +43,14 @@ const REMOTE_OPTION =
   /\b(?:remot[oae]|remotely) (?:o|or) (?:hibrid[oa]|hybrid)\b|\b(?:hibrid[oa]|hybrid) (?:o|or) remot[oae]\b/;
 
 const AT_HOME = '(?:home office|teletrabajo|remot[oae]|remotely|remotamente)';
-/** "Dos días de home office", but not "remoto 5 días a la semana". */
+/** "15 días de vacaciones" says nothing of where the work is done. */
+const OTHER_DAYS =
+  /\b(?:dias?|days?)(?: \w+){0,2} (?:vacacion\w*|licencia|libres?|permiso)\b|\b(?:vacation|holiday|sick|paid|leave) days?\b/g;
+/** "Dos días de home office", but not "5 días", which is the whole week. */
 const SOME_DAYS = new RegExp(
-  `\\b(?:dias?|days?)(?: \\w+){0,2} ${AT_HOME}\\b|` +
-    `\\b${AT_HOME}(?: (?!5|cinco|five)\\w+){0,2} (?:dias?|days?)\\b`,
+  `(?<!\\b(?:5|cinco|five) )\\b(?:dias?|days?)(?: \\w+){0,2} ${AT_HOME}\\b|` +
+    `\\b${AT_HOME}(?: (?!5|cinco|five)\\w+){0,2} (?:dias?|days?)\\b|` +
+    '\\b(?:dias?|days?)(?: \\w+){0,2} (?:oficina|office)\\b|\\boffice days?\\b',
 );
 
 /** "Trabajo remoto" describes the job. */
@@ -115,7 +119,8 @@ function saysRemote(words: string[], { isLabel = false } = {}): boolean {
 function saysHybrid(words: string[], { isLabel = false } = {}): boolean {
   const sentence = words.join(' ');
   if (REMOTE_OPTION.test(sentence)) return false;
-  if (SOME_DAYS.test(sentence)) return saysRemote(words, { isLabel });
+  if (SOME_DAYS.test(sentence.replace(OTHER_DAYS, ' ')))
+    return saysRemote(words, { isLabel });
   return words.some(
     (word, index) =>
       HYBRID_WORDS.has(word) &&

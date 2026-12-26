@@ -101,9 +101,18 @@ export function findNamedPlaces(normalized: string): NamedPlace[] {
   });
 }
 
+/** From the kind of street to the end of that part of the address. */
+const STREET_PART =
+  /\b(?:calle|avenida|av|pasaje|plaza|edificio|zona|barrio)\b[^,;/|()–—-]*/gi;
+
+/** "Calle Jordán" and "Av. Brasil" are streets, and not countries. */
+export function withoutStreets(place: string): string {
+  return place.replace(STREET_PART, ' ');
+}
+
 /** ISO 3166-1 alpha-2 codes of the countries that a place names. */
 export function findCountries(place: string): string[] {
-  return namedIn(place).flatMap(({ country }) => country ?? []);
+  return namedIn(withoutStreets(place)).flatMap(({ country }) => country ?? []);
 }
 
 /** Whether a place is all the region of Bolivia or the world, as "LATAM". */
