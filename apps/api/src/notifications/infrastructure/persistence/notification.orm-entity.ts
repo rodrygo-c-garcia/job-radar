@@ -3,7 +3,7 @@ import { Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
 /** Something that the candidate was told once, alone or with others. */
 @Entity('notification')
 @Unique('uq_notification_kind_subject', ['kind', 'subject'])
-export class NotificationEntity {
+export class NotificationOrmEntity {
   @PrimaryGeneratedColumn('identity', {
     type: 'integer',
     generatedIdentity: 'ALWAYS',

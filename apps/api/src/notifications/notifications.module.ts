@@ -15,9 +15,9 @@ import {
 } from './application/ports/notification-history.port.js';
 import { NOTIFIER, type Notifier } from './application/ports/notifier.port.js';
 import { SendAlertsUseCase } from './application/use-cases/send-alerts.use-case.js';
-import { NotificationEntity } from './infrastructure/notification.entity.js';
+import { NotificationOrmEntity } from './infrastructure/persistence/notification.orm-entity.js';
+import { TypeOrmNotificationHistory } from './infrastructure/persistence/typeorm-notification-history.js';
 import { TelegramNotifier } from './infrastructure/telegram/telegram-notifier.js';
-import { TypeOrmNotificationHistory } from './infrastructure/typeorm-notification-history.js';
 import { AlertLogger } from './presentation/alert-logger.js';
 import { ScheduledAlerts } from './presentation/scheduled-alerts.js';
 
@@ -26,7 +26,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([NotificationEntity]),
+    TypeOrmModule.forFeature([NotificationOrmEntity]),
     OpeningsModule,
     CollectionModule,
   ],

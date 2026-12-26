@@ -5,15 +5,15 @@ import type {
   NotificationHistory,
   OpeningNotification,
   SourceNotification,
-} from '../application/ports/notification-history.port.js';
-import type { NotifiedIncident } from '../domain/source-alerts.js';
-import { NotificationEntity } from './notification.entity.js';
+} from '../../application/ports/notification-history.port.js';
+import type { NotifiedIncident } from '../../domain/source-alerts.js';
+import { NotificationOrmEntity } from './notification.orm-entity.js';
 
 @Injectable()
 export class TypeOrmNotificationHistory implements NotificationHistory {
   constructor(
-    @InjectRepository(NotificationEntity)
-    private readonly notifications: Repository<NotificationEntity>,
+    @InjectRepository(NotificationOrmEntity)
+    private readonly notifications: Repository<NotificationOrmEntity>,
   ) {}
 
   async findNotifiedOpenings(): Promise<
@@ -73,7 +73,9 @@ export class TypeOrmNotificationHistory implements NotificationHistory {
     );
   }
 
-  private async insert(rows: Omit<NotificationEntity, 'id'>[]): Promise<void> {
+  private async insert(
+    rows: Omit<NotificationOrmEntity, 'id'>[],
+  ): Promise<void> {
     await this.notifications
       .createQueryBuilder()
       .insert()
