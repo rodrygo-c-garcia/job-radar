@@ -296,12 +296,13 @@ Two read-only endpoints answer in JSON, like the ones of the openings. They have
 - `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening.
 - `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
 
-| Parameter | Default | Use                                              |
-| --------- | ------- | ------------------------------------------------ |
-| `level`   | all     | `apply`, `try` or `low`. Several with commas     |
-| `status`  | `open`  | Status of the opening: `open`, `closed` or `all` |
-| `limit`   | `50`    | Jobs in the page, from 1 to 100                  |
-| `offset`  | `0`     | Jobs to skip before the page                     |
+| Parameter | Default | Use                                                                          |
+| --------- | ------- | ---------------------------------------------------------------------------- |
+| `level`   | all     | `apply`, `try` or `low`. Several with commas                                 |
+| `mark`    | all     | What you said of the job: [its marks](#mark-an-opening). Several with commas |
+| `status`  | `open`  | Status of the opening: `open`, `closed` or `all`                             |
+| `limit`   | `50`    | Jobs in the page, from 1 to 100                                              |
+| `offset`  | `0`     | Jobs to skip before the page                                                 |
 
 Both have these fields to compare and group the jobs:
 
@@ -309,6 +310,7 @@ Both have these fields to compare and group the jobs:
 | ------------------- | ---------------------------------------------------------------------------------------------------- |
 | `brakes`            | The [brakes](#how-an-opening-is-scored) that lowered the score, as `{name, limit}`, the lowest first |
 | `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                              |
+| `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)        |
 | `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one         |
 
 - **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
@@ -328,18 +330,19 @@ curl 'http://127.0.0.1:3000/analyses?level=apply,try'
 
 ## Read the openings
 
-Two read-only endpoints answer in JSON. There is no login, so keep the API on your computer.
+Two endpoints answer in JSON. There is no login, so keep the API on your computer.
 
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
 
-Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them.
+Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
 
 Every parameter of the list is optional, and an opening must pass all the ones given:
 
 | Parameter    | Default | Use                                                                                          |
 | ------------ | ------- | -------------------------------------------------------------------------------------------- |
 | `topic`      | all     | `development`, `qa`, `data` (data and AI) or `other`. Several with commas, such as `qa,data` |
+| `mark`       | all     | `new`, `seen`, `interested`, `discarded` or `applied`. Several with commas                   |
 | `city`       | all     | Part of the published place, whatever its case and accents                                   |
 | `status`     | `open`  | `open`, `closed` or `all`                                                                    |
 | `from`, `to` | none    | First and last posting day as `YYYY-MM-DD`, both included, in Bolivian time                  |
@@ -359,6 +362,51 @@ One opening, with an `id` from the list:
 ```bash
 curl http://127.0.0.1:3000/openings/1
 ```
+
+## Mark an opening
+
+`PUT /openings/:id/mark` saves what you think of an opening and answers its new mark:
+
+```bash
+curl -X PUT http://127.0.0.1:3000/openings/1/mark \
+  -H 'X-Job-Radar: panel' -H 'Content-Type: application/json' \
+  -d '{"status": "discarded", "reason": "Queda lejos"}'
+```
+
+```json
+{
+  "status": "discarded",
+  "reason": "Queda lejos",
+  "changedAt": "2026-03-10T15:00:00.000Z"
+}
+```
+
+| Status       | Use                                                                          |
+| ------------ | ---------------------------------------------------------------------------- |
+| `new`        | Nobody touched it. Its `reason` and `changedAt` are null                     |
+| `seen`       | You read it                                                                  |
+| `interested` | You want to apply                                                            |
+| `discarded`  | It is not for you. Only this one accepts a `reason`, of up to 500 characters |
+| `applied`    | You sent your application                                                    |
+
+- **To undo,** send the previous `status` and `reason`. With `new` it is as if you never marked it.
+- **It is yours, not of the site.** It stays when the posting changes, closes or opens again. It does not change the score, the analysis nor the alerts, and it is not the `status` of the opening, which says whether it is open.
+- **It is of the job.** The postings in `sameJob` always have the same mark: marking one, or undoing it, does it in all. One that arrives later has it too, and keeps it if the first one closes. When two jobs with different marks become one, the most recent change wins.
+- **Open and closed postings are not the same job,** as in the rest of the API, so each side keeps its mark and changes alone. If the closed one opens again, the most recent change is the one of both. A job published again after it closed starts as `new`.
+
+A wrong body answers 400, an unknown opening 404, and neither changes anything.
+
+The jobs that you have not decided yet:
+
+```bash
+curl 'http://127.0.0.1:3000/analyses?mark=new,seen'
+```
+
+### The header `X-Job-Radar`
+
+Every request that changes something needs the header `X-Job-Radar: panel`, or it answers 403 and does nothing. Only `GET`, `HEAD` and `OPTIONS` go without it.
+
+There is no login, so without it any page open in your browser could send a `PUT` or a `POST` to the API. A browser lets another site send a header like this one only if the API allows it with CORS, which is off. It is not a password: a program on your computer can send it.
 
 ## Settings
 
