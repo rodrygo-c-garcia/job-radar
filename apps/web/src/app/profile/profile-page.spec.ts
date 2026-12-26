@@ -51,10 +51,33 @@ describe('ProfilePage', () => {
         'Inventario para tiendas pequeñas. Java, Angular ' +
         'Planeado: Redis. Todavía no cuenta.',
     ]);
-    // The API does not give their addresses.
-    expect(page.querySelectorAll('.cards a')).toHaveLength(0);
     expect(texts('.status.on')).toEqual(['Activo']);
     expect(texts('.side .card')[0]).toContain('Modelo: some-model');
+  });
+
+  it('links each project to its page, in another tab', async () => {
+    const url = 'https://ana.example/inventario';
+    const { page } = await openProfile(
+      anAnswer({ caseUrls: { 'inventario-simple': url } }),
+    );
+    const link = page.querySelector<HTMLAnchorElement>('.cards a');
+    expect(link?.href).toBe(url);
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener');
+    expect(link?.textContent).toBe(
+      'Inventario Simple (se abre en otra pestaña)',
+    );
+    expect(page.querySelectorAll('.cards .circle')).toHaveLength(1);
+  });
+
+  it.each([
+    ['without an address', {}],
+    ['with one that is not of the web', { 'inventario-simple': 'data:,x' }],
+  ])('does not link a project %s', async (_, caseUrls) => {
+    const { page, texts } = await openProfile(anAnswer({ caseUrls }));
+    expect(texts('.cards h3')).toEqual(['Inventario Simple']);
+    expect(page.querySelectorAll('.cards a, .cards .circle')).toHaveLength(0);
+    expect(page.querySelector('.cards .hoverable')).toBeNull();
   });
 
   it('has the logo of a technology, or the icon of its kind', async () => {

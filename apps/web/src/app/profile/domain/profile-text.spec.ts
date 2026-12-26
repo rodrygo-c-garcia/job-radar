@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { aProfile } from '../../../testing/profile';
 import {
+  breakable,
+  caseLink,
   isCurrent,
   isLive,
   loadedText,
@@ -159,6 +161,40 @@ describe('searchFacts', () => {
       aProfile({ cities: [], modalities: [], degree: '' }),
     ).map(({ name }) => name);
     expect(names).toEqual(['Puesto', 'Experiencia', 'Español', 'Inglés']);
+  });
+});
+
+describe('breakable', () => {
+  it('lets a name break after its bars, and nowhere else', () => {
+    expect(breakable('JPA/Hibernate')).toBe('JPA/\u200BHibernate');
+    expect(breakable('CI/CD')).toBe('CI/\u200BCD');
+    expect(breakable('Spring Boot')).toBe('Spring Boot');
+  });
+});
+
+describe('caseLink', () => {
+  const urls = {
+    reservas: 'https://ana.example/reservas',
+    viejo: 'http://ana.example/viejo',
+    raro: 'javascript:alert(1)',
+    archivo: 'file:///etc/hosts',
+    roto: 'ana.example',
+  };
+
+  it('has the address of a case', () => {
+    expect(caseLink(urls, 'reservas')).toBe('https://ana.example/reservas');
+    expect(caseLink(urls, 'viejo')).toBe('http://ana.example/viejo');
+  });
+
+  it.each(['raro', 'archivo', 'roto', 'otro', 'constructor'])(
+    'has none for %s',
+    (id) => {
+      expect(caseLink(urls, id)).toBeNull();
+    },
+  );
+
+  it('has none when the API does not give them', () => {
+    expect(caseLink(undefined, 'reservas')).toBeNull();
   });
 });
 

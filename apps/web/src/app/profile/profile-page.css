@@ -38,8 +38,8 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
 
     li {
-      gap: 10px;
-      font-size: 1rem;
+      gap: 8px;
+      font-size: 0.9375rem;
     }
   }
 
@@ -72,7 +72,15 @@
   }
 
   @media (width <= 760px) {
+    --sign-size: 26px;
+
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 10px;
+
+    li {
+      gap: 7px;
+      font-size: 0.9375rem;
+    }
   }
 
   @media (width <= 380px) {

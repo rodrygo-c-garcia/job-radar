@@ -5,7 +5,7 @@ import {
   input,
 } from '@angular/core';
 import { Icon, type IconName } from '../shared/icon';
-import { signOf, type TechnologyKind } from './domain/technologies';
+import { signOf, type TechnologyKind } from '../shared/domain/technologies';
 import { LOGOS } from './technology-logos';
 
 const KIND_ICONS: Record<TechnologyKind, IconName> = {

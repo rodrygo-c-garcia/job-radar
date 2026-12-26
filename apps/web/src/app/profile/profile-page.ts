@@ -8,6 +8,8 @@ import { SCORE_RULES } from '../shared/domain/score-rules';
 import { Icon, type IconName } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import {
+  breakable,
+  caseLink,
   type FactKind,
   isCurrent,
   loadedText,
@@ -41,10 +43,12 @@ export class ProfilePage {
   protected readonly applyScore = SCORE_RULES.minimums.apply;
   protected readonly factIcons = FACT_ICONS;
   protected readonly isCurrent = isCurrent;
+  protected readonly breakable = breakable;
   protected readonly known = computed(() => {
     const reading = this.source.last();
     if (!reading) return null;
-    const { profile, loadedAt, analysis, minimumAlertScore } = reading.value;
+    const { profile, caseUrls, loadedAt, analysis, minimumAlertScore } =
+      reading.value;
     return {
       analysis,
       minimumScore: minimumAlertScore,
@@ -53,6 +57,10 @@ export class ProfilePage {
         ...profile,
         skills: skillLists(profile),
         facts: searchFacts(profile),
+        projects: profile.cases.map((project) => ({
+          project,
+          url: caseLink(caseUrls, project.id),
+        })),
       },
     };
   });

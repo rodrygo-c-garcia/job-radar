@@ -29,7 +29,7 @@
               @for (name of profile.skills.main; track $index) {
                 <li>
                   <app-technology-sign [name]="name" />
-                  <span>{{ name }}</span>
+                  <span>{{ breakable(name) }}</span>
                 </li>
               }
             </ul>
@@ -40,7 +40,7 @@
               @for (name of list.names; track $index) {
                 <li>
                   <app-technology-sign [name]="name" />
-                  <span>{{ name }}</span>
+                  <span>{{ breakable(name) }}</span>
                 </li>
               }
             </ul>
@@ -57,7 +57,7 @@
                 @for (name of profile.notConfirmed; track $index) {
                   <li>
                     <app-technology-sign [name]="name" />
-                    <span>{{ name }}</span>
+                    <span>{{ breakable(name) }}</span>
                   </li>
                 }
               </ul>
@@ -182,14 +182,18 @@
       </div>
     </div>
 
-    @if (known.profile?.cases; as cases) {
-      @if (cases.length > 0) {
+    @if (known.profile?.projects; as projects) {
+      @if (projects.length > 0) {
         <section aria-labelledby="proyectos">
           <h2 class="projects" id="proyectos">Proyectos que puede citar</h2>
           <ul class="cards">
-            @for (project of cases; track project.id) {
-              <li class="card enters" [style.--step]="$index + 3">
-                <app-project-card [project]="project" />
+            @for (item of projects; track item.project.id) {
+              <li
+                class="card enters"
+                [class.hoverable]="item.url"
+                [style.--step]="$index + 3"
+              >
+                <app-project-card [project]="item.project" [url]="item.url" />
               </li>
             }
           </ul>
