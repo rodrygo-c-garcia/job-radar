@@ -2,6 +2,7 @@ import type {
   ListedOpening,
   StoredOpening,
 } from '../application/ports/opening-reader.port.js';
+import type { SameJobLink } from '../application/same-job.js';
 
 /** An opening in the list. Times are ISO 8601, in UTC. */
 export interface OpeningItem {
@@ -22,6 +23,8 @@ export interface OpeningItem {
   status: 'open' | 'closed';
   firstSeenAt: string;
   closedAt: string | null;
+  /** The other postings of the same job. Empty without any. */
+  sameJob: SameJobLink[];
 }
 
 export interface OpeningDetail extends OpeningItem {
@@ -35,7 +38,10 @@ export interface OpeningsPage {
   offset: number;
 }
 
-export function toItem(opening: ListedOpening): OpeningItem {
+export function toItem(
+  opening: ListedOpening,
+  sameJob: SameJobLink[],
+): OpeningItem {
   return {
     id: opening.id,
     sourceId: opening.sourceId,
@@ -53,9 +59,13 @@ export function toItem(opening: ListedOpening): OpeningItem {
     status: opening.closedAt === null ? 'open' : 'closed',
     firstSeenAt: opening.firstSeenAt.toISOString(),
     closedAt: opening.closedAt?.toISOString() ?? null,
+    sameJob,
   };
 }
 
-export function toDetail(opening: StoredOpening): OpeningDetail {
-  return { ...toItem(opening), description: opening.description };
+export function toDetail(
+  opening: StoredOpening,
+  sameJob: SameJobLink[],
+): OpeningDetail {
+  return { ...toItem(opening, sameJob), description: opening.description };
 }

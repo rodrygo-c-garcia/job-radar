@@ -6,6 +6,9 @@ import {
   Query,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
+import { findSameJob } from '../application/same-job.js';
+import { FindJobsUseCase } from '../application/use-cases/find-jobs.use-case.js';
+import { FindSameJobUseCase } from '../application/use-cases/find-same-job.use-case.js';
 import { GetOpeningUseCase } from '../application/use-cases/get-opening.use-case.js';
 import { ListOpeningsUseCase } from '../application/use-cases/list-openings.use-case.js';
 import {
@@ -30,6 +33,8 @@ export class OpeningsController {
   constructor(
     private readonly listOpenings: ListOpeningsUseCase,
     private readonly getOpening: GetOpeningUseCase,
+    private readonly findJobs: FindJobsUseCase,
+    private readonly findSameJobOf: FindSameJobUseCase,
   ) {}
 
   @Get()
@@ -37,11 +42,19 @@ export class OpeningsController {
     @Query({ schema: openingsQuerySchema, pipes: [validation] })
     { topic, city, status, from, to, limit, offset }: OpeningsQuery,
   ): Promise<OpeningsPage> {
-    const { items, total } = await this.listOpenings.execute(
-      { topics: topic, city, status, from, to },
-      { limit, offset },
-    );
-    return { items: items.map(toItem), total, limit, offset };
+    const [{ items, total }, jobs] = await Promise.all([
+      this.listOpenings.execute(
+        { topics: topic, city, status, from, to },
+        { limit, offset },
+      ),
+      this.findJobs.execute(status),
+    ]);
+    return {
+      items: items.map((one) => toItem(one, findSameJob(jobs, one.id))),
+      total,
+      limit,
+      offset,
+    };
   }
 
   @Get(':id')
@@ -51,6 +64,6 @@ export class OpeningsController {
   ): Promise<OpeningDetail> {
     const opening = await this.getOpening.execute(id);
     if (!opening) throw new NotFoundException(`No opening has the id ${id}`);
-    return toDetail(opening);
+    return toDetail(opening, await this.findSameJobOf.execute(opening));
   }
 }

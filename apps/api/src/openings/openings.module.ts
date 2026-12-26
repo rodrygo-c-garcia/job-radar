@@ -13,8 +13,10 @@ import {
   type OpeningRepository,
 } from './application/ports/opening-repository.port.js';
 import { CountOpenOpeningsUseCase } from './application/use-cases/count-open-openings.use-case.js';
+import { FindJobsUseCase } from './application/use-cases/find-jobs.use-case.js';
 import { FindOpeningIdsUseCase } from './application/use-cases/find-opening-ids.use-case.js';
 import { FindOpeningsByIdUseCase } from './application/use-cases/find-openings-by-id.use-case.js';
+import { FindSameJobUseCase } from './application/use-cases/find-same-job.use-case.js';
 import { FindStoredOpeningsUseCase } from './application/use-cases/find-stored-openings.use-case.js';
 import { GetOpeningUseCase } from './application/use-cases/get-opening.use-case.js';
 import { ListOpeningsUseCase } from './application/use-cases/list-openings.use-case.js';
@@ -61,6 +63,17 @@ import { OpeningsController } from './presentation/openings.controller.js';
       useFactory: (reader: OpeningReader) => new GetOpeningUseCase(reader),
     },
     {
+      provide: FindJobsUseCase,
+      inject: [OPENING_READER],
+      useFactory: (reader: OpeningReader) => new FindJobsUseCase(reader),
+    },
+    {
+      provide: FindSameJobUseCase,
+      inject: [FindJobsUseCase],
+      useFactory: (findJobs: FindJobsUseCase) =>
+        new FindSameJobUseCase(findJobs),
+    },
+    {
       provide: FindOpeningIdsUseCase,
       inject: [OPENING_LOOKUP],
       useFactory: (openings: OpeningLookup) =>
@@ -79,6 +92,8 @@ import { OpeningsController } from './presentation/openings.controller.js';
     FindStoredOpeningsUseCase,
     ListOpeningsUseCase,
     GetOpeningUseCase,
+    FindJobsUseCase,
+    FindSameJobUseCase,
     FindOpeningIdsUseCase,
     FindOpeningsByIdUseCase,
   ],
