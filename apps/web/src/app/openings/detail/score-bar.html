@@ -1,0 +1,50 @@
+@if (bar().brake; as brake) {
+  <p
+    class="limit"
+    [class.before]="isLabelBefore()"
+    [style.--limit.%]="brake.limit"
+  >
+    {{ brake.text }}
+  </p>
+}
+
+<div class="tape" role="img" [attr.aria-label]="bar().description">
+  <div class="track">
+    <div class="fill">
+      @for (part of bar().parts; track part.start) {
+        <div
+          class="part"
+          [class.over]="part.isOver"
+          [style.left.%]="part.start"
+          [style.width.%]="part.end - part.start"
+        >
+          @if (part.label) {
+            <span class="name">{{ part.label }}</span>
+            <span class="points">{{ format(part.points) }}</span>
+          }
+        </div>
+      }
+    </div>
+  </div>
+  @if (bar().brake; as brake) {
+    <div class="mark" [style.left.%]="brake.limit"></div>
+  }
+  <svg class="ticks" height="8" width="100%">
+    @for (tick of ticks; track tick) {
+      <line
+        [attr.x1]="tick + '%'"
+        [attr.x2]="tick + '%'"
+        [attr.y2]="tick % 25 === 0 ? 8 : 4"
+      />
+    }
+  </svg>
+  <div class="numbers">
+    @for (number of numbers; track number) {
+      <span [style.left.%]="number">{{ number }}</span>
+    }
+  </div>
+</div>
+
+@for (brake of bar().otherBrakes; track $index) {
+  <p class="other">También: {{ brake.text }}</p>
+}

@@ -1,0 +1,161 @@
+<a class="back" routerLink="/vacantes" queryParamsHandling="preserve">
+  Volver a las vacantes
+</a>
+
+@if (isUnknown()) {
+  <h1 class="unknown">No encontramos esa vacante</h1>
+} @else if (header(); as header) {
+  <header>
+    <div>
+      <h1>{{ header.title }}</h1>
+      <p class="company">{{ header.companyAndPlace }}</p>
+      <p class="dates">
+        {{ header.posted }}.
+        <span [class.urgent]="header.closing.isUrgent">{{
+          header.closing.text
+        }}</span>.
+      </p>
+    </div>
+    @if (header.score; as score) {
+      <p class="score">
+        <span class="visually-hidden">Puntaje </span>
+        <span class="number">{{ score.number }}</span>
+        <span class="level">{{ score.level }}</span>
+      </p>
+    }
+  </header>
+
+  @if (hasFailed()) {
+    <app-load-error (retry)="report.reload()" />
+  } @else if (report.isLoading()) {
+    <p class="loading appears-late" role="status">Leyendo el análisis…</p>
+  } @else {
+    @if (bar(); as bar) {
+      <app-score-bar [bar]="bar" />
+    }
+
+    @if (outdated(); as text) {
+      <p class="notice">{{ text }}</p>
+    }
+    @if (pending(); as pending) {
+      <p class="notice">
+        La IA todavía no leyó esta vacante.
+        @if (pending.opening.acceptedPlace && !header.hasClosed) {
+          Cuando la lea, acá vas a ver el puntaje y sus motivos.
+        }
+      </p>
+    }
+
+    @if (explanation()?.reason; as reason) {
+      <p class="reason">{{ reason }}</p>
+    }
+
+    <a
+      class="button primary"
+      [href]="header.url"
+      target="_blank"
+      rel="noopener"
+    >
+      Ver aviso{{ header.host && ' en ' + header.host }}
+      <span class="visually-hidden">(se abre en otra pestaña)</span>
+    </a>
+
+    @if (pending()?.description; as description) {
+      <section class="description">
+        <h2>Qué dice el aviso</h2>
+        <p>{{ description }}</p>
+      </section>
+    }
+
+    @if (explanation(); as explanation) {
+      <div class="sections">
+        @if (requirements().length > 0) {
+          <section>
+            <h2>Qué piden y qué tenés</h2>
+            <ul class="requirements">
+              @for (requirement of requirements(); track $index) {
+                <li [class]="requirement.status + ' ' + requirement.importance">
+                  <div>
+                    <p class="asked">{{ requirement.text }}</p>
+                    @if (requirement.evidence) {
+                      <p class="evidence">{{ requirement.evidence }}</p>
+                    }
+                  </div>
+                  <p class="status">{{ statusText(requirement) }}</p>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+
+        <div class="side">
+          @if (explanation.warnings.length > 0) {
+            <section>
+              <h2>Antes de postular</h2>
+              <ul>
+                @for (warning of explanation.warnings; track $index) {
+                  <li>{{ warning }}</li>
+                }
+              </ul>
+            </section>
+          }
+          @if (explanation.cvHighlights.length > 0) {
+            <section>
+              <h2>Poné primero en el CV</h2>
+              <ul>
+                @for (highlight of explanation.cvHighlights; track $index) {
+                  <li>{{ highlight }}</li>
+                }
+              </ul>
+            </section>
+          }
+          @if (portfolioCase(); as portfolioCase) {
+            <section>
+              <h2>Proyecto para compartir</h2>
+              <p>
+                <a
+                  class="case"
+                  [href]="portfolioCase.url"
+                  target="_blank"
+                  rel="noopener"
+                  >{{ portfolioCase.name
+                  }}<span class="visually-hidden">
+                    (se abre en otra pestaña)</span
+                  ></a
+                >
+              </p>
+            </section>
+          }
+          @if (bar(); as bar) {
+            @if (bar.groups.length > 0) {
+              <section>
+                <h2>Puntos por grupo</h2>
+                <dl>
+                  @for (group of bar.groups; track $index) {
+                    <dt>{{ group.label }}</dt>
+                    <dd>
+                      {{ format(group.points) }} de {{ format(group.maximum) }}
+                    </dd>
+                  }
+                </dl>
+                @if (isScaled()) {
+                  <p class="note">
+                    Lo que el aviso no menciona no cuenta, y el resto se lleva a
+                    100.
+                  </p>
+                }
+              </section>
+            }
+          }
+        </div>
+      </div>
+    }
+  }
+} @else {
+  <h1 class="visually-hidden">Vacante</h1>
+  @if (hasFailed()) {
+    <app-load-error (retry)="report.reload()" />
+  } @else {
+    <p class="loading appears-late" role="status">Leyendo la vacante…</p>
+  }
+}
