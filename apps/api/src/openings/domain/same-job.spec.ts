@@ -86,6 +86,7 @@ describe('isSameJob', () => {
     it.each([
       ['SANTA CRUZ DE LA SIERRA', 'Santa Cruz'],
       ['Cóchabamba, Bolivia', 'COCHABAMBA'],
+      ['WARNES', 'Warnes, Santa Cruz'],
     ])('knows "%s" as "%s"', (first, second) => {
       expect(compare({ location: first }, { location: second })).toBe(true);
     });
@@ -93,6 +94,9 @@ describe('isSameJob', () => {
     it.each([
       ['SANTA CRUZ DE LA SIERRA', 'Cochabamba'],
       ['Santa Cruz / Cochabamba', 'Santa Cruz'],
+      ['Warnes', 'Santa Cruz de la Sierra'],
+      ['Warnes, Santa Cruz', 'Santa Cruz'],
+      ['Quillacollo', 'Cochabamba'],
     ])('keeps "%s" and "%s" apart', (first, second) => {
       expect(compare({ location: first }, { location: second })).toBe(false);
     });
@@ -113,6 +117,22 @@ describe('isSameJob', () => {
       // Its place was accepted for its description, which says it is remote.
       expect(compare({ location: 'LA PAZ' }, remote)).toBe(true);
       expect(compareBoth({ location: '', remote: true })).toBe(true);
+    });
+
+    it('compares two hybrid openings by their city', () => {
+      const title = 'Developer (hybrid)';
+      const other = { title, location: 'Cochabamba' };
+      expect(compare({ title }, other)).toBe(false);
+      expect(compare({ title }, { title })).toBe(true);
+    });
+
+    it('keeps a remote opening for another country apart', () => {
+      const remote = { location: 'remoto', remote: true };
+      expect(compare({ ...remote, acceptedPlace: false }, remote)).toBe(false);
+    });
+
+    it('knows a company that lists several cities', () => {
+      expect(compare({ location: 'Santa Cruz, La Paz' }, {})).toBe(true);
     });
 
     it('keeps a remote opening apart from one that is not', () => {

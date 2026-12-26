@@ -89,7 +89,10 @@ function companyOf({ company }: ComparableOpening): string {
 }
 
 function isSamePlace(a: ComparableOpening, b: ComparableOpening): boolean {
-  if (isRemote(a) && isRemote(b)) return true;
+  if (isRemote(a) && isRemote(b)) {
+    // One for another country only is not the one that he can apply to.
+    return a.acceptedPlace === b.acceptedPlace;
+  }
   // One with two cities can be another job than one with only the first.
   return isSameText(findAcceptedCities(a).join(), findAcceptedCities(b).join());
 }

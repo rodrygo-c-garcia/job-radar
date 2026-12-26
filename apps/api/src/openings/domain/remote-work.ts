@@ -22,7 +22,31 @@ const REMOTE_JOB_PHRASES = [
 
 /** They say something only together with what is remote. */
 const REMOTE_WORDS = new Set(
-  'remoto remota remotamente hibrido hibrida remote remotely hybrid'.split(' '),
+  'remoto remota remotamente remote remotely'.split(' '),
+);
+
+/** Some days at the office. The same: only together with what is hybrid. */
+const HYBRID_WORDS = new Set(
+  'hibrido hibrida hybrid semipresencial'.split(' '),
+);
+
+/** "Hybrid cloud" and "hybrid apps" are what the job is about. */
+const HYBRID_THINGS = new Set(
+  (
+    'cloud mobile app apps application applications infrastructure ' +
+    'environment environments aplicacion infraestructura entorno'
+  ).split(' '),
+);
+
+/** "Remoto o híbrido": it can be remote. */
+const REMOTE_OPTION =
+  /\b(?:remot[oae]|remotely) (?:o|or) (?:hibrid[oa]|hybrid)\b|\b(?:hibrid[oa]|hybrid) (?:o|or) remot[oae]\b/;
+
+const AT_HOME = '(?:home office|teletrabajo|remot[oae]|remotely|remotamente)';
+/** "Dos días de home office", but not "remoto 5 días a la semana". */
+const SOME_DAYS = new RegExp(
+  `\\b(?:dias?|days?)(?: \\w+){0,2} ${AT_HOME}\\b|` +
+    `\\b${AT_HOME}(?: (?!5|cinco|five)\\w+){0,2} (?:dias?|days?)\\b`,
 );
 
 /** "Trabajo remoto" describes the job. */
@@ -52,21 +76,30 @@ const LINK_WORDS = new Set([
   ),
   ...FULLY_WORDS,
   ...REMOTE_WORDS,
+  ...HYBRID_WORDS,
 ]);
 
 const DENIAL_WORDS = new Set('no ni sin not'.split(' '));
 /** Enough for "no ofrecemos la opción de trabajo remoto". */
 const DENIAL_REACH = 6;
 
-/** Whether the source or the text says that the job is remote or hybrid. */
+/**
+ * Whether the source or the text says that the job is fully remote. A hybrid
+ * one is not, also when its source says that it is remote: it asks to go to an
+ * office some days.
+ */
 export function isRemoteWork(opening: RemoteWorkText): boolean {
+  const description = splitSentences(opening.description);
+  // A label such as "DESARROLLADOR JAVA (REMOTO)" needs no job word.
+  const labels = [opening.title, opening.location].flatMap(splitSentences);
+  const isHybrid =
+    description.some((words) => saysHybrid(words)) ||
+    labels.some((words) => saysHybrid(words, { isLabel: true }));
+  if (isHybrid) return false;
   return (
     opening.remote ||
-    splitSentences(opening.description).some((words) => saysRemote(words)) ||
-    // A label such as "DESARROLLADOR JAVA (REMOTO)" needs no job word.
-    [opening.title, opening.location]
-      .flatMap(splitSentences)
-      .some((words) => saysRemote(words, { isLabel: true }))
+    description.some((words) => saysRemote(words)) ||
+    labels.some((words) => saysRemote(words, { isLabel: true }))
   );
 }
 
@@ -77,6 +110,19 @@ function saysRemote(words: string[], { isLabel = false } = {}): boolean {
       (REMOTE_WORDS.has(word) && describesJob(words, index, isLabel));
     return saysIt && !isDenied(words, index);
   });
+}
+
+function saysHybrid(words: string[], { isLabel = false } = {}): boolean {
+  const sentence = words.join(' ');
+  if (REMOTE_OPTION.test(sentence)) return false;
+  if (SOME_DAYS.test(sentence)) return saysRemote(words, { isLabel });
+  return words.some(
+    (word, index) =>
+      HYBRID_WORDS.has(word) &&
+      !HYBRID_THINGS.has(words[index + 1] ?? '') &&
+      describesJob(words, index, isLabel) &&
+      !isDenied(words, index),
+  );
 }
 
 function startsJobPhrase(words: string[], index: number): boolean {

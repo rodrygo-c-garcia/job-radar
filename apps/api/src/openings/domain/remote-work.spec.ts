@@ -18,14 +18,11 @@ describe('isRemoteWork', () => {
     'Ofrecemos trabajo remoto.',
     'Modalidad remota',
     'MODALIDAD: REMOTO',
-    'Modalidad de trabajo: híbrida',
     'Modalidad presencial o remota',
     'Es un puesto 100% remoto.',
     '100% remoto',
     'Teletrabajo',
-    'Dos días de home office por semana',
     'El trabajo es remoto',
-    'Trabajo híbrido',
     'This is a remote position',
     'No requiere experiencia, trabajo remoto',
     'Brindar soporte remoto.\nModalidad remota.',
@@ -51,7 +48,9 @@ describe('isRemoteWork', () => {
 
   it.each([
     ['DESARROLLADOR JAVA (REMOTO)', true],
-    ['DESARROLLADOR HÍBRIDO', true],
+    ['DESARROLLADOR HÍBRIDO', false],
+    ['DEVELOPER (REMOTE OR HYBRID)', true],
+    ['DEVELOPER (HYBRID REMOTE)', false],
     ['REMOTE BACKEND DEVELOPER', true],
     ['TÉCNICO DE SOPORTE REMOTO', false],
     ['REMOTE SUPPORT TECHNICIAN', false],
@@ -60,7 +59,32 @@ describe('isRemoteWork', () => {
     expect(isRemoteWork({ ...onSite, title })).toBe(expected);
   });
 
+  it.each([
+    'Modalidad de trabajo: híbrida',
+    'Trabajo híbrido',
+    'Dos días de home office por semana',
+    'Trabajo remoto 2 días a la semana',
+    'Hybrid work, with remote work on Fridays',
+    'Trabajo semipresencial',
+    'Modalidad presencial o híbrida',
+  ])('does not take "%s" as fully remote', (description) => {
+    expect(isRemoteWork({ ...onSite, description })).toBe(false);
+    // The text is more exact than the flag.
+    expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(false);
+  });
+
+  it.each([
+    'Modalidad remota o híbrida',
+    'Trabajo remoto, 5 días a la semana',
+    'Trabajo remoto 5 días a la semana',
+    'Trabajo remoto. Desarrollar aplicaciones híbridas y nube híbrida.',
+    'This is a remote position. Hybrid cloud and hybrid mobile apps.',
+  ])('takes "%s" as fully remote', (description) => {
+    expect(isRemoteWork({ ...onSite, description })).toBe(true);
+  });
+
   it('reads the published place', () => {
     expect(isRemoteWork({ ...onSite, location: 'Remoto' })).toBe(true);
+    expect(isRemoteWork({ ...onSite, location: 'Hybrid' })).toBe(false);
   });
 });
