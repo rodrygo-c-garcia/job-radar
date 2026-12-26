@@ -91,6 +91,7 @@ describe('reference cases', () => {
     });
     expect(result).toEqual({
       score: 95,
+      scoreBeforeBrakes: 95,
       level: 'apply',
       groups: [
         { name: 'technologies', points: 45, maximum: 45 },
@@ -113,6 +114,7 @@ describe('reference cases', () => {
     });
     expect(result).toEqual({
       score: 60,
+      scoreBeforeBrakes: 85,
       level: 'try',
       groups: [
         { name: 'technologies', points: 45, maximum: 45 },
@@ -134,6 +136,7 @@ describe('reference cases', () => {
     });
     expect(result).toEqual({
       score: 45,
+      scoreBeforeBrakes: 78,
       level: 'low',
       groups: [
         { name: 'technologies', points: 22.5, maximum: 45 },
@@ -240,7 +243,12 @@ describe('brakes', () => {
 
   it('does not raise a score, nor tell a brake that did not lower it', () => {
     const result = resultOf({ requirements: [dotNet], role: 'other' });
-    expect(result).toMatchObject({ score: 29, level: 'low', brakes: [] });
+    expect(result).toMatchObject({
+      score: 29,
+      scoreBeforeBrakes: 29,
+      level: 'low',
+      brakes: [],
+    });
   });
 });
 
@@ -248,6 +256,7 @@ describe('jobs that say little', () => {
   it('holds a job that says only its role at 70', () => {
     expect(resultOf({ requirements: [], level: 'unknown' })).toEqual({
       score: 70,
+      scoreBeforeBrakes: 100,
       level: 'try',
       groups: [{ name: 'role', points: 15, maximum: 15 }],
       brakes: [{ name: 'no-technologies', limit: 70 }],
@@ -263,6 +272,7 @@ describe('jobs that say little', () => {
     } as const;
     expect(resultOf({ ...nothing, requirements: [] })).toEqual({
       score: 0,
+      scoreBeforeBrakes: 0,
       level: 'low',
       groups: [{ name: 'role', points: 0, maximum: 15 }],
       brakes: [],
