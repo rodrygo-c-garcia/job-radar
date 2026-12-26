@@ -12,6 +12,9 @@ const ADDRESS = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const API_REVISION = '2026-05-20';
 const TIMEOUT_MS = 60_000;
 
+/** What a header can have. Without this, `fetch` fails as if it was the network. */
+const KEY_SHAPE = /^[\x21-\x7e]+$/;
+
 export interface GeminiSettings {
   apiKey: string;
   model: string;
@@ -46,6 +49,12 @@ export class GeminiJobReader implements JobReader {
     opening: OpeningContent,
     profile: CandidateProfile,
   ): Promise<ReadingResult> {
+    if (!KEY_SHAPE.test(this.apiKey)) {
+      return failed(
+        'settings',
+        'The key of Gemini has characters that no key has. Check GEMINI_API_KEY',
+      );
+    }
     const body = JSON.stringify(toGeminiRequest(this.model, opening, profile));
     let status: number;
     let answer: string;

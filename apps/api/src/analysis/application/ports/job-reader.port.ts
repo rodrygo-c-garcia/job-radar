@@ -10,7 +10,8 @@ export const JOB_READER = Symbol('JOB_READER');
  * - `temporary`: the network or the AI. The same request can work later.
  * - `settings`: the key, the model, the billing or the request itself. No
  *   opening works until somebody acts.
- * - `invalid`: the answer is not a reading.
+ * - `invalid`: the answer is not a reading or is not complete, or the opening
+ *   is too long. The same request would most likely fail again, and be paid.
  * - `refused`: the AI blocks the content of this opening.
  */
 export type ReadingFailureKind =

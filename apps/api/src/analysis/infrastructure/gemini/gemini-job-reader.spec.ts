@@ -266,6 +266,28 @@ describe('GeminiJobReader', () => {
     });
   });
 
+  it('keeps the text of a step that also has other content', async () => {
+    const step = {
+      type: 'model_output',
+      content: [
+        { type: 'image', data: 'abc' },
+        { type: 'text', text: JSON.stringify(reading) },
+      ],
+    };
+    expect(await read(async () => answer({ steps: [step] }))).toMatchObject({
+      reading,
+    });
+  });
+
+  it('takes away the characters that the database refuses', async () => {
+    const broken = { ...reading, reason: 'Es \0lo\ud800 tuyo 👍' };
+    const steps = [output(JSON.stringify(broken))];
+    expect(await read(async () => answer({ steps }))).toMatchObject({
+      status: 'read',
+      reading: { ...reading, reason: 'Es lo\ufffd tuyo 👍' },
+    });
+  });
+
   it('reads an answer that does not tell its tokens', async () => {
     const result = await read(async () => answer({ usage: undefined }));
     expect(result).toStrictEqual({ status: 'read', reading, tokens: null });
@@ -347,16 +369,113 @@ describe('GeminiJobReader', () => {
       });
     });
 
-    it('only for this opening when it is too long', async () => {
-      expect(await refuse(413, 'content_too_large')).toMatchObject({
-        kind: 'invalid',
-        reason: 'Gemini answered HTTP 413 (content_too_large)',
+    it.each([400, 413])(
+      'only for this opening when it is too long: HTTP %i',
+      async (status) => {
+        expect(await refuse(status, 'content_too_large')).toMatchObject({
+          kind: 'invalid',
+          reason: `Gemini answered HTTP ${status} (content_too_large)`,
+        });
+      },
+    );
+
+    // The shape of the errors that come before the Interactions API.
+    it.each([
+      [400, 'INVALID_ARGUMENT', 'API_KEY_INVALID', 'Check GEMINI_API_KEY'],
+      [
+        403,
+        'PERMISSION_DENIED',
+        'ACCESS_DENIED',
+        'Check GEMINI_API_KEY and its project',
+      ],
+    ])(
+      'by the key, in a list with one error: HTTP %i %s %s',
+      async (code, status, reason, advice) => {
+        const details = [
+          { locale: 'es', message: PRIVATE },
+          { reason, metadata: { key: KEY } },
+        ];
+        const error = { code, status, details, message: `${PRIVATE} ${KEY}` };
+        for (const body of [[{ error }], { error }]) {
+          expect(
+            await read(async () => Response.json(body, { status: code })),
+          ).toStrictEqual({
+            status: 'failed',
+            kind: 'settings',
+            reason: `Gemini answered HTTP ${code} (${reason.toLowerCase()}). ${advice}`,
+            tokens: null,
+          });
+        }
+      },
+    );
+
+    it('by its status when its code is a number', async () => {
+      const error = { code: 429, status: 'RESOURCE_EXHAUSTED' };
+      expect(
+        await read(async () => Response.json([{ error }], { status: 429 })),
+      ).toMatchObject({
+        kind: 'temporary',
+        reason: 'Gemini answered HTTP 429 (resource_exhausted)',
       });
     });
 
     it.each([
+      [401, 'Check GEMINI_API_KEY'],
+      [402, 'Check the credits and the billing of Google'],
+      [403, 'Check GEMINI_API_KEY and its project'],
+    ])('by the settings when HTTP %i has any JSON', async (status, advice) => {
+      for (const body of [{}, [], { error: PRIVATE }]) {
+        expect(
+          await read(async () => Response.json(body, { status })),
+        ).toStrictEqual({
+          status: 'failed',
+          kind: 'settings',
+          reason: `Gemini answered HTTP ${status}. ${advice}`,
+          tokens: null,
+        });
+      }
+    });
+
+    it.each([
+      ['authentication', 'Check GEMINI_API_KEY'],
+      ['permission_denied', 'Check GEMINI_API_KEY and its project'],
+      ['payment_required', 'Check the credits and the billing of Google'],
+      ['model_not_found', 'Check GEMINI_MODEL'],
+      ['invalid_request', 'The request is wrong'],
+    ])('by the settings in a failed answer: %s', async (code, advice) => {
+      const error = { code, message: PRIVATE };
+      expect(
+        await read(async () => answer({ status: 'failed', error })),
+      ).toStrictEqual({
+        status: 'failed',
+        kind: 'settings',
+        reason: `Gemini did not complete the answer (${code}). ${advice}`,
+        tokens: TOKENS,
+      });
+    });
+
+    it.each(['bad\nkey', 'clave-ñ', 'key\u200b'])(
+      'by the settings, without asking, when the key cannot be one: %j',
+      async (apiKey) => {
+        const gemini = vi.fn<typeof fetch>(async () => answer());
+        const reader = new GeminiJobReader(
+          { apiKey, model: 'some-model' },
+          { fetch: gemini },
+        );
+        expect(await reader.read(opening, profile)).toStrictEqual({
+          status: 'failed',
+          kind: 'settings',
+          reason:
+            'The key of Gemini has characters that no key has. Check GEMINI_API_KEY',
+          tokens: null,
+        });
+        expect(gemini).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([
       ['failed', 'temporary'],
-      ['incomplete', 'temporary'],
+      ['incomplete', 'invalid'],
       ['cancelled', 'invalid'],
       ['requires_action', 'invalid'],
       ['requires_continuation', 'invalid'],
@@ -414,6 +533,13 @@ describe('GeminiJobReader', () => {
         reason: 'The answer of Gemini has an unknown shape',
         tokens: null,
       });
+    });
+
+    it('for a while when the body is empty', async () => {
+      for (const status of [401, 403, 500]) {
+        const empty = async () => new Response('', { status });
+        expect(await read(empty)).toMatchObject({ kind: 'temporary' });
+      }
     });
 
     // From a proxy or a hotel wifi, so it says nothing about the settings.

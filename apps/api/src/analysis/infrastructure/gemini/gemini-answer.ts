@@ -19,7 +19,63 @@ const REFUSED_CODES = new Set([
   'blocklist',
 ]);
 
-const errorSchema = z.object({ code: z.string() });
+const CHECK_KEY = 'Check GEMINI_API_KEY';
+const CHECK_PROJECT = 'Check GEMINI_API_KEY and its project';
+const CHECK_BILLING = 'Check the credits and the billing of Google';
+const CHECK_MODEL = 'Check GEMINI_MODEL';
+const WRONG_REQUEST = 'The request is wrong';
+
+/** Codes of what fails for every opening until somebody acts. */
+const SETTINGS_ADVICE = new Map([
+  ['authentication', CHECK_KEY],
+  ['unauthenticated', CHECK_KEY],
+  ['api_key_invalid', CHECK_KEY],
+  ['permission_denied', CHECK_PROJECT],
+  ['access_denied', CHECK_PROJECT],
+  ['payment_required', CHECK_BILLING],
+  ['failed_precondition', CHECK_BILLING],
+  ['model_not_found', CHECK_MODEL],
+  ['not_found', CHECK_MODEL],
+  ['invalid_request', WRONG_REQUEST],
+  ['invalid_argument', WRONG_REQUEST],
+  ['parameter_unknown', WRONG_REQUEST],
+]);
+
+const STATUS_ADVICE = new Map([
+  [401, CHECK_KEY],
+  [402, CHECK_BILLING],
+  [403, CHECK_PROJECT],
+  [404, CHECK_MODEL],
+]);
+
+interface GoogleError {
+  /** Its codes as `api_key_invalid`, the most exact one first. */
+  codes: string[];
+  /** The HTTP status, when its code is a number. */
+  status?: number;
+}
+
+/**
+ * The Interactions API gives a text as code. What Google checks before it, such
+ * as the key, gives a number, with a status and the reasons in the details.
+ */
+const errorSchema = z
+  .object({
+    code: z.union([z.string(), z.number()]).optional(),
+    status: z.string().optional(),
+    details: z.array(z.unknown()).catch([]),
+  })
+  .transform(({ code, status, details }): GoogleError => {
+    const reasons = details.map(
+      (detail) => reasonSchema.safeParse(detail).data?.reason,
+    );
+    return {
+      codes: [...reasons, code, status].flatMap(toCode),
+      ...(typeof code === 'number' && { status: code }),
+    };
+  });
+
+const reasonSchema = z.object({ reason: z.string() });
 
 const httpErrorSchema = z.object({ error: errorSchema });
 
@@ -45,8 +101,10 @@ const interactionSchema = z.object({
 
 const outputStepSchema = z.object({
   type: z.literal('model_output'),
-  content: z.array(z.object({ type: z.literal('text'), text: z.string() })),
+  content: z.array(z.unknown()),
 });
+
+const textSchema = z.object({ type: z.literal('text'), text: z.string() });
 
 /**
  * Understands an answer of the Interactions API. A reason has only statuses,
@@ -65,7 +123,7 @@ export function toReadingResult(status: number, body: string): ReadingResult {
   const { usage, error, steps } = interaction.data;
   if (interaction.data.status !== 'completed') {
     return {
-      ...interactionFailure(interaction.data.status, error?.code),
+      ...interactionFailure(interaction.data.status, error),
       tokens: usage,
     };
   }
@@ -80,40 +138,53 @@ export function failed(
 }
 
 function httpFailure(status: number, answer: unknown): ReadingResult {
-  const code = httpErrorSchema.safeParse(answer).data?.error.code;
-  if (code === undefined) return notFromGemini(status);
-  if (REFUSED_CODES.has(code)) return refused(code);
-
-  const reason = `Gemini answered HTTP ${status}${inBrackets(code)}`;
-  // Only this opening is too long.
-  if (status === 413) return failed('invalid', reason);
-  if (status < 400 || status >= 500 || [408, 409, 429, 499].includes(status)) {
-    return failed('temporary', reason);
-  }
-  return failed('settings', `${reason}. ${adviceFor(status, code)}`);
-}
-
-function adviceFor(status: number, code: string): string {
-  if (status === 401) return 'Check GEMINI_API_KEY';
-  if (status === 403) return 'Check GEMINI_API_KEY and its project';
-  if (status === 404) return 'Check GEMINI_MODEL';
-  if (status === 402 || code === 'failed_precondition') {
-    return 'Check the credits and the billing of Google';
-  }
-  return 'The request is wrong';
-}
-
-function interactionFailure(status: string, code = ''): ReadingResult {
-  if (status === 'failed' && REFUSED_CODES.has(code)) return refused(code);
-  return failed(
-    // Incomplete: it reached the maximum of tokens, for example.
-    status === 'failed' || status === 'incomplete' ? 'temporary' : 'invalid',
-    `Gemini did not complete the answer${inBrackets(status)}`,
+  // An empty body, or a page of a proxy.
+  if (answer === undefined) return notFromGemini(status);
+  const error = httpErrorSchema.safeParse(
+    Array.isArray(answer) ? answer[0] : answer,
+  ).data?.error;
+  if (!error && ![401, 402, 403].includes(status)) return notFromGemini(status);
+  const codes = error?.codes ?? [];
+  return toFailure(
+    status,
+    codes,
+    `Gemini answered HTTP ${status}${inBrackets(codes[0])}`,
   );
 }
 
-function refused(code: string): ReadingResult {
-  return failed('refused', `Gemini blocked the content (${code})`);
+function interactionFailure(
+  status: string,
+  error: GoogleError | undefined,
+): ReadingResult {
+  const code = status === 'failed' ? error?.codes[0] : undefined;
+  const reason = `Gemini did not complete the answer${inBrackets(code ?? toCode(status)[0])}`;
+  // Incomplete: the same request would reach the same limit, and be paid again.
+  if (status !== 'failed') return failed('invalid', reason);
+  return toFailure(error?.status ?? 500, error?.codes ?? [], reason);
+}
+
+/** The codes decide before the HTTP status, which can be more general. */
+function toFailure(
+  status: number,
+  codes: readonly string[],
+  reason: string,
+): ReadingResult {
+  const blocked = codes.find((code) => REFUSED_CODES.has(code));
+  if (blocked) {
+    return failed('refused', `Gemini blocked the content (${blocked})`);
+  }
+  // Only this opening is too long.
+  if (status === 413 || codes.includes('content_too_large')) {
+    return failed('invalid', reason);
+  }
+  const advice =
+    codes.map((code) => SETTINGS_ADVICE.get(code)).find(Boolean) ??
+    STATUS_ADVICE.get(status);
+  if (advice) return failed('settings', `${reason}. ${advice}`);
+  if (status < 400 || status >= 500 || [408, 409, 429, 499].includes(status)) {
+    return failed('temporary', reason);
+  }
+  return failed('settings', `${reason}. ${WRONG_REQUEST}`);
 }
 
 function notFromGemini(status: number): ReadingResult {
@@ -121,20 +192,27 @@ function notFromGemini(status: number): ReadingResult {
 }
 
 /** Only a word such as `api_error`: anything else could be a private text. */
-function inBrackets(code: string): string {
-  return /^[a-z_]{1,40}$/.test(code) ? ` (${code})` : '';
+function toCode(value: unknown): string[] {
+  return typeof value === 'string' &&
+    /^([a-z_]{1,40}|[A-Z_]{1,40})$/.test(value)
+    ? [value.toLowerCase()]
+    : [];
+}
+
+function inBrackets(code: string | undefined): string {
+  return code ? ` (${code})` : '';
 }
 
 function textOf(steps: readonly unknown[]): string {
   return steps
     .flatMap((step) => outputStepSchema.safeParse(step).data?.content ?? [])
-    .map(({ text }) => text)
+    .map((content) => textSchema.safeParse(content).data?.text ?? '')
     .join('');
 }
 
 function toReading(text: string): ReadingResult {
   if (!text) return failed('invalid', 'The answer of Gemini has no text');
-  const answer = parseJson(text);
+  const answer = parseJson(text, withoutRefusedCharacters);
   if (answer === undefined) return notAReading('it is not JSON');
   const { data, error } = jobReadingSchema.safeParse(answer);
   if (data) return { status: 'read', reading: data, tokens: null };
@@ -152,10 +230,20 @@ function notAReading(problem: string): ReadingResult {
 }
 
 /** Undefined when it is not JSON. The original error quotes the text. */
-function parseJson(text: string): unknown {
+function parseJson(
+  text: string,
+  change?: (key: string, value: unknown) => unknown,
+): unknown {
   try {
-    return JSON.parse(text);
+    return JSON.parse(text, change);
   } catch {
     return undefined;
   }
+}
+
+/** PostgreSQL has no NUL character nor half characters in its `jsonb`. */
+function withoutRefusedCharacters(_: string, value: unknown): unknown {
+  return typeof value === 'string'
+    ? value.replaceAll('\0', '').replace(/\p{Surrogate}/gu, '\ufffd')
+    : value;
 }
