@@ -22,5 +22,11 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./sources/sources-page').then((file) => file.SourcesPage),
   },
+  {
+    path: 'perfil',
+    title: 'Perfil | Job Radar',
+    loadComponent: () =>
+      import('./profile/profile-page').then((file) => file.ProfilePage),
+  },
   { path: '**', redirectTo: 'vacantes' },
 ];

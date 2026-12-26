@@ -18,6 +18,7 @@ import { Icon } from './shared/icon';
 const SECTIONS = [
   { path: '/vacantes', name: 'Vacantes' },
   { path: '/fuentes', name: 'Fuentes' },
+  { path: '/perfil', name: 'Perfil' },
 ];
 
 /** From here the header needs its own background. */
