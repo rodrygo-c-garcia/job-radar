@@ -9,6 +9,9 @@ export const DEFAULT_PROFILE_DIR = join(
 
 const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
+/** Longer than this, it does not fit in the header of the panel. */
+const MAX_NAME_LENGTH = 40;
+
 const port = z.coerce.number().int().min(1).max(65535);
 
 // Only these two words: a typo stops the app instead of turning something on.
@@ -24,6 +27,8 @@ const folder = optionalText.refine((value) => !value || isAbsolute(value), {
 
 const settings = z.object({
   COLLECTION_ENABLED: flag.default(true),
+  /** How the panel calls the candidate. It is never sent to the AI. */
+  DISPLAY_NAME: z.string().trim().max(MAX_NAME_LENGTH).default(''),
   /** Secret. The AI reads no opening when it is empty. */
   GEMINI_API_KEY: optionalText,
   GEMINI_MODEL: optionalText.transform(

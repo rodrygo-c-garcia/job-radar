@@ -14,6 +14,11 @@ export interface ProfileDescription {
   loadedAt: Date | null;
   /** What is sent to the AI, and nothing else of the private files. */
   profile: CandidateProfile | null;
+  /**
+   * How to call the candidate, or null. It is a setting and not a part of the
+   * profile, so it is never sent to the AI.
+   */
+  displayName: string | null;
   analysis: { isOn: boolean; model: string };
   /** The lowest score that sends an alert. */
   minimumAlertScore: number;
@@ -24,14 +29,17 @@ export class DescribeProfileUseCase {
   constructor(
     private readonly loaded: LoadedProfile | null,
     private readonly analysis: { isOn: boolean; model: string },
+    /** Empty when it is not set. */
+    private readonly displayName: string,
   ) {}
 
   execute(): ProfileDescription {
-    const { loaded, analysis } = this;
+    const { loaded, analysis, displayName } = this;
     return {
       version: loaded?.version ?? null,
       loadedAt: loaded?.loadedAt ?? null,
       profile: loaded?.profile ?? null,
+      displayName: displayName || null,
       analysis,
       minimumAlertScore: MINIMUM_ALERT_SCORE,
     };

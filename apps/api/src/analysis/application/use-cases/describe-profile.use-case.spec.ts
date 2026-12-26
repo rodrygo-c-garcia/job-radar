@@ -16,33 +16,51 @@ const loaded: LoadedProfile = {
 describe('DescribeProfileUseCase', () => {
   it('gives the loaded profile itself, without the addresses', () => {
     const analysis = { isOn: true, model: 'some-model' };
-    const described = new DescribeProfileUseCase(loaded, analysis).execute();
+    const described = new DescribeProfileUseCase(
+      loaded,
+      analysis,
+      'Ana',
+    ).execute();
     expect(described).toEqual({
       version: 'abc123',
       loadedAt: loaded.loadedAt,
       profile: loaded.profile,
+      displayName: 'Ana',
       analysis,
       minimumAlertScore: 50,
     });
     expect(described.profile).toBe(loaded.profile);
   });
 
+  it('has no name when it is not set', () => {
+    const { displayName } = new DescribeProfileUseCase(
+      loaded,
+      { isOn: true, model: 'some-model' },
+      '',
+    ).execute();
+    expect(displayName).toBeNull();
+  });
+
   it('gives the rest without a profile', () => {
     const analysis = { isOn: false, model: 'some-model' };
-    expect(new DescribeProfileUseCase(null, analysis).execute()).toEqual({
-      version: null,
-      loadedAt: null,
-      profile: null,
-      analysis,
-      minimumAlertScore: 50,
-    });
+    expect(new DescribeProfileUseCase(null, analysis, 'Ana').execute()).toEqual(
+      {
+        version: null,
+        loadedAt: null,
+        profile: null,
+        displayName: 'Ana',
+        analysis,
+        minimumAlertScore: 50,
+      },
+    );
   });
 
   it('gives as minimum the first score that is not low', () => {
-    const { minimumAlertScore } = new DescribeProfileUseCase(null, {
-      isOn: false,
-      model: '',
-    }).execute();
+    const { minimumAlertScore } = new DescribeProfileUseCase(
+      null,
+      { isOn: false, model: '' },
+      '',
+    ).execute();
     expect(levelOf(minimumAlertScore)).not.toBe('low');
     expect(levelOf(minimumAlertScore - 1)).toBe('low');
   });

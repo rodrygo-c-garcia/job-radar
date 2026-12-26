@@ -132,10 +132,14 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
         analyzed: CurrentProfile | null,
         config: ConfigService<Env, true>,
       ) =>
-        new DescribeProfileUseCase(loaded, {
-          isOn: analyzed !== null,
-          model: config.get('GEMINI_MODEL', { infer: true }),
-        }),
+        new DescribeProfileUseCase(
+          loaded,
+          {
+            isOn: analyzed !== null,
+            model: config.get('GEMINI_MODEL', { infer: true }),
+          },
+          config.get('DISPLAY_NAME', { infer: true }),
+        ),
     },
     {
       provide: SaveAnalysisUseCase,

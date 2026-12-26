@@ -14,6 +14,7 @@ describe('validateEnv', () => {
     expect(validateEnv(database)).toEqual({
       ...database,
       COLLECTION_ENABLED: true,
+      DISPLAY_NAME: '',
       GEMINI_API_KEY: '',
       GEMINI_MODEL: 'gemini-3.5-flash-lite',
       HOST: '127.0.0.1',
@@ -122,6 +123,24 @@ describe('validateEnv', () => {
       GEMINI_API_KEY: '',
       GEMINI_MODEL: 'gemini-3.5-flash-lite',
     });
+  });
+
+  it.each([
+    ['Ana', 'Ana'],
+    ['  Ana María ', 'Ana María'],
+    ['   ', ''],
+    ['a'.repeat(40), 'a'.repeat(40)],
+    [` ${'a'.repeat(40)} `, 'a'.repeat(40)],
+  ])('reads DISPLAY_NAME="%s"', (value, expected) => {
+    const env = validateEnv({ ...database, DISPLAY_NAME: value });
+    expect(env.DISPLAY_NAME).toBe(expected);
+  });
+
+  it('refuses a DISPLAY_NAME of more than 40 characters, unprinted', () => {
+    const run = () =>
+      validateEnv({ ...database, DISPLAY_NAME: 'Ana'.repeat(14) });
+    expect(run).toThrow(/DISPLAY_NAME/);
+    expect(run).not.toThrow(/AnaAna/);
   });
 
   it.each(['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB'])(
