@@ -1,12 +1,12 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { CollectSource } from '../src/collection/application/collect-source.js';
-import { FindFirstOkRuns } from '../src/collection/application/find-first-ok-runs.js';
 import {
   type CollectedOpening,
   SourceReadError,
 } from '../src/collection/application/ports/job-source.port.js';
+import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
+import { FindFirstOkRunsUseCase } from '../src/collection/application/use-cases/find-first-ok-runs.use-case.js';
 import { startTestApp } from './support/start-test-app.js';
 
 function collected(
@@ -29,15 +29,15 @@ function collected(
   };
 }
 
-describe('CollectSource with PostgreSQL', () => {
+describe('CollectSourceUseCase with PostgreSQL', () => {
   let app: INestApplication;
   let database: DataSource;
-  let collectSource: CollectSource;
+  let collectSource: CollectSourceUseCase;
 
   beforeAll(async () => {
     app = await startTestApp();
     database = app.get(DataSource);
-    collectSource = app.get(CollectSource, { strict: false });
+    collectSource = app.get(CollectSourceUseCase, { strict: false });
   });
 
   afterAll(async () => {
@@ -149,7 +149,7 @@ describe('CollectSource with PostgreSQL', () => {
   });
 
   it('tells when each source had its first ok run', async () => {
-    const findFirstOkRuns = app.get(FindFirstOkRuns, { strict: false });
+    const findFirstOkRuns = app.get(FindFirstOkRunsUseCase, { strict: false });
     expect(await findFirstOkRuns.execute()).toEqual(new Map());
 
     await collect(new SourceReadError('source:a', 'HTTP 503'));

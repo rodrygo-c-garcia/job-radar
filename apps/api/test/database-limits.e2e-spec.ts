@@ -11,9 +11,9 @@ import {
   it,
   vi,
 } from 'vitest';
-import { CollectSource } from '../src/collection/application/collect-source.js';
-import { CollectSources } from '../src/collection/application/collect-sources.js';
 import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
+import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
+import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
 import { SourceRunEntity } from '../src/collection/infrastructure/source-run.entity.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
@@ -117,7 +117,7 @@ describe('time limits of PostgreSQL', () => {
     );
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const collectSources = new CollectSources(
+    const collectSources = new CollectSourcesUseCase(
       [
         {
           id: 'source:a',
@@ -125,7 +125,7 @@ describe('time limits of PostgreSQL', () => {
           fetchOpenings: () => Promise.resolve([OPENING]),
         },
       ],
-      new CollectSource(
+      new CollectSourceUseCase(
         new RegisterOpeningsUseCase(openings),
         new CountOpenOpeningsUseCase(openings),
         runs,

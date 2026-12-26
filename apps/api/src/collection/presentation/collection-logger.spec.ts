@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SourceCollection } from '../application/collect-source.js';
 import { SourceReadError } from '../application/ports/job-source.port.js';
+import type { SourceCollection } from '../application/use-cases/collect-source.use-case.js';
 import type { SourceRun } from '../domain/source-run.js';
 import { CollectionLogger } from './collection-logger.js';
 

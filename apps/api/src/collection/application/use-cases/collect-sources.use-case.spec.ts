@@ -1,15 +1,18 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ControlledSource } from '../../../test/support/controlled-source.js';
-import { defer } from '../../../test/support/deferred.js';
-import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
-import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
-import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
-import type { RunStatus, SourceRun } from '../domain/source-run.js';
-import { CollectSource, type SourceCollection } from './collect-source.js';
-import { CollectSources } from './collect-sources.js';
-import type { CollectionReporter } from './collection-reporter.js';
-import { ReadStoppedError, SourceReadError } from './ports/job-source.port.js';
+import { ControlledSource } from '../../../../test/support/controlled-source.js';
+import { defer } from '../../../../test/support/deferred.js';
+import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
+import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
+import type { RunStatus, SourceRun } from '../../domain/source-run.js';
+import type { CollectionReporter } from '../collection-reporter.js';
+import { ReadStoppedError, SourceReadError } from '../ports/job-source.port.js';
+import {
+  CollectSourceUseCase,
+  type SourceCollection,
+} from './collect-source.use-case.js';
+import { CollectSourcesUseCase } from './collect-sources.use-case.js';
 
 const MORNING = new Date('2026-03-10T07:00:00-04:00');
 const BEFORE_ELEVEN = new Date('2026-03-10T10:59:59-04:00');
@@ -62,7 +65,7 @@ function runOf(
   };
 }
 
-describe('CollectSources', () => {
+describe('CollectSourcesUseCase', () => {
   let now: Date;
   let runs: InMemorySourceRuns;
   let reporter: RecordingReporter;
@@ -70,7 +73,7 @@ describe('CollectSources', () => {
   let a: ControlledSource;
   let b: ControlledSource;
   let c: ControlledSource;
-  let collectSources: CollectSources;
+  let collectSources: CollectSourcesUseCase;
 
   beforeEach(() => {
     now = ELEVEN;
@@ -85,9 +88,9 @@ describe('CollectSources', () => {
 
   /** Another one on the same history is like a restart of the app. */
   function create() {
-    return new CollectSources(
+    return new CollectSourcesUseCase(
       [a, b, c],
-      new CollectSource(
+      new CollectSourceUseCase(
         new RegisterOpeningsUseCase(openings),
         new CountOpenOpeningsUseCase(openings),
         runs,
@@ -327,7 +330,7 @@ describe('CollectSources', () => {
     });
 
     // The first one decides whether the source is due. The second one is read
-    // by CollectSource, before it visits the site.
+    // by CollectSourceUseCase, before it visits the site.
     it.each(['findStatusesSince', 'findRunsSinceLastOk'] as const)(
       'tries again when %s could not read the history',
       async (method) => {

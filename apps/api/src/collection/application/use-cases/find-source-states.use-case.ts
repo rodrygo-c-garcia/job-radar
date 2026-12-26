@@ -1,9 +1,9 @@
 import {
   findIncident,
   type SourceIncident,
-} from '../domain/source-incident.js';
-import type { JobSource } from './ports/job-source.port.js';
-import type { SourceRunRepository } from './ports/source-run-repository.port.js';
+} from '../../domain/source-incident.js';
+import type { JobSource } from '../ports/job-source.port.js';
+import type { SourceRunRepository } from '../ports/source-run-repository.port.js';
 
 /** How a source is now, according to its run history. */
 export interface SourceState {
@@ -20,7 +20,7 @@ export interface SourceState {
  * The state of each source that the app collects. One that was removed from
  * the list is left out: nobody reads it, so it would be down for ever.
  */
-export class FindSourceStates {
+export class FindSourceStatesUseCase {
   constructor(
     private readonly sources: readonly Pick<JobSource, 'id' | 'name'>[],
     private readonly runs: SourceRunRepository,

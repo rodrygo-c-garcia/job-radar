@@ -1,6 +1,6 @@
-import type { CollectSources } from '../../collection/application/collect-sources.js';
-import type { FindFirstOkRuns } from '../../collection/application/find-first-ok-runs.js';
-import type { FindSourceStates } from '../../collection/application/find-source-states.js';
+import type { CollectSourcesUseCase } from '../../collection/application/use-cases/collect-sources.use-case.js';
+import type { FindFirstOkRunsUseCase } from '../../collection/application/use-cases/find-first-ok-runs.use-case.js';
+import type { FindSourceStatesUseCase } from '../../collection/application/use-cases/find-source-states.use-case.js';
 import { groupSameJobs } from '../../openings/application/same-job.js';
 import type { ListOpeningsUseCase } from '../../openings/application/use-cases/list-openings.use-case.js';
 import type { Alert } from '../domain/alert.js';
@@ -28,9 +28,9 @@ interface SentAlert {
 
 export interface SendAlertsDependencies {
   listOpenings: Pick<ListOpeningsUseCase, 'execute'>;
-  findFirstOkRuns: Pick<FindFirstOkRuns, 'execute'>;
-  findSourceStates: Pick<FindSourceStates, 'execute'>;
-  collection: Pick<CollectSources, 'isRunning'>;
+  findFirstOkRuns: Pick<FindFirstOkRunsUseCase, 'execute'>;
+  findSourceStates: Pick<FindSourceStatesUseCase, 'execute'>;
+  collection: Pick<CollectSourcesUseCase, 'isRunning'>;
   notifier: Notifier;
   history: NotificationHistory;
   reporter: AlertReporter;

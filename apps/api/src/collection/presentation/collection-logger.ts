@@ -1,7 +1,7 @@
 import type { Logger } from '@nestjs/common';
-import type { SourceCollection } from '../application/collect-source.js';
 import type { CollectionReporter } from '../application/collection-reporter.js';
 import { SourceReadError } from '../application/ports/job-source.port.js';
+import type { SourceCollection } from '../application/use-cases/collect-source.use-case.js';
 
 /** Writes a collection to the log, one line per source. */
 export class CollectionLogger implements CollectionReporter {

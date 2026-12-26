@@ -4,10 +4,6 @@ import { CountOpenOpeningsUseCase } from '../openings/application/use-cases/coun
 import { FindStoredOpeningsUseCase } from '../openings/application/use-cases/find-stored-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../openings/application/use-cases/register-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
-import { CollectSource } from './application/collect-source.js';
-import { CollectSources } from './application/collect-sources.js';
-import { FindFirstOkRuns } from './application/find-first-ok-runs.js';
-import { FindSourceStates } from './application/find-source-states.js';
 import {
   DISCARDED_TITLE_REPOSITORY,
   type DiscardedTitleRepository,
@@ -20,6 +16,10 @@ import {
   SOURCE_RUN_REPOSITORY,
   type SourceRunRepository,
 } from './application/ports/source-run-repository.port.js';
+import { CollectSourceUseCase } from './application/use-cases/collect-source.use-case.js';
+import { CollectSourcesUseCase } from './application/use-cases/collect-sources.use-case.js';
+import { FindFirstOkRunsUseCase } from './application/use-cases/find-first-ok-runs.use-case.js';
+import { FindSourceStatesUseCase } from './application/use-cases/find-source-states.use-case.js';
 import { DiscardedTitleEntity } from './infrastructure/discarded-title.entity.js';
 import { createJobSources } from './infrastructure/job-sources.js';
 import { SourceRunEntity } from './infrastructure/source-run.entity.js';
@@ -41,7 +41,7 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
       useClass: TypeOrmDiscardedTitleRepository,
     },
     {
-      provide: CollectSource,
+      provide: CollectSourceUseCase,
       inject: [
         RegisterOpeningsUseCase,
         CountOpenOpeningsUseCase,
@@ -52,7 +52,7 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
         countOpenOpenings: CountOpenOpeningsUseCase,
         runs: SourceRunRepository,
       ) =>
-        new CollectSource(
+        new CollectSourceUseCase(
           registerOpenings,
           countOpenOpenings,
           runs,
@@ -60,9 +60,10 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
         ),
     },
     {
-      provide: FindFirstOkRuns,
+      provide: FindFirstOkRunsUseCase,
       inject: [SOURCE_RUN_REPOSITORY],
-      useFactory: (runs: SourceRunRepository) => new FindFirstOkRuns(runs),
+      useFactory: (runs: SourceRunRepository) =>
+        new FindFirstOkRunsUseCase(runs),
     },
     {
       provide: JOB_SOURCES,
@@ -79,29 +80,34 @@ import { ScheduledCollection } from './presentation/scheduled-collection.js';
         }),
     },
     {
-      provide: FindSourceStates,
+      provide: FindSourceStatesUseCase,
       inject: [JOB_SOURCES, SOURCE_RUN_REPOSITORY],
       useFactory: (sources: JobSource[], runs: SourceRunRepository) =>
-        new FindSourceStates(sources, runs),
+        new FindSourceStatesUseCase(sources, runs),
     },
     {
-      provide: CollectSources,
-      inject: [JOB_SOURCES, CollectSource, SOURCE_RUN_REPOSITORY],
+      provide: CollectSourcesUseCase,
+      inject: [JOB_SOURCES, CollectSourceUseCase, SOURCE_RUN_REPOSITORY],
       useFactory: (
         sources: JobSource[],
-        collectSource: CollectSource,
+        collectSource: CollectSourceUseCase,
         runs: SourceRunRepository,
       ) =>
-        new CollectSources(
+        new CollectSourcesUseCase(
           sources,
           collectSource,
           runs,
-          new CollectionLogger(new Logger(CollectSources.name)),
+          new CollectionLogger(new Logger('CollectSources')),
           () => new Date(),
         ),
     },
     ScheduledCollection,
   ],
-  exports: [CollectSource, CollectSources, FindFirstOkRuns, FindSourceStates],
+  exports: [
+    CollectSourceUseCase,
+    CollectSourcesUseCase,
+    FindFirstOkRunsUseCase,
+    FindSourceStatesUseCase,
+  ],
 })
 export class CollectionModule {}

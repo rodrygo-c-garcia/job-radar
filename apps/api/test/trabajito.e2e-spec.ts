@@ -9,8 +9,6 @@ import {
   it,
   vi,
 } from 'vitest';
-import { CollectSource } from '../src/collection/application/collect-source.js';
-import { CollectSources } from '../src/collection/application/collect-sources.js';
 import {
   DISCARDED_TITLE_REPOSITORY,
   type DiscardedTitleRepository,
@@ -19,6 +17,8 @@ import {
   SOURCE_RUN_REPOSITORY,
   type SourceRunRepository,
 } from '../src/collection/application/ports/source-run-repository.port.js';
+import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
+import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
 import { TrabajitoSource } from '../src/collection/infrastructure/trabajito/trabajito-source.js';
 import { FindStoredOpeningsUseCase } from '../src/openings/application/use-cases/find-stored-openings.use-case.js';
 import { FakeTrabajito, jobPage, SITE } from './support/fake-trabajito.js';
@@ -36,7 +36,7 @@ const OPEN = { validThrough: '2999-01-16T23:59:59-04:00' };
 describe('Trabajito with PostgreSQL', () => {
   let app: INestApplication;
   let database: DataSource;
-  let collectSource: CollectSource;
+  let collectSource: CollectSourceUseCase;
   let site: FakeTrabajito;
   let source: TrabajitoSource;
   let now: Date;
@@ -44,7 +44,7 @@ describe('Trabajito with PostgreSQL', () => {
   beforeAll(async () => {
     app = await startTestApp();
     database = app.get(DataSource);
-    collectSource = app.get(CollectSource, { strict: false });
+    collectSource = app.get(CollectSourceUseCase, { strict: false });
   });
 
   afterAll(async () => {
@@ -235,7 +235,7 @@ describe('Trabajito with PostgreSQL', () => {
       stopped: vi.fn(),
       skipped: vi.fn(),
     };
-    const collectSources = new CollectSources(
+    const collectSources = new CollectSourcesUseCase(
       [source],
       collectSource,
       app.get<SourceRunRepository>(SOURCE_RUN_REPOSITORY, { strict: false }),

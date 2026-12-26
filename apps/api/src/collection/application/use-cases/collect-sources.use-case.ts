@@ -2,15 +2,15 @@ import {
   COLLECTION_SCHEDULE,
   isDue,
   lastScheduledTime,
-} from '../domain/collection-schedule.js';
-import type { RunStatus } from '../domain/source-run.js';
-import type { CollectSource } from './collect-source.js';
-import type { CollectionReporter } from './collection-reporter.js';
-import { type JobSource, ReadStoppedError } from './ports/job-source.port.js';
-import type { SourceRunRepository } from './ports/source-run-repository.port.js';
+} from '../../domain/collection-schedule.js';
+import type { RunStatus } from '../../domain/source-run.js';
+import type { CollectionReporter } from '../collection-reporter.js';
+import { type JobSource, ReadStoppedError } from '../ports/job-source.port.js';
+import type { SourceRunRepository } from '../ports/source-run-repository.port.js';
+import type { CollectSourceUseCase } from './collect-source.use-case.js';
 
 /** Collects the due sources, one after another and one collection at a time. */
-export class CollectSources {
+export class CollectSourcesUseCase {
   /** When each source was visited without being able to save its run. */
   private readonly unsavedVisits = new Map<string, Date[]>();
   private running: Promise<void> | null = null;
@@ -18,7 +18,7 @@ export class CollectSources {
 
   constructor(
     private readonly sources: readonly JobSource[],
-    private readonly collectSource: CollectSource,
+    private readonly collectSource: CollectSourceUseCase,
     private readonly runs: SourceRunRepository,
     private readonly reporter: CollectionReporter,
     private readonly now: () => Date,
@@ -76,7 +76,7 @@ export class CollectSources {
       const collection = await this.collectSource.execute({
         id: source.id,
         fetchOpenings: () => {
-          // Only here: CollectSource can fail before it visits the site.
+          // Only here: CollectSourceUseCase can fail before it visits the site.
           unsavedVisit = this.now();
           return source.fetchOpenings(this.stopRequest.signal);
         },

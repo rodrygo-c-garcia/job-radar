@@ -7,8 +7,8 @@ import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.
 import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
 import type { Env } from '../../shared/config/env.js';
-import { CollectSource } from '../application/collect-source.js';
-import { CollectSources } from '../application/collect-sources.js';
+import { CollectSourceUseCase } from '../application/use-cases/collect-source.use-case.js';
+import { CollectSourcesUseCase } from '../application/use-cases/collect-sources.use-case.js';
 import { ScheduledCollection } from './scheduled-collection.js';
 
 const NOW = new Date('2026-03-10T11:30:00-04:00');
@@ -36,14 +36,20 @@ describe('ScheduledCollection', () => {
 
   function create(enabled = true) {
     const openings = new InMemoryOpenings();
-    const collectSource = new CollectSource(
+    const collectSource = new CollectSourceUseCase(
       new RegisterOpeningsUseCase(openings),
       new CountOpenOpeningsUseCase(openings),
       runs,
       () => NOW,
     );
     return new ScheduledCollection(
-      new CollectSources([source], collectSource, runs, reporter, () => NOW),
+      new CollectSourcesUseCase(
+        [source],
+        collectSource,
+        runs,
+        reporter,
+        () => NOW,
+      ),
       new ConfigService<Env, true>({ COLLECTION_ENABLED: enabled }),
     );
   }

@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { ControlledSource } from '../../../test/support/controlled-source.js';
-import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import type { RunStatus } from '../domain/source-run.js';
-import { FindSourceStates } from './find-source-states.js';
+import { ControlledSource } from '../../../../test/support/controlled-source.js';
+import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import type { RunStatus } from '../../domain/source-run.js';
+import { FindSourceStatesUseCase } from './find-source-states.use-case.js';
 
 const at = (time: string) => new Date(`2026-03-10T${time}:00-04:00`);
 
-describe('FindSourceStates', () => {
+describe('FindSourceStatesUseCase', () => {
   let runs: InMemorySourceRuns;
 
   beforeEach(() => {
@@ -29,7 +29,7 @@ describe('FindSourceStates', () => {
   }
 
   const find = (...ids: string[]) =>
-    new FindSourceStates(
+    new FindSourceStatesUseCase(
       ids.map((id) => new ControlledSource(id)),
       runs,
     ).execute();

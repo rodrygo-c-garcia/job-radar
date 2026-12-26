@@ -1,14 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
-import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
-import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
-import { CollectSource } from './collect-source.js';
+import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
+import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
   type CollectedOpening,
   ReadStoppedError,
   SourceReadError,
-} from './ports/job-source.port.js';
+} from '../ports/job-source.port.js';
+import { CollectSourceUseCase } from './collect-source.use-case.js';
 
 const START = new Date('2026-03-10T11:00:00Z');
 const READ_MS = 5_000;
@@ -32,17 +32,17 @@ function collected(
   };
 }
 
-describe('CollectSource', () => {
+describe('CollectSourceUseCase', () => {
   let now: Date;
   let runs: InMemorySourceRuns;
   let openings: InMemoryOpenings;
-  let collectSource: CollectSource;
+  let collectSource: CollectSourceUseCase;
 
   beforeEach(() => {
     now = START;
     runs = new InMemorySourceRuns();
     openings = new InMemoryOpenings();
-    collectSource = new CollectSource(
+    collectSource = new CollectSourceUseCase(
       new RegisterOpeningsUseCase(openings),
       new CountOpenOpeningsUseCase(openings),
       runs,

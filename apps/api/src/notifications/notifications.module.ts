@@ -2,9 +2,9 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CollectSources } from '../collection/application/collect-sources.js';
-import { FindFirstOkRuns } from '../collection/application/find-first-ok-runs.js';
-import { FindSourceStates } from '../collection/application/find-source-states.js';
+import { CollectSourcesUseCase } from '../collection/application/use-cases/collect-sources.use-case.js';
+import { FindFirstOkRunsUseCase } from '../collection/application/use-cases/find-first-ok-runs.use-case.js';
+import { FindSourceStatesUseCase } from '../collection/application/use-cases/find-source-states.use-case.js';
 import { CollectionModule } from '../collection/collection.module.js';
 import { ListOpeningsUseCase } from '../openings/application/use-cases/list-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
@@ -35,9 +35,9 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         ConfigService,
         TELEGRAM_FETCH,
         ListOpeningsUseCase,
-        FindFirstOkRuns,
-        FindSourceStates,
-        CollectSources,
+        FindFirstOkRunsUseCase,
+        FindSourceStatesUseCase,
+        CollectSourcesUseCase,
         TypeOrmNotificationHistory,
       ],
       // Null without settings: the alerts are off and nothing is marked.
@@ -45,9 +45,9 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         config: ConfigService<Env, true>,
         telegramFetch: typeof fetch,
         listOpenings: ListOpeningsUseCase,
-        findFirstOkRuns: FindFirstOkRuns,
-        findSourceStates: FindSourceStates,
-        collection: CollectSources,
+        findFirstOkRuns: FindFirstOkRunsUseCase,
+        findSourceStates: FindSourceStatesUseCase,
+        collection: CollectSourcesUseCase,
         history: NotificationHistory,
       ): SendAlerts | null => {
         const token = config.get('TELEGRAM_BOT_TOKEN', { infer: true });

@@ -1,10 +1,10 @@
-import type { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
+import type { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
 import type {
   Opening,
   PublishedOpening,
   RegisteredOpenings,
   RegisterOpeningsUseCase,
-} from '../../openings/application/use-cases/register-openings.use-case.js';
+} from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
   findIncidentChange,
   type IncidentChange,
@@ -12,15 +12,15 @@ import {
   type RunStatus,
   type SourceRun,
   statusOfRead,
-} from '../domain/source-run.js';
+} from '../../domain/source-run.js';
 import {
   type CollectedOpening,
   type JobSource,
   ReadStoppedError,
-} from './ports/job-source.port.js';
-import type { SourceRunRepository } from './ports/source-run-repository.port.js';
+} from '../ports/job-source.port.js';
+import type { SourceRunRepository } from '../ports/source-run-repository.port.js';
 
-export type { IncidentChange, SourceRun } from '../domain/source-run.js';
+export type { IncidentChange, SourceRun } from '../../domain/source-run.js';
 
 export interface SourceCollection {
   /** The run, as saved. */
@@ -35,7 +35,7 @@ export interface SourceCollection {
 }
 
 /** Reads one source, registers its openings and saves how it went. */
-export class CollectSource {
+export class CollectSourceUseCase {
   constructor(
     private readonly registerOpenings: RegisterOpeningsUseCase,
     private readonly countOpenOpenings: CountOpenOpeningsUseCase,
