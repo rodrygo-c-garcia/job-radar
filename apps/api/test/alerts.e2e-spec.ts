@@ -1,6 +1,8 @@
 import { Logger } from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import type { Server } from 'node:http';
+import request from 'supertest';
 import { DataSource } from 'typeorm';
 import {
   afterAll,
@@ -46,7 +48,8 @@ function collected(
     country: 'BO',
     remote: false,
     description: 'Texto inventado.',
-    postedAt: new Date('2026-03-01T12:00:00Z'),
+    // Of a past year, so the message always has it.
+    postedAt: new Date('2020-03-01T12:00:00Z'),
     closesAt: null,
     url: `https://example.com/${externalId}`,
     ...changes,
@@ -134,10 +137,13 @@ describe('alerts with PostgreSQL', () => {
   const check = () =>
     running().get(ScheduledAlerts, { strict: false }).sendPending();
 
+  /** The days left depend on when the tests run. */
   const messages = () =>
-    telegram.mock.calls.map(
-      ([, request]) =>
-        (JSON.parse(request?.body as string) as { text: string }).text,
+    telegram.mock.calls.map(([, request]) =>
+      (JSON.parse(request?.body as string) as { text: string }).text.replace(
+        /faltan \d+ días/,
+        'faltan N días',
+      ),
     );
 
   async function saved() {
@@ -171,10 +177,13 @@ describe('alerts with PostgreSQL', () => {
     await check();
     expect(messages()).toEqual([
       [
-        '<b>Hay 2 vacantes abiertas que pueden interesarte</b>',
+        '📋 <b>2 vacantes abiertas para vos</b>',
         '',
-        '• <a href="https://example.com/2">DESARROLLADOR DE SOFTWARE 2</a> – Empresa Inventada, COCHABAMBA (publicada 01/03/2026)',
-        '• <a href="https://example.com/1">DESARROLLADOR DE SOFTWARE 1</a> – Empresa Inventada, COCHABAMBA (publicada 01/03/2026)',
+        '💻 <b>DESARROLLO</b>',
+        '• <a href="https://example.com/2">Desarrollador de Software 2</a>',
+        '   Empresa Inventada · Cochabamba',
+        '• <a href="https://example.com/1">Desarrollador de Software 1</a>',
+        '   Empresa Inventada · Cochabamba',
       ].join('\n'),
     ]);
     expect(await saved()).toEqual(['opening 1 accepted', 'opening 2 accepted']);
@@ -182,20 +191,20 @@ describe('alerts with PostgreSQL', () => {
     await collect(
       ...first,
       collected('3', {
-        title: 'ANALISTA QA <SR> & "TESTER"',
+        title: 'ANALISTA BI <SR> & "ETL"',
         closesAt: new Date('2099-04-01T23:59:59-04:00'),
       }),
     );
     await check();
     expect(messages().slice(1)).toEqual([
       [
-        '<b>ANALISTA QA &lt;SR&gt; &amp; &quot;TESTER&quot;</b>',
-        'Empresa: Empresa Inventada',
-        'Ciudad: COCHABAMBA',
-        'Publicada: 01/03/2026',
-        'Cierra: 01/04/2099',
+        '🆕 <b>Analista BI &lt;Sr&gt; &amp; &quot;ETL&quot;</b>',
+        '🏢 Empresa Inventada',
+        '📍 Cochabamba',
+        '📊 Datos e IA',
+        '📅 Publicada el 01/03/2020 · ⏳ Cierra el 01/04/2099 (faltan N días)',
         '',
-        '<a href="https://example.com/3">Ver la publicación original</a>',
+        '🔗 <a href="https://example.com/3">Ver en example.com</a>',
       ].join('\n'),
     ]);
 
@@ -203,6 +212,39 @@ describe('alerts with PostgreSQL', () => {
     await start();
     await check();
     expect(telegram).toHaveBeenCalledTimes(2);
+  });
+
+  it('puts first in the summary the openings that close soon', async () => {
+    await collect(
+      collected('1'),
+      collected('2', { closesAt: new Date(Date.now() + 2 * 86_400_000) }),
+    );
+    await check();
+    expect(messages()[0]).toMatch(
+      /⏰ <b>CIERRAN PRONTO<\/b>\n• .*example\.com\/2".*\n.*\n\n💻 <b>DESARROLLO<\/b>\n• .*example\.com\/1"/,
+    );
+  });
+
+  it('stores a QA opening and lists it in the API, without an alert', async () => {
+    await collect(collected('1'), collected('2', { title: 'TESTER' }));
+    await check();
+    await collect(
+      collected('1'),
+      collected('2', { title: 'TESTER' }),
+      collected('3', { title: 'QA AUTOMATION' }),
+    );
+    await check();
+    expect(messages()).toHaveLength(1);
+    expect(messages()[0]).toMatch(/^📋 <b>1 vacante abierta/);
+    expect(await saved()).toEqual(['opening 1 accepted']);
+
+    const { body } = await request(running().getHttpServer() as Server)
+      .get('/openings?topic=qa')
+      .expect(200);
+    expect(body).toMatchObject({
+      total: 2,
+      items: [{ title: 'QA AUTOMATION' }, { title: 'TESTER' }],
+    });
   });
 
   it('does not alert again about an opening that closes and returns', async () => {
@@ -360,7 +402,7 @@ describe('alerts with PostgreSQL', () => {
       company: 'Farmacorp',
       location: 'Santa Cruz',
       closesAt: VALID,
-      postedAt: new Date('2026-02-28T12:00:00Z'),
+      postedAt: new Date('2020-02-28T12:00:00Z'),
       url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
     });
     const intern = collected('intern', {
@@ -378,23 +420,24 @@ describe('alerts with PostgreSQL', () => {
     // Without an alert. They keep each source with an opening.
     const cashier = collected('cashier', { title: 'CAJERO' });
 
-    const ANALYST_LINE =
-      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">SENIOR DATA ANALYST</a> – NEXOCORP, SANTA CRUZ DE LA SIERRA (publicada 01/03/2026, cierra 16/01/2099), también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>';
+    const ANALYST_ITEM = [
+      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
+      '   NEXOCORP · Santa Cruz de la Sierra · cierra 16/01/2099 · también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+    ].join('\n');
     const ANALYST_MESSAGE = [
-      '<b>SENIOR DATA ANALYST</b>',
-      'Empresa: NEXOCORP',
-      'Ciudad: SANTA CRUZ DE LA SIERRA',
-      'Publicada: 01/03/2026',
-      'Cierra: 16/01/2099',
+      '🆕 <b>Senior Data Analyst</b>',
+      '🏢 NEXOCORP',
+      '📍 Santa Cruz de la Sierra',
+      '📊 Datos e IA',
+      '📅 Publicada el 01/03/2020 · ⏳ Cierra el 16/01/2099 (faltan N días)',
       '',
-      'Ver la publicación original en:',
-      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">nexocorp.evaluar.com</a>',
-      '• <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+      '🔗 <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Ver en nexocorp.evaluar.com</a>',
+      '🔗 <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">Ver en trabajito.com.bo</a>',
     ].join('\n');
 
     /** Both sources are watched and something was notified before. */
     async function watchBoth() {
-      const before = collected('before', { title: 'TESTER' });
+      const before = collected('before');
       await collectFrom(NEXOCORP, [cashier, before]);
       await collectFrom(TRABAJITO, [cashier]);
       await check();
@@ -417,8 +460,8 @@ describe('alerts with PostgreSQL', () => {
       await collectFrom(TRABAJITO, [analystTwin]);
       await check();
       expect(messages()).toHaveLength(1);
-      expect(messages()[0]).toMatch(/^<b>Hay 2 vacantes abiertas/);
-      expect(messages()[0]).toContain(ANALYST_LINE);
+      expect(messages()[0]).toMatch(/^📋 <b>2 vacantes abiertas/);
+      expect(messages()[0]).toContain(ANALYST_ITEM);
       const all = [
         'opening analyst accepted',
         'opening intern accepted',
@@ -475,8 +518,8 @@ describe('alerts with PostgreSQL', () => {
       await check();
       await check();
       expect(messages()).toHaveLength(2);
-      expect(messages()[1]).toMatch(/^<b>Hay 1 vacante abierta/);
-      expect(messages()[1]).toContain('DESARROLLADOR DE SOFTWARE N3W1');
+      expect(messages()[1]).toMatch(/^📋 <b>1 vacante abierta/);
+      expect(messages()[1]).toContain('Desarrollador de Software N3W1');
       expect((await saved()).toSorted()).toEqual([
         'opening K62Y repeated',
         'opening N3W1 accepted',
@@ -502,7 +545,7 @@ describe('alerts with PostgreSQL', () => {
       await collectFrom(TRABAJITO, [cashier, analystTwin]);
       await check();
       expect(messages()).toHaveLength(2);
-      expect(messages()[1]).toContain('Empresa: Farmacorp');
+      expect(messages()[1]).toContain('🏢 Farmacorp');
       expect(messages()[1]).not.toContain('nexocorp.evaluar.com');
       expect((await saved()).toSorted()).toEqual([
         'opening K62Y accepted',
@@ -588,8 +631,8 @@ describe('alerts with PostgreSQL', () => {
     }
 
     const titles = () => messages().map((text) => text.split('\n')[0]);
-    const DOWN = '<b>Una fuente de vacantes tiene problemas</b>';
-    const RECOVERED = '<b>Una fuente de vacantes ya no tiene problemas</b>';
+    const DOWN = '⚠️ <b>Una fuente de vacantes tiene problemas</b>';
+    const RECOVERED = '✅ <b>Una fuente de vacantes ya no tiene problemas</b>';
 
     it('warns once about the sources that went down, and once when they recover', async () => {
       await fail('source:a');
@@ -601,7 +644,7 @@ describe('alerts with PostgreSQL', () => {
       await check();
       expect(messages()).toEqual([
         [
-          '<b>2 fuentes de vacantes tienen problemas</b>',
+          '⚠️ <b>2 fuentes de vacantes tienen problemas</b>',
           '',
           '• source:a.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
           '• source:b.example.com: de pronto no muestra ninguna vacante (desde el 10/03/2026 11:05)',
@@ -630,7 +673,7 @@ describe('alerts with PostgreSQL', () => {
       await check();
       expect(messages().slice(1)).toEqual([
         [
-          '<b>2 fuentes de vacantes ya no tienen problemas</b>',
+          '✅ <b>2 fuentes de vacantes ya no tienen problemas</b>',
           '',
           '• source:a.example.com: volvió a funcionar',
           '• source:b.example.com: volvió a funcionar',

@@ -8,6 +8,7 @@ import {
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
+  type PendingJob,
   toldOpeningIds,
 } from '../domain/opening-alerts.js';
 import { findSourceAlerts, type SourceAlert } from '../domain/source-alerts.js';
@@ -110,7 +111,7 @@ export class SendAlerts {
   }
 
   private async findOpeningAlerts(): Promise<OpeningAlert[]> {
-    const { listOpenings, findFirstOkRuns, history } = this.dependencies;
+    const { listOpenings, findFirstOkRuns, history, now } = this.dependencies;
     const { items } = await listOpenings.execute({
       status: 'open',
       topics: ALERT_TOPICS,
@@ -128,8 +129,10 @@ export class SendAlerts {
     );
     // Those first, so each one of them is in a different job or with its twin.
     const jobs = groupSameJobs([...seen, ...pending]);
-    const isNotified = ([first]: (typeof jobs)[number]) =>
-      notified.has(first.id);
+    type Job = (typeof jobs)[number];
+    const isNotified = ([first]: Job) => notified.has(first.id);
+    // It only has pending openings, and the search gave those of ALERT_TOPICS.
+    const isPending = (job: Job): job is Job & PendingJob => !isNotified(job);
     await this.saveRepeated(
       jobs
         .filter(isNotified)
@@ -140,9 +143,10 @@ export class SendAlerts {
         ),
     );
     return findOpeningAlerts({
-      pending: jobs.filter((job) => !isNotified(job)),
+      pending: jobs.filter(isPending),
       firstOkRuns: await findFirstOkRuns.execute(),
       anyNotified: notified.size > 0,
+      now: now(),
     });
   }
 

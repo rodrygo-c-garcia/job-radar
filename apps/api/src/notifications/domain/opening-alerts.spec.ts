@@ -8,6 +8,7 @@ import {
 
 const FIRST_OK = new Date('2026-03-10T07:00:00-04:00');
 const LATER = new Date('2026-03-10T11:00:00-04:00');
+const NOW = new Date('2026-03-10T11:01:00-04:00');
 
 function pending(
   id: number,
@@ -22,6 +23,7 @@ function pending(
     postedAt: new Date('2026-03-01T12:00:00Z'),
     closesAt: null,
     url: `https://example.com/${id}`,
+    topic: 'development',
     firstSeenAt: LATER,
     ...changes,
   };
@@ -42,7 +44,12 @@ describe('findOpeningAlerts', () => {
   ]);
 
   function findJobs(pending: PendingJob[], anyNotified = true) {
-    return findOpeningAlerts({ pending, firstOkRuns, anyNotified });
+    return findOpeningAlerts({
+      pending,
+      firstOkRuns,
+      anyNotified,
+      now: NOW,
+    });
   }
 
   /** Each opening is a job without twins. */
@@ -52,6 +59,17 @@ describe('findOpeningAlerts', () => {
       anyNotified,
     );
   }
+
+  it('says nothing about an opening whose last day passed', () => {
+    const closesAt = new Date('2026-03-09T23:59:59-04:00');
+    const today = new Date('2026-03-10T23:59:59-04:00');
+    const openings = [
+      pending(1, { closesAt }),
+      pending(2, { closesAt: today }),
+    ];
+    expect(idsOf(find(openings))).toEqual([['opening', 2]]);
+    expect(idsOf(find(openings, false))).toEqual([['summary', 2]]);
+  });
 
   it('has nothing to say without pending openings', () => {
     expect(find([])).toEqual([]);
@@ -100,6 +118,7 @@ describe('findOpeningAlerts', () => {
         // Still 28 February in La Paz, which is 4 hours behind UTC.
         postedAt: new Date('2026-03-01T03:59:59Z'),
         closesAt: new Date('2026-04-01T23:59:59-04:00'),
+        topic: 'data',
       }),
     ]);
     expect(alert).toEqual({
@@ -109,9 +128,10 @@ describe('findOpeningAlerts', () => {
           id: 7,
           title: 'Desarrollador <Java> & "SQL"',
           company: 'Empresa Inventada',
-          city: 'COCHABAMBA',
-          postedOn: '28/02/2026',
-          closesOn: '01/04/2026',
+          city: 'Cochabamba',
+          topic: 'data',
+          postedOn: '28/02',
+          closes: { on: '01/04', daysLeft: 22 },
           url: 'https://example.com/7',
           twins: [],
         },
@@ -120,7 +140,21 @@ describe('findOpeningAlerts', () => {
   });
 
   it('has no closing day when the source does not publish it', () => {
-    expect(find([pending(1)])[0]?.openings[0]?.closesOn).toBeNull();
+    expect(find([pending(1)])[0]?.openings[0]?.closes).toBeNull();
+  });
+
+  it('writes in normal case a title and a place in capitals, not a company', () => {
+    const opening = pending(1, {
+      title: 'ANALISTA BI',
+      company: 'BATEBOL S.A.',
+      location: 'SANTA CRUZ DE LA SIERRA',
+    });
+    expect(find([opening])[0]?.openings[0]).toMatchObject({
+      title: 'Analista BI',
+      company: 'BATEBOL S.A.',
+      city: 'Santa Cruz de la Sierra',
+    });
+    expect(opening.title).toBe('ANALISTA BI');
   });
 
   describe('of a job in two sources', () => {
@@ -168,10 +202,10 @@ describe('findOpeningAlerts', () => {
       const closing = (first: Date | null, second: Date | null) =>
         findJobs([
           [pending(1, { closesAt: first }), twin(2, { closesAt: second })],
-        ])[0]?.openings[0]?.closesOn;
-      expect(closing(null, closesAt)).toBe('01/04/2026');
-      expect(closing(later, closesAt)).toBe('01/05/2026');
-      expect(closing(null, null)).toBeNull();
+        ])[0]?.openings[0]?.closes?.on;
+      expect(closing(null, closesAt)).toBe('01/04');
+      expect(closing(later, closesAt)).toBe('01/05');
+      expect(closing(null, null)).toBeUndefined();
     });
   });
 });

@@ -11,12 +11,13 @@ const MAX = 4096;
 function opening(changes: Partial<AlertedOpening> = {}): AlertedOpening {
   return {
     id: 1,
-    title: 'DESARROLLADOR DE SOFTWARE',
-    company: 'BANCO INVENTADO',
-    city: 'SANTA CRUZ DE LA SIERRA',
-    postedOn: '12/05/2026',
-    closesOn: null,
-    url: 'https://example.com/trabajo/1/',
+    title: 'Programador Full Stack',
+    company: 'BATEBOL S.A.',
+    city: 'Santa Cruz',
+    topic: 'development',
+    postedOn: '22/12',
+    closes: null,
+    url: 'https://www.trabajito.com.bo/trabajo/1',
     twins: [],
     ...changes,
   };
@@ -32,29 +33,46 @@ const isEscaped = (text: string) => !/&(?!(lt|gt|amp|quot);)/.test(text);
 
 describe('toTelegramMessage', () => {
   it('writes everything about one opening', () => {
-    expect(alone({ closesOn: '01/04/2027' })).toBe(
+    expect(alone({ closes: { on: '22/01', daysLeft: 27 } })).toBe(
       [
-        '<b>DESARROLLADOR DE SOFTWARE</b>',
-        'Empresa: BANCO INVENTADO',
-        'Ciudad: SANTA CRUZ DE LA SIERRA',
-        'Publicada: 12/05/2026',
-        'Cierra: 01/04/2027',
+        '🆕 <b>Programador Full Stack</b>',
+        '🏢 BATEBOL S.A.',
+        '📍 Santa Cruz',
+        '💻 Desarrollo',
+        '📅 Publicada el 22/12 · ⏳ Cierra el 22/01 (faltan 27 días)',
         '',
-        '<a href="https://example.com/trabajo/1/">Ver la publicación original</a>',
+        '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
       ].join('\n'),
     );
   });
 
   it('leaves out what the source did not publish', () => {
-    expect(alone({ company: ' ' })).toBe(
+    expect(alone({ company: ' ', city: '' })).toBe(
       [
-        '<b>DESARROLLADOR DE SOFTWARE</b>',
-        'Ciudad: SANTA CRUZ DE LA SIERRA',
-        'Publicada: 12/05/2026',
+        '🆕 <b>Programador Full Stack</b>',
+        '💻 Desarrollo',
+        '📅 Publicada el 22/12',
         '',
-        '<a href="https://example.com/trabajo/1/">Ver la publicación original</a>',
+        '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
       ].join('\n'),
     );
+  });
+
+  it.each([
+    [0, 'Cierra HOY', 'cierra HOY'],
+    [1, 'Cierra mañana', 'cierra mañana'],
+    [2, 'Cierra el 28/12 (faltan 2 días)', 'cierra 28/12'],
+  ])('tells how near the closing day is: %i', (daysLeft, long, short) => {
+    const closes = { on: '28/12', daysLeft };
+    expect(alone({ closes })).toContain(`📅 Publicada el 22/12 · ⏳ ${long}\n`);
+    expect(summary([opening({ closes })])).toMatch(
+      new RegExp(` · Santa Cruz · ${short}$`),
+    );
+  });
+
+  it('writes the topic', () => {
+    expect(alone({ topic: 'data' })).toContain('\n📊 Datos e IA\n');
+    expect(alone({ topic: 'qa' })).toContain('\n🧪 QA\n');
   });
 
   it('escapes the text of the sites, also inside the link', () => {
@@ -68,7 +86,7 @@ describe('toTelegramMessage', () => {
     expect(text).toContain(
       '<b>&lt;b&gt;Java&lt;/b&gt; &amp; &quot;SQL&quot; &amp;lt;</b>',
     );
-    expect(text).toContain('Empresa: A &amp; B\nCiudad: &lt;COCHABAMBA&gt;\n');
+    expect(text).toContain('🏢 A &amp; B\n📍 &lt;COCHABAMBA&gt;\n');
     expect(text).toContain(
       '<a href="https://example.com/?a=1&amp;b=&quot;&gt;&lt;i&gt;">',
     );
@@ -88,100 +106,139 @@ describe('toTelegramMessage', () => {
       for (const text of [alone({ title }), summary([opening({ title })])]) {
         expect(text.length).toBeLessThanOrEqual(MAX);
         expect(text).toContain('…<');
-        expect(text).toContain('https://example.com/trabajo/1/');
+        expect(text).toContain('https://www.trabajito.com.bo/trabajo/1');
         expect(isEscaped(text)).toBe(true);
         expect(text).not.toMatch(/\p{Surrogate}/u);
       }
     },
   );
 
-  it('writes a line for each opening of a summary', () => {
+  it('writes a summary by groups, the urgent ones first', () => {
+    const soon = { on: '26/12', daysLeft: 0 };
+    const url = (id: number) => `https://example.com/${id}`;
     expect(
       summary([
-        opening(),
         opening({
-          title: 'ANALISTA QA',
+          title: 'Data Engineer',
+          topic: 'data',
           city: '',
-          closesOn: '01/04/2027',
-          url: 'https://example.com/trabajo/2/',
+          url: url(1),
+        }),
+        opening({ closes: { on: '22/01', daysLeft: 27 }, url: url(2) }),
+        opening({ title: 'Desarrollador Backend', url: url(3) }),
+        opening({ title: 'Tester', topic: 'qa', url: url(4) }),
+        opening({
+          title: 'Desarrollador(a) Full Stack Semi Senior',
+          company: 'Conecta Redes',
+          closes: soon,
+          url: url(5),
         }),
       ]),
     ).toBe(
       [
-        '<b>Hay 2 vacantes abiertas que pueden interesarte</b>',
+        '📋 <b>5 vacantes abiertas para vos</b>',
         '',
-        '• <a href="https://example.com/trabajo/1/">DESARROLLADOR DE SOFTWARE</a> – BANCO INVENTADO, SANTA CRUZ DE LA SIERRA (publicada 12/05/2026)',
-        '• <a href="https://example.com/trabajo/2/">ANALISTA QA</a> – BANCO INVENTADO (publicada 12/05/2026, cierra 01/04/2027)',
+        '⏰ <b>CIERRAN PRONTO</b>',
+        '• <a href="https://example.com/5">Desarrollador(a) Full Stack Semi Senior</a>',
+        '   Conecta Redes · Santa Cruz · cierra HOY',
+        '',
+        '💻 <b>DESARROLLO</b>',
+        '• <a href="https://example.com/2">Programador Full Stack</a>',
+        '   BATEBOL S.A. · Santa Cruz · cierra 22/01',
+        '• <a href="https://example.com/3">Desarrollador Backend</a>',
+        '   BATEBOL S.A. · Santa Cruz',
+        '',
+        '🧪 <b>QA</b>',
+        '• <a href="https://example.com/4">Tester</a>',
+        '   BATEBOL S.A. · Santa Cruz',
+        '',
+        '📊 <b>DATOS E IA</b>',
+        '• <a href="https://example.com/1">Data Engineer</a>',
+        '   BATEBOL S.A.',
       ].join('\n'),
     );
   });
 
-  it('writes a summary of one opening in singular', () => {
-    expect(summary([opening()])).toMatch(
-      /^<b>Hay 1 vacante abierta que puede interesarte<\/b>\n/,
+  it('writes a summary of one opening in singular, without empty groups', () => {
+    expect(summary([opening({ company: '', city: '' })])).toBe(
+      [
+        '📋 <b>1 vacante abierta para vos</b>',
+        '',
+        '💻 <b>DESARROLLO</b>',
+        '• <a href="https://www.trabajito.com.bo/trabajo/1">Programador Full Stack</a>',
+      ].join('\n'),
     );
   });
 
-  it('says how many openings of a summary do not fit', () => {
+  it('says how many do not fit, and never cuts the urgent ones', () => {
+    const urgent = { closes: { on: '28/12', daysLeft: 2 }, title: 'Urgente' };
     const openings = Array.from({ length: 104 }, (_, i) =>
-      opening({ id: i + 1, url: `https://example.com/trabajo/${i + 1}/` }),
+      opening({
+        topic: i < 52 ? 'development' : 'data',
+        url: `https://example.com/trabajo/${i + 1}/`,
+        // The last ones of the list.
+        ...(i >= 94 && urgent),
+      }),
     );
     const text = summary(openings);
     expect(text.length).toBeLessThanOrEqual(MAX);
-    expect(text).toMatch(/^<b>Hay 104 vacantes abiertas/);
+    expect(text).toMatch(/^📋 <b>104 vacantes abiertas/);
+    expect(text.match(/>Urgente</g)).toHaveLength(10);
     const lines = text.split('\n').filter((line) => line.startsWith('• '));
     expect(lines.length).toBeGreaterThan(15);
-    expect(text.split('\n').at(-1)).toBe(
-      `… y ${104 - lines.length} más que no entran en este mensaje`,
+    // No group is left with only its name.
+    expect(text).not.toContain('DATOS E IA');
+    expect(text).toMatch(
+      new RegExp(
+        `BATEBOL S\\.A\\. · Santa Cruz\n\n… y ${104 - lines.length} más que no entran en este mensaje$`,
+      ),
     );
   });
 
   it('skips only the line that is too long', () => {
     const text = summary([
       opening({ url: `https://example.com/${'a'.repeat(MAX)}` }),
-      opening({ title: 'ANALISTA QA' }),
+      opening({ title: 'Analista BI' }),
     ]);
     expect(text.length).toBeLessThanOrEqual(MAX);
-    expect(text).toContain('ANALISTA QA');
+    expect(text).toContain('Analista BI');
     expect(text).toMatch(/\n… y 1 más que no entra en este mensaje$/);
   });
 
   describe('of a job in two sources', () => {
     const analyst = opening({
-      title: 'SENIOR DATA ANALYST',
+      title: 'Senior Data Analyst',
       company: 'NEXOCORP',
-      closesOn: '16/01/2027',
+      city: 'Santa Cruz de la Sierra',
+      topic: 'data',
+      closes: { on: '16/01/2027', daysLeft: 21 },
       url: 'https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
-      twins: [
-        {
-          id: 2,
-          url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
-        },
-      ],
+      twins: [{ id: 2, url: 'https://www.trabajito.com.bo/trabajo/K62Y' }],
     });
 
-    it('writes both links, each one with its site', () => {
+    it('writes one link for each site', () => {
       expect(alone(analyst)).toBe(
         [
-          '<b>SENIOR DATA ANALYST</b>',
-          'Empresa: NEXOCORP',
-          'Ciudad: SANTA CRUZ DE LA SIERRA',
-          'Publicada: 12/05/2026',
-          'Cierra: 16/01/2027',
+          '🆕 <b>Senior Data Analyst</b>',
+          '🏢 NEXOCORP',
+          '📍 Santa Cruz de la Sierra',
+          '📊 Datos e IA',
+          '📅 Publicada el 22/12 · ⏳ Cierra el 16/01/2027 (faltan 21 días)',
           '',
-          'Ver la publicación original en:',
-          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">nexocorp.evaluar.com</a>',
-          '• <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+          '🔗 <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Ver en nexocorp.evaluar.com</a>',
+          '🔗 <a href="https://www.trabajito.com.bo/trabajo/K62Y">Ver en trabajito.com.bo</a>',
         ].join('\n'),
       );
     });
 
-    it('writes one line of a summary and counts it as one', () => {
+    it('is one opening of a summary, with the other link too', () => {
       expect(summary([analyst])).toBe(
         [
-          '<b>Hay 1 vacante abierta que puede interesarte</b>',
+          '📋 <b>1 vacante abierta para vos</b>',
           '',
-          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">SENIOR DATA ANALYST</a> – NEXOCORP, SANTA CRUZ DE LA SIERRA (publicada 12/05/2026, cierra 16/01/2027), también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+          '📊 <b>DATOS E IA</b>',
+          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
+          '   NEXOCORP · Santa Cruz de la Sierra · cierra 16/01/2027 · también en <a href="https://www.trabajito.com.bo/trabajo/K62Y">trabajito.com.bo</a>',
         ].join('\n'),
       );
     });
@@ -196,12 +253,12 @@ describe('toTelegramMessage', () => {
       }
     });
 
-    it('fits in a message, and never cuts a line in two', () => {
+    it('fits in a message, and never cuts an opening in two', () => {
       const text = summary(Array.from({ length: 60 }, () => analyst));
       expect(text.length).toBeLessThanOrEqual(MAX);
       const lines = text.split('\n').filter((line) => line.startsWith('• '));
-      expect(lines.every((line) => line.endsWith('trabajito.com.bo</a>'))).toBe(
-        true,
+      expect(text.match(/trabajito\.com\.bo<\/a>\n/g)).toHaveLength(
+        lines.length,
       );
       expect(text).toContain(`… y ${60 - lines.length} más que no entran`);
     });
@@ -242,7 +299,7 @@ describe('toTelegramMessage', () => {
         ),
       ).toBe(
         [
-          '<b>2 fuentes de vacantes tienen problemas</b>',
+          '⚠️ <b>2 fuentes de vacantes tienen problemas</b>',
           '',
           '• banco.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
           '• otra.example.com: de pronto no muestra ninguna vacante (desde el 09/03/2026 19:00)',
@@ -260,7 +317,7 @@ describe('toTelegramMessage', () => {
         ),
       ).toBe(
         [
-          '<b>2 fuentes de vacantes ya no tienen problemas</b>',
+          '✅ <b>2 fuentes de vacantes ya no tienen problemas</b>',
           '',
           '• banco.example.com: volvió a funcionar',
           '• otra.example.com: responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
@@ -270,10 +327,10 @@ describe('toTelegramMessage', () => {
 
     it('writes one source in singular', () => {
       expect(downText(down())).toMatch(
-        /^<b>Una fuente de vacantes tiene problemas<\/b>\n/,
+        /^⚠️ <b>Una fuente de vacantes tiene problemas<\/b>\n/,
       );
       expect(recoveredText(recovered())).toMatch(
-        /^<b>Una fuente de vacantes ya no tiene problemas<\/b>\n/,
+        /^✅ <b>Una fuente de vacantes ya no tiene problemas<\/b>\n/,
       );
     });
 
