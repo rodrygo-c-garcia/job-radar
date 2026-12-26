@@ -3,11 +3,11 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { ListOpenings } from '../src/openings/application/list-openings.js';
+import { ListOpeningsUseCase } from '../src/openings/application/use-cases/list-openings.use-case.js';
 import {
   type PublishedOpening,
-  RegisterOpenings,
-} from '../src/openings/application/register-openings.js';
+  RegisterOpeningsUseCase,
+} from '../src/openings/application/use-cases/register-openings.use-case.js';
 import { normalizeText } from '../src/openings/domain/normalize-text.js';
 import { startTestApp } from './support/start-test-app.js';
 
@@ -60,7 +60,7 @@ describe('openings API', () => {
   /** Stores the complete list of the only source, as a collection does. */
   function register(openings: PublishedOpening[], now = FIRST) {
     return app
-      .get(RegisterOpenings, { strict: false })
+      .get(RegisterOpeningsUseCase, { strict: false })
       .execute({ sourceId: 'source:a', openings, now });
   }
 
@@ -136,7 +136,7 @@ describe('openings API', () => {
     it('does not read the descriptions, only the ones of a detail', async () => {
       await register([publish('1')]);
       const { items } = await app
-        .get(ListOpenings, { strict: false })
+        .get(ListOpeningsUseCase, { strict: false })
         .execute({ status: 'open' }, { limit: 10, offset: 0 });
       expect(items).toHaveLength(1);
       expect(items[0]).toMatchObject({ externalId: '1' });
@@ -362,7 +362,7 @@ describe('openings API', () => {
       ['?offset=99999999999999999999', 'offset'],
       ['?page=2', 'page'],
       ['?City=oruro', 'City'],
-      // Only for the other modules, through ListOpenings.
+      // Only for the other modules, through ListOpeningsUseCase.
       ['?acceptedPlace=true', 'acceptedPlace'],
     ])('answers 400 to %s and names %s', async (query, name) => {
       const { status, body } = await get(`/openings${query}`);
@@ -386,10 +386,12 @@ describe('openings API', () => {
     });
   });
 
-  describe('ListOpenings, as the other modules use it', () => {
-    async function listed(...input: Parameters<ListOpenings['execute']>) {
+  describe('ListOpeningsUseCase, as the other modules use it', () => {
+    async function listed(
+      ...input: Parameters<ListOpeningsUseCase['execute']>
+    ) {
       const { items, total } = await app
-        .get(ListOpenings, { strict: false })
+        .get(ListOpeningsUseCase, { strict: false })
         .execute(...input);
       return { ids: items.map(({ externalId }) => externalId), total };
     }

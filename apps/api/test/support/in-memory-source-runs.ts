@@ -1,7 +1,7 @@
 import type {
   SourceRunRepository,
   StoredRun,
-} from '../../src/collection/application/source-run-repository.js';
+} from '../../src/collection/application/ports/source-run-repository.port.js';
 import type {
   RunStatus,
   SourceRun,

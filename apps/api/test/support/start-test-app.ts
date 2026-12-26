@@ -4,8 +4,10 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import { Test } from '@nestjs/testing';
 import { AppModule, settingsModule } from '../../src/app.module.js';
-import type { JobSource } from '../../src/collection/application/job-source.js';
-import { JOB_SOURCES } from '../../src/collection/collection.module.js';
+import {
+  JOB_SOURCES,
+  type JobSource,
+} from '../../src/collection/application/ports/job-source.port.js';
 import { TELEGRAM_FETCH } from '../../src/notifications/notifications.module.js';
 import type { Env } from '../../src/shared/config/env.js';
 import { isTestDatabase } from './test-database.js';

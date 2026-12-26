@@ -4,7 +4,7 @@ import { SchedulerRegistry } from '@nestjs/schedule';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { CollectSource } from '../src/collection/application/collect-source.js';
+import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
 import { ALERTS_JOB } from '../src/notifications/presentation/scheduled-alerts.js';
 import { startTestApp } from './support/start-test-app.js';
 
@@ -22,7 +22,7 @@ describe('without the settings of Telegram, as in every other suite', () => {
     app = await startTestApp({ telegram });
     const database = app.get(DataSource);
     await database.query('DELETE FROM notification');
-    await app.get(CollectSource, { strict: false }).execute({
+    await app.get(CollectSourceUseCase, { strict: false }).execute({
       id: 'source:off',
       fetchOpenings: () =>
         Promise.resolve([

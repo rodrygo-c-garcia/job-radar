@@ -6,8 +6,8 @@ import {
   Query,
   StandardSchemaValidationPipe,
 } from '@nestjs/common';
-import { GetOpening } from '../application/get-opening.js';
-import { ListOpenings } from '../application/list-openings.js';
+import { GetOpeningUseCase } from '../application/use-cases/get-opening.use-case.js';
+import { ListOpeningsUseCase } from '../application/use-cases/list-openings.use-case.js';
 import {
   type OpeningDetail,
   type OpeningsPage,
@@ -28,8 +28,8 @@ const validation = new StandardSchemaValidationPipe();
 @Controller('openings')
 export class OpeningsController {
   constructor(
-    private readonly listOpenings: ListOpenings,
-    private readonly getOpening: GetOpening,
+    private readonly listOpenings: ListOpeningsUseCase,
+    private readonly getOpening: GetOpeningUseCase,
   ) {}
 
   @Get()

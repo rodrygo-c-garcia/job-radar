@@ -6,12 +6,12 @@ import {
   SITE,
   sitemapOf,
 } from '../../../../test/support/fake-trabajito.js';
-import type { Opening } from '../../../openings/application/register-openings.js';
+import type { Opening } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
   type CollectedOpening,
   ReadStoppedError,
   SourceReadError,
-} from '../../application/job-source.js';
+} from '../../application/ports/job-source.port.js';
 import type { SiteClientOptions } from '../site-client.js';
 import { TrabajitoSource } from './trabajito-source.js';
 

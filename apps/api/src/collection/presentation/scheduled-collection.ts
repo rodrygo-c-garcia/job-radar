@@ -7,7 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import type { Env } from '../../shared/config/env.js';
-import { CollectSources } from '../application/collect-sources.js';
+import { CollectSourcesUseCase } from '../application/use-cases/collect-sources.use-case.js';
 
 export const COLLECTION_JOB = 'collection';
 
@@ -23,7 +23,7 @@ export class ScheduledCollection
   private readonly enabled: boolean;
 
   constructor(
-    private readonly collectSources: CollectSources,
+    private readonly collectSources: CollectSourcesUseCase,
     config: ConfigService<Env, true>,
   ) {
     this.enabled = config.get('COLLECTION_ENABLED', { infer: true });

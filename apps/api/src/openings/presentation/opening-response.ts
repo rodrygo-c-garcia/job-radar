@@ -1,7 +1,7 @@
 import type {
   ListedOpening,
   StoredOpening,
-} from '../application/opening-reader.js';
+} from '../application/ports/opening-reader.port.js';
 
 /** An opening in the list. Times are ISO 8601, in UTC. */
 export interface OpeningItem {

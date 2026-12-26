@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import type { Delivery, Notifier } from '../../application/notifier.js';
+import type {
+  Delivery,
+  Notifier,
+} from '../../application/ports/notifier.port.js';
 import type { Alert } from '../../domain/alert.js';
 import { toTelegramMessage } from './telegram-message.js';
 

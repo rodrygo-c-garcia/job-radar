@@ -1,4 +1,4 @@
-import type { JobSource } from '../../src/collection/application/job-source.js';
+import type { JobSource } from '../../src/collection/application/ports/job-source.port.js';
 import { defer } from './deferred.js';
 
 /** A source that answers when the test says so. It never uses the network. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { SourceReadError } from '../../application/job-source.js';
+import { SourceReadError } from '../../application/ports/job-source.port.js';
 import type { SiteClientOptions } from '../site-client.js';
 import { EVALUAR_COMPANIES } from './evaluar-companies.js';
 import { EvaluarSource } from './evaluar-source.js';

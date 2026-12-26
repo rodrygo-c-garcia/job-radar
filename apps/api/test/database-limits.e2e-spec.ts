@@ -11,16 +11,16 @@ import {
   it,
   vi,
 } from 'vitest';
-import { CollectSource } from '../src/collection/application/collect-source.js';
-import { CollectSources } from '../src/collection/application/collect-sources.js';
-import type { CollectedOpening } from '../src/collection/application/job-source.js';
-import { SourceRunEntity } from '../src/collection/infrastructure/source-run.entity.js';
-import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
-import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
-import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
-import { RegisterOpenings } from '../src/openings/application/register-openings.js';
-import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
-import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/typeorm-opening-repository.js';
+import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
+import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
+import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
+import { SourceRunOrmEntity } from '../src/collection/infrastructure/persistence/source-run.orm-entity.js';
+import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/persistence/typeorm-source-run.repository.js';
+import { CollectionLogger } from '../src/collection/infrastructure/collection-logger.js';
+import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../src/openings/application/use-cases/register-openings.use-case.js';
+import { OpeningOrmEntity } from '../src/openings/infrastructure/persistence/opening.orm-entity.js';
+import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/persistence/typeorm-opening.repository.js';
 import type { Env } from '../src/shared/config/env.js';
 import {
   type DatabaseEnv,
@@ -87,7 +87,7 @@ describe('time limits of PostgreSQL', () => {
         },
         SHORT_LIMITS,
       ),
-      entities: [OpeningEntity, SourceRunEntity],
+      entities: [OpeningOrmEntity, SourceRunOrmEntity],
     });
   });
 
@@ -110,14 +110,14 @@ describe('time limits of PostgreSQL', () => {
   it('turn a registration that waits too long into a failed run', async () => {
     await limited.initialize();
     const openings = new TypeOrmOpeningRepository(
-      limited.getRepository(OpeningEntity),
+      limited.getRepository(OpeningOrmEntity),
     );
     const runs = new TypeOrmSourceRunRepository(
-      limited.getRepository(SourceRunEntity),
+      limited.getRepository(SourceRunOrmEntity),
     );
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
-    const collectSources = new CollectSources(
+    const collectSources = new CollectSourcesUseCase(
       [
         {
           id: 'source:a',
@@ -125,9 +125,9 @@ describe('time limits of PostgreSQL', () => {
           fetchOpenings: () => Promise.resolve([OPENING]),
         },
       ],
-      new CollectSource(
-        new RegisterOpenings(openings),
-        new CountOpenOpenings(openings),
+      new CollectSourceUseCase(
+        new RegisterOpeningsUseCase(openings),
+        new CountOpenOpeningsUseCase(openings),
         runs,
         now,
       ),

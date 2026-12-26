@@ -20,6 +20,9 @@ Read `docs/PROJECT.md` before any work. It is private and stays out of git, so i
 - Dependencies point inward, and `domain` is plain TypeScript. The linter enforces it.
 - A module uses another only through its `application`.
 - `shared` holds technical code used by the whole API, never business rules.
+- `domain` holds entities and pure rules. The interfaces that `infrastructure` implements belong to the use cases that need them: they are its ports and live in `application/ports`, as `<name>.port.ts`, with the injection token beside the ones that Nest injects.
+- Use cases live in `application/use-cases`, as `<name>.use-case.ts`: one class with one public `execute` and no Nest decorators. The module wires them with `useFactory`.
+- Database code lives in `infrastructure/persistence`. Domain types and TypeORM entities (`*.orm-entity.ts`) are separate.
 
 ## Git rules
 
