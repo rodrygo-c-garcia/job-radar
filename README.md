@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings and the Telegram alerts are ready; warnings of broken sources and Trabajito come next.
+**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts and the warnings of broken sources are ready; Trabajito comes next.
 
 ## Structure
 
@@ -72,12 +72,17 @@ The alerts are off until you set a bot and a chat.
    TELEGRAM_CHAT_ID=123456789
    ```
 
-What arrives, only for open software, QA or data openings in Santa Cruz, Cochabamba or remote:
+What arrives about open software, QA or data openings in Santa Cruz, Cochabamba or remote:
 
 - **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has a line with a link for each one that fits in a message.
 - **One message for each new opening** after that: title, company, city, posting date, closing date if known, and the link to the original.
 
-Each opening arrives once. Rarely it can repeat, when Telegram gets a message and its answer is lost. The API looks for pending alerts every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
+What arrives about the sources, such as `bnb.evaluar.com`:
+
+- **A warning** when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
+- **A recovery** when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
+
+Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
 ## Read the openings
 
