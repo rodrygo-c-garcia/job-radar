@@ -23,7 +23,7 @@ const FACT_ICONS: Record<Fact['kind'], IconName> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- The commas are for who listens to it or copies it. -->
-    <p>
+    <p [class.one-line]="isOneLine()">
       @for (fact of facts(); track fact.kind) {
         <span [class]="fact.kind" [class.urgent]="fact.isUrgent">
           <app-icon [name]="icons[fact.kind]" />
@@ -44,6 +44,9 @@ export class JobFacts {
   readonly now = input.required<Date>();
   /** In the order to show them. */
   readonly parts = input.required<FactPart[]>();
+
+  /** What does not fit is cut, so that several of them look the same. */
+  readonly isOneLine = input(false);
 
   protected readonly icons = FACT_ICONS;
   protected readonly facts = computed(() =>

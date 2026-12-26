@@ -1,5 +1,10 @@
 import type { GroupName } from '../../shared/domain/score-rules';
 
+/** Used where a part of a score is drawn, always with the same tone. */
+export function toneOf(name: string): string {
+  return isKnownGroup(name) ? `var(--tone-${name})` : 'var(--mute)';
+}
+
 export interface GroupWords {
   label: string;
   /** What it is, in a few words. */

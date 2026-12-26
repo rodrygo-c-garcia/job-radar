@@ -11,8 +11,10 @@ import { rxResource } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 import { of } from 'rxjs';
+import { namesIn } from '../../shared/domain/highlight';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
+import { TechnologyText } from '../../shared/technology-text';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
 import { hasClosed } from '../domain/dates';
@@ -46,6 +48,7 @@ const STATUS_ICONS = {
     ScoreBar,
     ScoreHelp,
     ScoreRing,
+    TechnologyText,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opening-detail.html',
@@ -118,6 +121,13 @@ export class OpeningDetail {
 
   protected readonly requirements = computed(() =>
     mostMissingFirst(this.explanation()?.requirements ?? []),
+  );
+
+  /** What the posting calls them, to find them in the texts of the AI. */
+  protected readonly technologies = computed(() =>
+    this.requirements()
+      .filter(({ kind }) => kind === 'technology')
+      .flatMap(({ text }) => namesIn(text)),
   );
 
   protected readonly portfolioCase = computed(() => {

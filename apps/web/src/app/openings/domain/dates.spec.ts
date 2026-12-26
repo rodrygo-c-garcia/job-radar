@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { closingOf, daysToClose, hasClosed, postedText } from './dates';
+import {
+  closingOf,
+  closingTag,
+  daysToClose,
+  hasClosed,
+  postedText,
+} from './dates';
 
 /** The 26th at 15:00 in Bolivia. */
 const now = new Date('2026-12-26T19:00:00.000Z');
@@ -45,6 +51,29 @@ describe('closingOf', () => {
     );
     expect(closing('2026-12-26T18:59:59.000Z')).toEqual(closed);
     expect(hasClosed({ closesAt: null, status: 'open' }, now)).toBe(false);
+  });
+});
+
+describe('closingTag', () => {
+  const tag = (closesAt: string | null) =>
+    closingTag({ closesAt, status: 'open' }, now);
+
+  it.each([
+    ['2026-12-27T03:59:59.000Z', 'Hoy', true],
+    ['2026-12-28T03:59:59.000Z', 'Mañana', true],
+    ['2026-12-29T03:59:59.000Z', '2 días', true],
+    ['2026-12-30T03:59:59.000Z', '3 días', true],
+    ['2026-12-31T03:59:59.000Z', '4 días', false],
+    ['2027-01-03T03:59:59.000Z', '7 días', false],
+    // It is always near, so the year would only make it longer.
+    ['2027-01-05T03:59:59.000Z', '4 ene', false],
+  ])('%s is "%s"', (closesAt, text, isUrgent) => {
+    expect(tag(closesAt)).toEqual({ text, isUrgent });
+  });
+
+  it('is not there without a closing ahead', () => {
+    expect(tag(null)).toBeNull();
+    expect(tag('2026-12-20T03:59:59.000Z')).toBeNull();
   });
 });
 

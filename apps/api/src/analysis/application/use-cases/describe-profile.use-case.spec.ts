@@ -14,7 +14,7 @@ const loaded: LoadedProfile = {
 };
 
 describe('DescribeProfileUseCase', () => {
-  it('gives the loaded profile itself, without the addresses', () => {
+  it('gives the loaded profile itself, with the addresses apart', () => {
     const analysis = { isOn: true, model: 'some-model' };
     const described = new DescribeProfileUseCase(
       loaded,
@@ -25,6 +25,7 @@ describe('DescribeProfileUseCase', () => {
       version: 'abc123',
       loadedAt: loaded.loadedAt,
       profile: loaded.profile,
+      caseUrls: { inventario: 'https://inventario.example.com/' },
       displayName: 'Ana',
       analysis,
       minimumAlertScore: 50,
@@ -48,6 +49,7 @@ describe('DescribeProfileUseCase', () => {
         version: null,
         loadedAt: null,
         profile: null,
+        caseUrls: {},
         displayName: 'Ana',
         analysis,
         minimumAlertScore: 50,

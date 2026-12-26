@@ -6,6 +6,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
+import { TechnologyText } from '../../shared/technology-text';
 import { closingOf } from '../domain/dates';
 import type { FactPart } from '../domain/facts';
 import { LEVEL_NAMES } from '../domain/groups';
@@ -18,7 +19,7 @@ import { ScoreRing } from '../score-ring';
 /** The job to look at first, with what the user can do with it. */
 @Component({
   selector: 'app-featured-job',
-  imports: [Icon, JobFacts, MarkButtons, RouterLink, ScoreRing],
+  imports: [Icon, JobFacts, MarkButtons, RouterLink, ScoreRing, TechnologyText],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'card cream enters' },
   templateUrl: './featured-job.html',

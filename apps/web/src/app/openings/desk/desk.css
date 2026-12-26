@@ -13,7 +13,7 @@
 }
 
 h1 {
-  font-size: clamp(2.125rem, 4.3vw, 3.75rem);
+  font-size: clamp(2.125rem, 4.1vw, 3.5rem);
   font-weight: 750;
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -34,6 +34,18 @@ h1 {
     color: var(--ink);
     font-weight: 600;
     text-underline-offset: 5px;
+  }
+}
+
+.reads {
+  --next-read-noun: none;
+
+  display: grid;
+  gap: 6px;
+  justify-items: end;
+
+  @media (width <= 760px) {
+    justify-items: start;
   }
 }
 
@@ -64,10 +76,15 @@ h1 {
 
   li {
     position: relative;
-    display: flex;
-    align-items: center;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
     gap: 16px;
-    padding: 11px 0;
+    align-items: center;
+    padding: 15px 0;
+
+    &:last-child {
+      padding-bottom: 0;
+    }
 
     + li {
       border-top: 1px solid var(--line);
@@ -75,15 +92,48 @@ h1 {
   }
 
   h3 {
+    display: -webkit-box;
+    overflow: hidden;
     font-family: inherit;
     font-size: 1.0625rem;
     font-weight: 650;
     line-height: 1.28;
     letter-spacing: -0.01em;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
   }
 
   app-job-facts {
-    margin-top: 2px;
+    margin-top: 3px;
+  }
+
+  .tag {
+    min-width: 72px;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  /* On a low screen, the first ones to close and the buttons beside them. */
+  @media (width > 1000px) and (height < 860px) {
+    li:nth-child(n + 4) {
+      display: none;
+    }
+  }
+
+  @media (width <= 760px) {
+    li {
+      padding: 13px 0;
+      column-gap: 14px;
+      row-gap: 8px;
+      align-items: start;
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    .tag {
+      grid-column: 2;
+      justify-self: start;
+    }
   }
 }
 

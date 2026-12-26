@@ -1,7 +1,7 @@
 import { dayAndHourText } from '../../shared/domain/la-paz-time';
 import { toPlain } from '../../shared/domain/plain-text';
 import type { CandidateProfile } from './candidate-profile';
-import { signOf, toWords } from './technologies';
+import { signOf, toWords } from '../../shared/domain/technologies';
 
 export interface SkillList {
   title: string;
@@ -122,6 +122,21 @@ export function searchFacts(profile: CandidateProfile): Fact[] {
 /** Whether a job goes on, from dates written by hand. */
 export function isCurrent(dates: string): boolean {
   return /\b(hoy|actual(idad|mente)?|presente?|now|current)\b/i.test(dates);
+}
+
+/** The address of a case in the portfolio, or null without one to visit. */
+export function caseLink(
+  urls: Readonly<Record<string, string>> | undefined,
+  id: string,
+): string | null {
+  if (!urls || !Object.hasOwn(urls, id)) return null;
+  const url = URL.parse(urls[id] ?? '');
+  return url && /^https?:$/.test(url.protocol) ? url.href : null;
+}
+
+/** "JPA/Hibernate" can go on in another line after its bar, and not anywhere. */
+export function breakable(name: string): string {
+  return name.replaceAll('/', '/\u200B');
 }
 
 /** Whether people use a project, from a state written by hand. */

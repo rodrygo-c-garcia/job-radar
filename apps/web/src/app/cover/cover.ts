@@ -13,6 +13,7 @@ import { Profile } from '../profile/profile';
 import { Icon } from '../shared/icon';
 import { RadarScreen } from '../shared/radar-screen';
 import { Sources } from '../sources/data/sources';
+import { NextRead } from '../sources/next-read';
 
 /**
  * The first page. The title and the button are always there, and the rest only
@@ -20,7 +21,7 @@ import { Sources } from '../sources/data/sources';
  */
 @Component({
   selector: 'app-cover',
-  imports: [Icon, RadarScreen, RouterLink],
+  imports: [Icon, NextRead, RadarScreen, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './cover.html',
   styleUrl: './cover.css',
@@ -56,13 +57,10 @@ export class Cover {
     };
   });
 
-  protected readonly sitesText = computed(() => {
-    const on = this.sources.all()?.filter(({ enabled }) => enabled).length;
-    if (!on) return null;
-    return on === 1
-      ? '1 sitio de empleo revisado.'
-      : `${on} sitios de empleo revisados.`;
-  });
+  /** How many are read. */
+  protected readonly sites = computed(
+    () => this.sources.all()?.filter(({ enabled }) => enabled).length ?? 0,
+  );
 
   constructor() {
     this.open.refresh();

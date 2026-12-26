@@ -38,6 +38,11 @@ export interface JobGroup {
   jobs: Job[];
 }
 
+/** The title of the part of the list that has the jobs of a level. */
+export function listTitle(level: MatchLevel): string {
+  return GROUPS.find(({ name }) => name === level)?.title ?? '';
+}
+
 /** The groups with something, each one already in order. */
 export function groupJobs(jobs: readonly Job[], now: Date): JobGroup[] {
   const sorted = sortJobs(jobs, now);

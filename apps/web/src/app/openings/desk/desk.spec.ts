@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import { aJob, aMatch, anExplanation } from '../../../testing/openings';
 import { aPage, DOWN, openPanel } from '../../../testing/panel';
-import { aSource } from '../../../testing/sources';
+import { aRun, aSource } from '../../../testing/sources';
 import { Toaster } from '../../core/toaster';
 import { Profile } from '../../profile/profile';
 
@@ -37,6 +37,20 @@ describe('Desk', () => {
     ]);
   });
 
+  it('says when the sites were read and when they will be', async () => {
+    const { answerSources, page, texts } = await openPanel('/vacantes');
+    await answerSources([
+      aSource({
+        lastRun: aRun({ finishedAt: '2020-01-01T15:00:00.000Z' }),
+        nextRunAt: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
+      }),
+    ]);
+    expect(texts('.last-read')).toEqual(['Leído el 1 ene 2020']);
+    expect(page.querySelector('app-next-read')?.textContent).toMatch(
+      /Próxima lectura (hoy|mañana) a las \d+:\d\d\s+en 3 h/,
+    );
+  });
+
   it('goes from the greeting to its group, whatever the filters', async () => {
     const { answerList, click, find, url } = await openPanel(
       '/vacantes?q=nada&ver=postuladas',
@@ -54,18 +68,33 @@ describe('Desk', () => {
     expect(texts('dialog h2')).toEqual([]);
     await click('.all-head .help-button');
     expect(texts('dialog h2')).toEqual(['Qué significa el puntaje']);
-    expect(texts('dialog .levels li')).toEqual([
-      '75 a 100 Aplicá ya. Encajás bien. Te avisa.',
-      '50 a 74 Podés intentar. Encajás en parte. También te avisa.',
-      '0 a 49 Sin aviso. Encajás poco. Se guarda en la lista.',
+    expect(texts('dialog .zones li')).toEqual([
+      '0 a 49 Sin aviso Te falta algo importante de lo que piden. ' +
+        'No te avisa. Está en “Guardadas sin avisarte”.',
+      '50 a 74 Podés intentar Cumplís una parte. ' +
+        'Mirá qué te falta antes de postular. ' +
+        'Te avisa por Telegram. Está en la lista con ese nombre.',
+      '75 a 100 Aplicá ya Cumplís lo principal. Vale la pena postular. ' +
+        'Te avisa por Telegram. Está en la lista con ese nombre.',
     ]);
-    expect(texts('dialog .weight')).toEqual(['45', '25', '15', '10', '5']);
-    expect(texts('dialog .brakes strong')).toEqual([
-      'Hasta 45',
-      'Hasta 45',
-      'Hasta 60',
-      'Hasta 70',
+    // It is not about a job, so nothing is marked.
+    expect(texts('dialog .marked-score')).toEqual([]);
+    expect(texts('dialog .parts b')).toEqual([
+      '45 de 45',
+      '15 de 25',
+      '15 de 15',
+      '5 de 10',
+      '5 de 5',
     ]);
+    expect(texts('dialog .steps > li')[1]).toContain('Dan 85 puntos.');
+    expect(texts('dialog .steps > li')[2]).toContain(
+      'no pasa de 60: queda en “Podés intentar”.',
+    );
+    expect(texts('dialog .weights b')).toEqual(['45', '25', '15', '10', '5']);
+    expect(texts('dialog .brakes .limit')).toEqual(['45', '45', '60', '70']);
+    expect(texts('dialog .brakes p')[0]).toMatch(
+      /^Si te falta la tecnología principal ?, no pasa de 45, porque sin ella/,
+    );
     await click('dialog[open] button', 'Entendido');
     expect(texts('dialog h2')).toEqual([]);
   });
@@ -83,6 +112,14 @@ describe('Desk', () => {
       '/vacantes/2?lugar=santa-cruz',
     );
     expect(texts('.side h3')).toEqual(['Vacante 3', 'Vacante 4']);
+    expect(texts('.side li .tag')).toEqual([
+      'Cierra: 2 días',
+      'Cierra: 2 días',
+    ]);
+    // The closing has a place of its own.
+    expect(texts('.side li app-job-facts')[0]).toBe(
+      'Empresa Inventada , Santa Cruz',
+    );
     expect(page.querySelector('[role=img]')?.getAttribute('aria-label')).toBe(
       'Radar con 3 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
     );
@@ -236,7 +273,7 @@ describe('Desk', () => {
       await answerList([aJob(1, 90, {}, { status: 'applied' })]);
       expect(texts('h1')).toEqual(['Hola. Hoy no hay nada nuevo para aplicar']);
       expect(texts('.nothing')).toEqual([
-        `No te queda ninguna por decidir ${NEXT_TEXT} ` +
+        'No te queda ninguna por decidir ' +
           'Si aparece algo que encaje, lo vas a ver acá.',
       ]);
       expect(texts('.empty')).toEqual([

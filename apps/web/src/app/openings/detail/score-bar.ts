@@ -7,7 +7,7 @@ import {
 } from '@angular/core';
 import { Icon } from '../../shared/icon';
 import type { ScoreBar as Bar } from '../domain/score-bar';
-import { isKnownGroup } from '../domain/score-groups';
+import { toneOf } from '../domain/score-groups';
 
 /** How a score is made: its parts in a bar, and then each one in words. */
 @Component({
@@ -25,9 +25,7 @@ export class ScoreBar {
 
   /** Each part with the tone that it has in every place. */
   protected readonly tones = computed(() =>
-    this.bar().groups.map(({ name }) =>
-      isKnownGroup(name) ? `var(--tone-${name})` : 'var(--mute)',
-    ),
+    this.bar().groups.map(({ name }) => toneOf(name)),
   );
 
   /** On the side of the mark with more room for its text. */

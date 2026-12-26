@@ -40,8 +40,23 @@ export function closingOf(opening: WithClosing, now: Date): Closing {
   };
 }
 
+/** As short as it can be, for a job that closes in a few days. */
+export function closingTag(opening: WithClosing, now: Date): Closing | null {
+  const days = daysToClose(opening, now);
+  if (opening.closesAt === null || days === null) return null;
+  const closesAt = new Date(opening.closesAt);
+  return { text: tagText(days, closesAt), isUrgent: days <= URGENT_DAYS };
+}
+
 export function postedText(postedAt: string, now: Date): string {
   return `Publicada el ${dateText(new Date(postedAt), now)}`;
+}
+
+function tagText(days: number, closesAt: Date): string {
+  if (days === 0) return 'Hoy';
+  if (days === 1) return 'Mañana';
+  // Compared with itself, it is always of the current year.
+  return days <= COUNTED_DAYS ? `${days} días` : dateText(closesAt, closesAt);
 }
 
 function textOf(days: number, closesAt: Date, now: Date): string {

@@ -27,17 +27,24 @@
     }
   </div>
 
-  <div class="foot" [class.known]="sitesText() || sources.lastRead()">
+  <div class="foot" [class.known]="sites() || sources.lastRead()">
     @if (sources.lastRead(); as text) {
       <a class="last-read circle-link caps" routerLink="/fuentes">
         <span class="circle"><app-icon name="clock" /></span>
         {{ text }}
       </a>
     }
-    @if (sitesText(); as text) {
+    @if (sites(); as sites) {
       <p>
-        {{ text }} <span class="next">{{ sources.nextRead() }}</span>
+        <app-icon name="globe" />
+        <span
+          ><strong>{{ sites }}</strong> {{ sites === 1 ? 'sitio' : 'sitios'
+          }}<span class="kind">
+            de empleo {{ sites === 1 ? 'revisado' : 'revisados' }}</span
+          ></span
+        >
       </p>
+      <app-next-read />
     }
   </div>
 </div>

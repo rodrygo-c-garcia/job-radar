@@ -7,6 +7,8 @@ export interface ProfileResponse {
   /** When the API read its files. Null without a profile, as `profile`. */
   loadedAt: string | null;
   profile: CandidateProfile | null;
+  /** By the id of each case. An older API does not have them. */
+  caseUrls?: Record<string, string>;
   /** How to call the user, or null when it is not set. */
   displayName: string | null;
   analysis: { isOn: boolean; model: string };
