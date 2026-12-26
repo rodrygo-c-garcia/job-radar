@@ -1,5 +1,5 @@
-import type { FindStoredOpenings } from '../../../openings/application/find-stored-openings.js';
 import { applyFirstFilter } from '../../../openings/application/first-filter.js';
+import type { FindStoredOpeningsUseCase } from '../../../openings/application/use-cases/find-stored-openings.use-case.js';
 import type { DiscardedTitleRepository } from '../../application/discarded-title-repository.js';
 import {
   type CollectedOpening,
@@ -29,7 +29,7 @@ const MIN_UNREADABLE = 3;
 const MAX_KNOWN_TRIES = 3;
 
 export interface TrabajitoDependencies {
-  storedOpenings: Pick<FindStoredOpenings, 'execute'>;
+  storedOpenings: Pick<FindStoredOpeningsUseCase, 'execute'>;
   discardedTitles: DiscardedTitleRepository;
   logger: { warn(message: string): void };
   now: () => Date;

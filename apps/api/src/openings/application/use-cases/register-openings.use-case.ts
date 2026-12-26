@@ -1,8 +1,8 @@
-import { findOpeningChanges } from '../domain/opening-changes.js';
-import type { Opening, PublishedOpening } from '../domain/opening.js';
-import type { OpeningRepository } from './ports/opening-repository.port.js';
+import { findOpeningChanges } from '../../domain/opening-changes.js';
+import type { Opening, PublishedOpening } from '../../domain/opening.js';
+import type { OpeningRepository } from '../ports/opening-repository.port.js';
 
-export type { Opening, PublishedOpening } from '../domain/opening.js';
+export type { Opening, PublishedOpening } from '../../domain/opening.js';
 
 export interface RegisterOpeningsInput {
   sourceId: string;
@@ -22,7 +22,7 @@ export interface RegisteredOpenings {
   reopened: number;
 }
 
-export class RegisterOpenings {
+export class RegisterOpeningsUseCase {
   constructor(private readonly repository: OpeningRepository) {}
 
   async execute(input: RegisterOpeningsInput): Promise<RegisteredOpenings> {

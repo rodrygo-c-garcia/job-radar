@@ -13,12 +13,12 @@ import {
   OPENING_REPOSITORY,
   type OpeningRepository,
 } from '../src/openings/application/ports/opening-repository.port.js';
-import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
-import { FindStoredOpenings } from '../src/openings/application/find-stored-openings.js';
+import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
+import { FindStoredOpeningsUseCase } from '../src/openings/application/use-cases/find-stored-openings.use-case.js';
 import {
   type PublishedOpening,
-  RegisterOpenings,
-} from '../src/openings/application/register-openings.js';
+  RegisterOpeningsUseCase,
+} from '../src/openings/application/use-cases/register-openings.use-case.js';
 import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
 import { toOpening } from '../src/openings/infrastructure/opening.mapper.js';
 import { startTestApp } from './support/start-test-app.js';
@@ -46,16 +46,16 @@ function publish(
   };
 }
 
-describe('RegisterOpenings with PostgreSQL', () => {
+describe('RegisterOpeningsUseCase with PostgreSQL', () => {
   let app: INestApplication;
   let database: DataSource;
-  let registerOpenings: RegisterOpenings;
+  let registerOpenings: RegisterOpeningsUseCase;
   let repository: OpeningRepository;
 
   beforeAll(async () => {
     app = await startTestApp();
     database = app.get(DataSource);
-    registerOpenings = app.get(RegisterOpenings, { strict: false });
+    registerOpenings = app.get(RegisterOpeningsUseCase, { strict: false });
     repository = app.get<OpeningRepository>(OPENING_REPOSITORY, {
       strict: false,
     });
@@ -148,7 +148,9 @@ describe('RegisterOpenings with PostgreSQL', () => {
   });
 
   it('changes nothing when it gets its stored openings again', async () => {
-    const findStoredOpenings = app.get(FindStoredOpenings, { strict: false });
+    const findStoredOpenings = app.get(FindStoredOpeningsUseCase, {
+      strict: false,
+    });
     const rows = (): Promise<unknown> =>
       database.query('SELECT * FROM job_opening ORDER BY id');
     const expired = publish('2', { closesAt: new Date('2026-03-09T12:00Z') });
@@ -175,7 +177,9 @@ describe('RegisterOpenings with PostgreSQL', () => {
   });
 
   it('counts the open openings of a source', async () => {
-    const countOpenOpenings = app.get(CountOpenOpenings, { strict: false });
+    const countOpenOpenings = app.get(CountOpenOpeningsUseCase, {
+      strict: false,
+    });
     await register('source:a', [publish('1'), publish('2')], FIRST);
     await register('source:b', [publish('1')], FIRST);
     expect(await countOpenOpenings.execute('source:a')).toBe(2);

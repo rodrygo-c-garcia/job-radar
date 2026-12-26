@@ -1,10 +1,10 @@
-import type { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
+import type { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
 import type {
   Opening,
   PublishedOpening,
   RegisteredOpenings,
-  RegisterOpenings,
-} from '../../openings/application/register-openings.js';
+  RegisterOpeningsUseCase,
+} from '../../openings/application/use-cases/register-openings.use-case.js';
 import {
   findIncidentChange,
   type IncidentChange,
@@ -37,8 +37,8 @@ export interface SourceCollection {
 /** Reads one source, registers its openings and saves how it went. */
 export class CollectSource {
   constructor(
-    private readonly registerOpenings: RegisterOpenings,
-    private readonly countOpenOpenings: CountOpenOpenings,
+    private readonly registerOpenings: RegisterOpeningsUseCase,
+    private readonly countOpenOpenings: CountOpenOpeningsUseCase,
     private readonly runs: SourceRunRepository,
     private readonly now: () => Date,
   ) {}

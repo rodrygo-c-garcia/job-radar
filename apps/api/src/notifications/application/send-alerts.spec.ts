@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { defer } from '../../../test/support/deferred.js';
-import { ListOpenings } from '../../openings/application/list-openings.js';
+import { ListOpeningsUseCase } from '../../openings/application/use-cases/list-openings.use-case.js';
 import type {
   FoundOpenings,
   OpeningFilters,
@@ -168,7 +168,7 @@ describe('SendAlerts', () => {
   /** Another one on the same history is like a restart of the app. */
   function create() {
     return new SendAlerts({
-      listOpenings: new ListOpenings(reader),
+      listOpenings: new ListOpeningsUseCase(reader),
       findFirstOkRuns: {
         execute: () =>
           Promise.resolve(

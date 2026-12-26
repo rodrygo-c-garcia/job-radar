@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControlledSource } from '../../../test/support/controlled-source.js';
 import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
-import { RegisterOpenings } from '../../openings/application/register-openings.js';
+import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
 import type { Env } from '../../shared/config/env.js';
 import { CollectSource } from '../application/collect-source.js';
 import { CollectSources } from '../application/collect-sources.js';
@@ -37,8 +37,8 @@ describe('ScheduledCollection', () => {
   function create(enabled = true) {
     const openings = new InMemoryOpenings();
     const collectSource = new CollectSource(
-      new RegisterOpenings(openings),
-      new CountOpenOpenings(openings),
+      new RegisterOpeningsUseCase(openings),
+      new CountOpenOpeningsUseCase(openings),
       runs,
       () => NOW,
     );

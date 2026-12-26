@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
-import type { PublishedOpening } from '../domain/opening.js';
-import { RegisterOpenings } from './register-openings.js';
+import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
+import type { PublishedOpening } from '../../domain/opening.js';
+import { RegisterOpeningsUseCase } from './register-openings.use-case.js';
 
 const FIRST = new Date('2026-03-10T11:00:00Z');
 const SECOND = new Date('2026-03-10T15:00:00Z');
@@ -22,13 +22,13 @@ function publish(externalId: string): PublishedOpening {
   };
 }
 
-describe('RegisterOpenings', () => {
+describe('RegisterOpeningsUseCase', () => {
   let repository: InMemoryOpenings;
-  let registerOpenings: RegisterOpenings;
+  let registerOpenings: RegisterOpeningsUseCase;
 
   beforeEach(() => {
     repository = new InMemoryOpenings();
-    registerOpenings = new RegisterOpenings(repository);
+    registerOpenings = new RegisterOpeningsUseCase(repository);
   });
 
   function register(sourceId: string, ids: string[], now: Date) {

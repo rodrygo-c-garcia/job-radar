@@ -17,8 +17,8 @@ import type { CollectedOpening } from '../src/collection/application/job-source.
 import { SourceRunEntity } from '../src/collection/infrastructure/source-run.entity.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
-import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
-import { RegisterOpenings } from '../src/openings/application/register-openings.js';
+import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../src/openings/application/use-cases/register-openings.use-case.js';
 import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
 import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/typeorm-opening-repository.js';
 import type { Env } from '../src/shared/config/env.js';
@@ -126,8 +126,8 @@ describe('time limits of PostgreSQL', () => {
         },
       ],
       new CollectSource(
-        new RegisterOpenings(openings),
-        new CountOpenOpenings(openings),
+        new RegisterOpeningsUseCase(openings),
+        new CountOpenOpeningsUseCase(openings),
         runs,
         now,
       ),

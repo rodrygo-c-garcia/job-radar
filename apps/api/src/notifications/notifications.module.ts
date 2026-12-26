@@ -6,7 +6,7 @@ import { CollectSources } from '../collection/application/collect-sources.js';
 import { FindFirstOkRuns } from '../collection/application/find-first-ok-runs.js';
 import { FindSourceStates } from '../collection/application/find-source-states.js';
 import { CollectionModule } from '../collection/collection.module.js';
-import { ListOpenings } from '../openings/application/list-openings.js';
+import { ListOpeningsUseCase } from '../openings/application/use-cases/list-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import type { Env } from '../shared/config/env.js';
 import type { NotificationHistory } from './application/notification-history.js';
@@ -34,7 +34,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
       inject: [
         ConfigService,
         TELEGRAM_FETCH,
-        ListOpenings,
+        ListOpeningsUseCase,
         FindFirstOkRuns,
         FindSourceStates,
         CollectSources,
@@ -44,7 +44,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
       useFactory: (
         config: ConfigService<Env, true>,
         telegramFetch: typeof fetch,
-        listOpenings: ListOpenings,
+        listOpenings: ListOpeningsUseCase,
         findFirstOkRuns: FindFirstOkRuns,
         findSourceStates: FindSourceStates,
         collection: CollectSources,

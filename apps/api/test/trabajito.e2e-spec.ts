@@ -14,7 +14,7 @@ import { CollectSources } from '../src/collection/application/collect-sources.js
 import { TrabajitoSource } from '../src/collection/infrastructure/trabajito/trabajito-source.js';
 import { TypeOrmDiscardedTitleRepository } from '../src/collection/infrastructure/typeorm-discarded-title-repository.js';
 import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typeorm-source-run-repository.js';
-import { FindStoredOpenings } from '../src/openings/application/find-stored-openings.js';
+import { FindStoredOpeningsUseCase } from '../src/openings/application/use-cases/find-stored-openings.use-case.js';
 import { FakeTrabajito, jobPage, SITE } from './support/fake-trabajito.js';
 import { startTestApp } from './support/start-test-app.js';
 
@@ -61,7 +61,7 @@ describe('Trabajito with PostgreSQL', () => {
   function create(pause?: () => Promise<void>) {
     return new TrabajitoSource(
       {
-        storedOpenings: app.get(FindStoredOpenings, { strict: false }),
+        storedOpenings: app.get(FindStoredOpeningsUseCase, { strict: false }),
         discardedTitles: app.get(TypeOrmDiscardedTitleRepository, {
           strict: false,
         }),

@@ -3,8 +3,8 @@ import { ControlledSource } from '../../../test/support/controlled-source.js';
 import { defer } from '../../../test/support/deferred.js';
 import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
-import { RegisterOpenings } from '../../openings/application/register-openings.js';
+import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
 import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { CollectSource, type SourceCollection } from './collect-source.js';
 import { CollectSources } from './collect-sources.js';
@@ -88,8 +88,8 @@ describe('CollectSources', () => {
     return new CollectSources(
       [a, b, c],
       new CollectSource(
-        new RegisterOpenings(openings),
-        new CountOpenOpenings(openings),
+        new RegisterOpeningsUseCase(openings),
+        new CountOpenOpeningsUseCase(openings),
         runs,
         () => now,
       ),

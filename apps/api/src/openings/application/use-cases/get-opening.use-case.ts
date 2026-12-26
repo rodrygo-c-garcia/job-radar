@@ -1,10 +1,10 @@
 import type {
   OpeningReader,
   StoredOpening,
-} from './ports/opening-reader.port.js';
+} from '../ports/opening-reader.port.js';
 
 /** One stored opening, or null when no opening has that id. */
-export class GetOpening {
+export class GetOpeningUseCase {
   constructor(private readonly reader: OpeningReader) {}
 
   execute(id: number): Promise<StoredOpening | null> {

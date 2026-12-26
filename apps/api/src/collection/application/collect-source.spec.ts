@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.js';
-import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
-import { RegisterOpenings } from '../../openings/application/register-openings.js';
+import { CountOpenOpeningsUseCase } from '../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../openings/application/use-cases/register-openings.use-case.js';
 import { CollectSource } from './collect-source.js';
 import {
   type CollectedOpening,
@@ -43,8 +43,8 @@ describe('CollectSource', () => {
     runs = new InMemorySourceRuns();
     openings = new InMemoryOpenings();
     collectSource = new CollectSource(
-      new RegisterOpenings(openings),
-      new CountOpenOpenings(openings),
+      new RegisterOpeningsUseCase(openings),
+      new CountOpenOpeningsUseCase(openings),
       runs,
       () => now,
     );

@@ -1,9 +1,5 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CountOpenOpenings } from './application/count-open-openings.js';
-import { FindStoredOpenings } from './application/find-stored-openings.js';
-import { GetOpening } from './application/get-opening.js';
-import { ListOpenings } from './application/list-openings.js';
 import {
   OPENING_READER,
   type OpeningReader,
@@ -12,7 +8,11 @@ import {
   OPENING_REPOSITORY,
   type OpeningRepository,
 } from './application/ports/opening-repository.port.js';
-import { RegisterOpenings } from './application/register-openings.js';
+import { CountOpenOpeningsUseCase } from './application/use-cases/count-open-openings.use-case.js';
+import { FindStoredOpeningsUseCase } from './application/use-cases/find-stored-openings.use-case.js';
+import { GetOpeningUseCase } from './application/use-cases/get-opening.use-case.js';
+import { ListOpeningsUseCase } from './application/use-cases/list-openings.use-case.js';
+import { RegisterOpeningsUseCase } from './application/use-cases/register-openings.use-case.js';
 import { OpeningEntity } from './infrastructure/opening.entity.js';
 import { TypeOrmOpeningReader } from './infrastructure/typeorm-opening-reader.js';
 import { TypeOrmOpeningRepository } from './infrastructure/typeorm-opening-repository.js';
@@ -25,39 +25,39 @@ import { OpeningsController } from './presentation/openings.controller.js';
     { provide: OPENING_REPOSITORY, useClass: TypeOrmOpeningRepository },
     { provide: OPENING_READER, useClass: TypeOrmOpeningReader },
     {
-      provide: RegisterOpenings,
+      provide: RegisterOpeningsUseCase,
       inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
-        new RegisterOpenings(repository),
+        new RegisterOpeningsUseCase(repository),
     },
     {
-      provide: CountOpenOpenings,
+      provide: CountOpenOpeningsUseCase,
       inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
-        new CountOpenOpenings(repository),
+        new CountOpenOpeningsUseCase(repository),
     },
     {
-      provide: FindStoredOpenings,
+      provide: FindStoredOpeningsUseCase,
       inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
-        new FindStoredOpenings(repository),
+        new FindStoredOpeningsUseCase(repository),
     },
     {
-      provide: ListOpenings,
+      provide: ListOpeningsUseCase,
       inject: [OPENING_READER],
-      useFactory: (reader: OpeningReader) => new ListOpenings(reader),
+      useFactory: (reader: OpeningReader) => new ListOpeningsUseCase(reader),
     },
     {
-      provide: GetOpening,
+      provide: GetOpeningUseCase,
       inject: [OPENING_READER],
-      useFactory: (reader: OpeningReader) => new GetOpening(reader),
+      useFactory: (reader: OpeningReader) => new GetOpeningUseCase(reader),
     },
   ],
   exports: [
-    RegisterOpenings,
-    CountOpenOpenings,
-    FindStoredOpenings,
-    ListOpenings,
+    RegisterOpeningsUseCase,
+    CountOpenOpeningsUseCase,
+    FindStoredOpeningsUseCase,
+    ListOpeningsUseCase,
   ],
 })
 export class OpeningsModule {}

@@ -6,7 +6,7 @@ import {
   SITE,
   sitemapOf,
 } from '../../../../test/support/fake-trabajito.js';
-import type { Opening } from '../../../openings/application/register-openings.js';
+import type { Opening } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
   type CollectedOpening,
   ReadStoppedError,

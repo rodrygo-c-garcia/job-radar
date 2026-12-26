@@ -1,8 +1,8 @@
 import { Logger, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { CountOpenOpenings } from '../openings/application/count-open-openings.js';
-import { FindStoredOpenings } from '../openings/application/find-stored-openings.js';
-import { RegisterOpenings } from '../openings/application/register-openings.js';
+import { CountOpenOpeningsUseCase } from '../openings/application/use-cases/count-open-openings.use-case.js';
+import { FindStoredOpeningsUseCase } from '../openings/application/use-cases/find-stored-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../openings/application/use-cases/register-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import { CollectSource } from './application/collect-source.js';
 import { CollectSources } from './application/collect-sources.js';
@@ -33,10 +33,14 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
     TypeOrmDiscardedTitleRepository,
     {
       provide: CollectSource,
-      inject: [RegisterOpenings, CountOpenOpenings, TypeOrmSourceRunRepository],
+      inject: [
+        RegisterOpeningsUseCase,
+        CountOpenOpeningsUseCase,
+        TypeOrmSourceRunRepository,
+      ],
       useFactory: (
-        registerOpenings: RegisterOpenings,
-        countOpenOpenings: CountOpenOpenings,
+        registerOpenings: RegisterOpeningsUseCase,
+        countOpenOpenings: CountOpenOpeningsUseCase,
         runs: SourceRunRepository,
       ) =>
         new CollectSource(
@@ -53,9 +57,9 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
     },
     {
       provide: JOB_SOURCES,
-      inject: [FindStoredOpenings, TypeOrmDiscardedTitleRepository],
+      inject: [FindStoredOpeningsUseCase, TypeOrmDiscardedTitleRepository],
       useFactory: (
-        storedOpenings: FindStoredOpenings,
+        storedOpenings: FindStoredOpeningsUseCase,
         discardedTitles: DiscardedTitleRepository,
       ) =>
         createJobSources({
