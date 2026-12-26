@@ -6,6 +6,13 @@ export interface SkillList {
   names: string[];
 }
 
+/** The profile is written by hand, and these are common in English. */
+const MODALITIES = new Map([
+  ['on-site', 'Presencial'],
+  ['hybrid', 'Híbrido'],
+  ['remote', 'Remoto'],
+]);
+
 export interface Fact {
   name: string;
   value: string;
@@ -40,7 +47,10 @@ export function searchFacts(profile: CandidateProfile): Fact[] {
   return [
     { name: 'Puesto', value: profile.target },
     { name: 'Dónde', value: profile.cities.join(', ') },
-    { name: 'Modalidad', value: profile.modalities.join(', ') },
+    {
+      name: 'Modalidad',
+      value: profile.modalities.map(modalityText).join(', '),
+    },
     { name: 'Experiencia', value: yearsText(profile.yearsOfExperience) },
     { name: 'Estudios', value: profile.degree },
     { name: 'Español', value: profile.languages.spanish },
@@ -60,4 +70,8 @@ function yearsText(years: number): string {
 
 function toKey(name: string): string {
   return name.toLowerCase();
+}
+
+function modalityText(name: string): string {
+  return MODALITIES.get(name.toLowerCase()) ?? name;
 }

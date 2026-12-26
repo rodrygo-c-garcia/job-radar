@@ -54,6 +54,14 @@ describe('searchFacts', () => {
     expect(facts).toContainEqual({ name: 'Experiencia', value });
   });
 
+  it('says in Spanish the usual names of a modality', () => {
+    const modalities = ['on-site', 'Hybrid', 'remote', 'Por turnos'];
+    expect(searchFacts(aProfile({ modalities }))).toContainEqual({
+      name: 'Modalidad',
+      value: 'Presencial, Híbrido, Remoto, Por turnos',
+    });
+  });
+
   it('leaves out what is empty', () => {
     const names = searchFacts(
       aProfile({ cities: [], modalities: [], degree: '' }),
