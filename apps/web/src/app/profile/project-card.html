@@ -1,0 +1,18 @@
+<div class="logos">
+  @for (name of signs(); track name) {
+    <app-technology-sign [name]="name" />
+  }
+</div>
+<h3>{{ project().name }}</h3>
+<div class="state">
+  <span>{{ project().year }}</span>
+  <span class="tag" [class.low]="!isLive()">{{ project().status }}</span>
+</div>
+<p>{{ project().summary }}</p>
+<p class="stack">{{ project().stack.join(', ') }}</p>
+@if (project().planned.length > 0) {
+  <p class="planned">
+    <strong>Planeado:</strong> {{ project().planned.join(', ') }}. Todavía no
+    cuenta.
+  </p>
+}

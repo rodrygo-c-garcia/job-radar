@@ -29,30 +29,47 @@ describe('ProfilePage', () => {
       'Nunca le llegan tu nombre, tu teléfono ni tu correo.',
     );
     expect(texts('h2')).toEqual([
-      'Lo que sabés hacer',
-      'Todavía sin confirmar',
-      'Límites que tiene en cuenta',
-      'Cuándo te avisa',
+      'Lo que más usás',
       'El análisis',
+      'Cuándo te avisa',
       'Qué buscás',
       'Dónde trabajaste',
       'Proyectos que puede citar',
     ]);
+    expect(texts('.main-skills li')).toEqual(['Java', 'Spring Boot']);
     expect(texts('.unsure li')).toEqual(['Kubernetes', 'AWS']);
     expect(texts('.levels li')).toEqual([
       'Menos de 50 Se guarda',
       '50 a 74 Te avisa',
       '75 o más Aplicá ya',
     ]);
+    expect(texts('.timeline li')).toEqual([
+      'Desarrolladora backend Hoteles Inventados 2022 - 2025',
+    ]);
     expect(texts('.cards li')).toEqual([
-      'Inventario Simple 2024. En producción ' +
+      'Inventario Simple 2024 En producción ' +
         'Inventario para tiendas pequeñas. Java, Angular ' +
-        'Planeado, no cuenta: Redis',
+        'Planeado: Redis. Todavía no cuenta.',
     ]);
     // The API does not give their addresses.
     expect(page.querySelectorAll('.cards a')).toHaveLength(0);
-    expect(texts('.side')[0]).toContain('Está prendido.');
-    expect(texts('.side')[0]).toContain('some-model');
+    expect(texts('.status.on')).toEqual(['Activo']);
+    expect(texts('.side .card')[0]).toContain('Modelo: some-model');
+  });
+
+  it('has the logo of a technology, or the icon of its kind', async () => {
+    const { page } = await openProfile(anAnswer());
+    const [java, spring] = page.querySelectorAll(
+      '.main-skills app-technology-sign',
+    );
+    expect(java?.classList.contains('quiet')).toBe(true);
+    expect(java?.querySelector('app-icon')).not.toBeNull();
+    expect(spring?.classList.contains('quiet')).toBe(false);
+    expect(spring?.querySelector('path')?.getAttribute('fill')).toMatch(
+      /^#[\dA-F]{6}$/,
+    );
+    // Java has no logo, but its name is with the others.
+    expect(page.querySelectorAll('.cards app-technology-sign')).toHaveLength(1);
   });
 
   it('uses the lowest score of the API', async () => {
@@ -72,9 +89,9 @@ describe('ProfilePage', () => {
       }),
     );
     expect(texts('h2')).toEqual([
-      'Lo que sabés hacer',
-      'Cuándo te avisa',
+      'Lo que más usás',
       'El análisis',
+      'Cuándo te avisa',
       'Qué buscás',
     ]);
   });
@@ -83,7 +100,9 @@ describe('ProfilePage', () => {
     const { texts } = await openProfile(
       anAnswer({ analysis: { isOn: false, model: 'some-model' } }),
     );
-    expect(texts('.side')[0]).toContain('falta GEMINI_API_KEY');
+    expect(texts('.status')).toEqual(['Apagado']);
+    expect(texts('.status.on')).toEqual([]);
+    expect(texts('.side')[0]).toContain('Falta GEMINI_API_KEY');
   });
 
   it('says how to add a profile', async () => {
@@ -97,12 +116,12 @@ describe('ProfilePage', () => {
     expect(texts('.page-head .tag')).toEqual(['Sin perfil']);
     expect(texts('h2')).toEqual([
       'Todavía no hay un perfil',
-      'Cuándo te avisa',
       'El análisis',
+      'Cuándo te avisa',
     ]);
-    expect(texts('ol li')).toHaveLength(3);
+    expect(texts('.steps li')).toHaveLength(3);
     expect(texts('.side')[0]).toContain(
-      'Está apagado hasta que haya un perfil',
+      'Apagado Se prende cuando haya un perfil.',
     );
   });
 

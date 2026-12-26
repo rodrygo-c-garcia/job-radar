@@ -4,17 +4,33 @@ import {
   computed,
   inject,
 } from '@angular/core';
+import { SCORE_RULES } from '../shared/domain/score-rules';
+import { Icon, type IconName } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
-import { loadedText, searchFacts, skillLists } from './domain/profile-text';
+import {
+  type FactKind,
+  isCurrent,
+  loadedText,
+  searchFacts,
+  skillLists,
+} from './domain/profile-text';
 import { Profile } from './profile';
+import { ProjectCard } from './project-card';
+import { TechnologySign } from './technology-sign';
 
-/** The lowest score of "Aplicá ya", as in the groups of the desk. */
-const APPLY_SCORE = 75;
+const FACT_ICONS: Record<FactKind, IconName> = {
+  target: 'briefcase',
+  place: 'pin',
+  modality: 'house',
+  years: 'medal',
+  degree: 'degree',
+  language: 'speech',
+};
 
 /** What the AI knows of the user, read only. */
 @Component({
   selector: 'app-profile-page',
-  imports: [LoadError],
+  imports: [Icon, LoadError, ProjectCard, TechnologySign],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',
@@ -22,7 +38,9 @@ const APPLY_SCORE = 75;
 export class ProfilePage {
   protected readonly source = inject(Profile);
 
-  protected readonly applyScore = APPLY_SCORE;
+  protected readonly applyScore = SCORE_RULES.minimums.apply;
+  protected readonly factIcons = FACT_ICONS;
+  protected readonly isCurrent = isCurrent;
   protected readonly known = computed(() => {
     const reading = this.source.last();
     if (!reading) return null;
@@ -33,7 +51,7 @@ export class ProfilePage {
       loaded: loadedAt && loadedText(loadedAt, reading.at),
       profile: profile && {
         ...profile,
-        skillLists: skillLists(profile),
+        skills: skillLists(profile),
         facts: searchFacts(profile),
       },
     };
