@@ -17,7 +17,19 @@ export interface PendingOpening {
   firstSeenAt: Date;
 }
 
-/** What a message says about an opening. The texts are as published. */
+/**
+ * The openings of one job, one for each source that publishes it. The message
+ * is about the first one, and has the links of all.
+ */
+export type PendingJob = readonly [PendingOpening, ...PendingOpening[]];
+
+/** Another source of the same job. */
+export interface OpeningTwin {
+  id: number;
+  url: string;
+}
+
+/** What a message says about a job. The texts are as published. */
 export interface AlertedOpening {
   id: number;
   title: string;
@@ -27,6 +39,7 @@ export interface AlertedOpening {
   postedOn: string;
   closesOn: string | null;
   url: string;
+  twins: OpeningTwin[];
 }
 
 /**
@@ -40,7 +53,7 @@ export type OpeningAlert =
 
 export interface PendingAlerts {
   /** Newest posting first. */
-  pending: readonly PendingOpening[];
+  pending: readonly PendingJob[];
   /** When the first `ok` run of each source started, by source id. */
   firstOkRuns: ReadonlyMap<string, Date>;
   /** Whether any opening was ever notified. */
@@ -58,12 +71,15 @@ export function findOpeningAlerts({
 }: PendingAlerts): OpeningAlert[] {
   const together: AlertedOpening[] = [];
   const alone: OpeningAlert[] = [];
-  for (const opening of pending) {
-    if (!anyNotified || wasAlreadyThere(opening, firstOkRuns)) {
-      together.push(toAlerted(opening));
+  for (const job of pending) {
+    // What is new in one source is news, even if another one starts with it.
+    const isNews =
+      anyNotified && job.some((one) => !wasAlreadyThere(one, firstOkRuns));
+    if (!isNews) {
+      together.push(toAlerted(job));
     } else {
       // A chat shows the last message first, so the newest one goes last.
-      alone.unshift({ kind: 'opening', openings: [toAlerted(opening)] });
+      alone.unshift({ kind: 'opening', openings: [toAlerted(job)] });
     }
   }
   if (together.length === 0) return alone;
@@ -79,14 +95,26 @@ function wasAlreadyThere(
   return !firstOk || firstSeenAt.getTime() <= firstOk.getTime();
 }
 
-function toAlerted(opening: PendingOpening): AlertedOpening {
+/** Every opening that a message tells, with the twins. */
+export function toldOpeningIds({ openings }: OpeningAlert): number[] {
+  return openings.flatMap(({ id, twins }) => [
+    id,
+    ...twins.map((twin) => twin.id),
+  ]);
+}
+
+function toAlerted(job: PendingJob): AlertedOpening {
+  const [opening, ...twins] = job;
+  // Not every source publishes it.
+  const closesAt = job.find((one) => one.closesAt)?.closesAt ?? null;
   return {
     id: opening.id,
     title: opening.title,
     company: opening.company,
     city: opening.location,
     postedOn: toDay(opening.postedAt),
-    closesOn: opening.closesAt && toDay(opening.closesAt),
+    closesOn: closesAt && toDay(closesAt),
     url: opening.url,
+    twins: twins.map(({ id, url }) => ({ id, url })),
   };
 }

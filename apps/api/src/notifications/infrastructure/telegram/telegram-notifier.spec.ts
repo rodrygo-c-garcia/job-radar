@@ -17,6 +17,7 @@ const ALERT: OpeningAlert = {
       postedOn: '12/05/2026',
       closesOn: null,
       url: 'https://example.com/1',
+      twins: [],
     },
   ],
 };

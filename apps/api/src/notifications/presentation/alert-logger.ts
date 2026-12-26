@@ -1,6 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import type { AlertReporter } from '../application/alert-reporter.js';
 import type { Alert } from '../domain/alert.js';
+import type { AlertedOpening } from '../domain/opening-alerts.js';
 import type { SourceAlert } from '../domain/source-alerts.js';
 
 /** Writes the alerts to the log, one line per message. */
@@ -19,6 +20,12 @@ export class AlertLogger implements AlertReporter {
     );
   }
 
+  repeated(openingId: number, notifiedId: number): void {
+    this.logger.log(
+      `Alert not needed: opening ${openingId} is the same job as ${notifiedId}, already notified`,
+    );
+  }
+
   failed(reason: string): void {
     this.logger.warn(
       `The alerts wait and are tried again every minute. ${oneLine(reason)}`,
@@ -30,9 +37,9 @@ export class AlertLogger implements AlertReporter {
 function describe(alert: Alert): string {
   switch (alert.kind) {
     case 'opening':
-      return `opening ${alert.openings[0].id}`;
+      return `opening ${idsOf(alert.openings[0])}`;
     case 'summary': {
-      const ids = alert.openings.map(({ id }) => id).join(', ');
+      const ids = alert.openings.map(idsOf).join(', ');
       return `summary of ${alert.openings.length} openings (${ids})`;
     }
     case 'source-down':
@@ -40,6 +47,11 @@ function describe(alert: Alert): string {
     case 'source-recovered':
       return `sources recovered (${sourceIds(alert)})`;
   }
+}
+
+/** The openings of one job, as 7+9. */
+function idsOf({ id, twins }: AlertedOpening): string {
+  return [id, ...twins.map((twin) => twin.id)].join('+');
 }
 
 function sourceIds({ sources }: SourceAlert): string {

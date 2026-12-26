@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   findOpeningAlerts,
   type OpeningAlert,
+  type PendingJob,
   type PendingOpening,
 } from './opening-alerts.js';
 
@@ -26,7 +27,7 @@ function pending(
   };
 }
 
-/** Each message as its kind and the ids of its openings. */
+/** Each message as its kind and the ids of its openings, without the twins. */
 function idsOf(alerts: OpeningAlert[]) {
   return alerts.map((alert) => [
     alert.kind,
@@ -40,8 +41,16 @@ describe('findOpeningAlerts', () => {
     ['source:b', LATER],
   ]);
 
+  function findJobs(pending: PendingJob[], anyNotified = true) {
+    return findOpeningAlerts({ pending, firstOkRuns, anyNotified });
+  }
+
+  /** Each opening is a job without twins. */
   function find(openings: PendingOpening[], anyNotified = true) {
-    return findOpeningAlerts({ pending: openings, firstOkRuns, anyNotified });
+    return findJobs(
+      openings.map((opening) => [opening]),
+      anyNotified,
+    );
   }
 
   it('has nothing to say without pending openings', () => {
@@ -104,6 +113,7 @@ describe('findOpeningAlerts', () => {
           postedOn: '28/02/2026',
           closesOn: '01/04/2026',
           url: 'https://example.com/7',
+          twins: [],
         },
       ],
     });
@@ -111,5 +121,57 @@ describe('findOpeningAlerts', () => {
 
   it('has no closing day when the source does not publish it', () => {
     expect(find([pending(1)])[0]?.openings[0]?.closesOn).toBeNull();
+  });
+
+  describe('of a job in two sources', () => {
+    const twin = (id: number, changes: Partial<PendingOpening> = {}) =>
+      pending(id, { sourceId: 'source:b', firstSeenAt: LATER, ...changes });
+
+    it('is one message about the first opening, with the link of the other', () => {
+      const alerts = findJobs([[pending(1), twin(2, { company: 'Otra' })]]);
+      expect(alerts).toHaveLength(1);
+      expect(alerts[0]?.openings[0]).toMatchObject({
+        id: 1,
+        company: 'Empresa Inventada',
+        url: 'https://example.com/1',
+        twins: [{ id: 2, url: 'https://example.com/2' }],
+      });
+    });
+
+    it('is one opening of the summary', () => {
+      const alerts = findJobs([[pending(1), twin(2)], [pending(3)]], false);
+      expect(idsOf(alerts)).toEqual([['summary', 1, 3]]);
+      expect(alerts[0]?.openings.map(({ twins }) => twins.length)).toEqual([
+        1, 0,
+      ]);
+    });
+
+    it('goes to the summary only if every source already had it', () => {
+      const old = pending(1, { firstSeenAt: FIRST_OK });
+      const isNew = pending(3);
+      expect(
+        idsOf(
+          findJobs([
+            [old, twin(2)],
+            [twin(4), isNew],
+          ]),
+        ),
+      ).toEqual([
+        ['summary', 1],
+        ['opening', 4],
+      ]);
+    });
+
+    it('has the closing day of whoever publishes it, the first one first', () => {
+      const closesAt = new Date('2026-04-01T23:59:59-04:00');
+      const later = new Date('2026-05-01T23:59:59-04:00');
+      const closing = (first: Date | null, second: Date | null) =>
+        findJobs([
+          [pending(1, { closesAt: first }), twin(2, { closesAt: second })],
+        ])[0]?.openings[0]?.closesOn;
+      expect(closing(null, closesAt)).toBe('01/04/2026');
+      expect(closing(later, closesAt)).toBe('01/05/2026');
+      expect(closing(null, null)).toBeNull();
+    });
   });
 });

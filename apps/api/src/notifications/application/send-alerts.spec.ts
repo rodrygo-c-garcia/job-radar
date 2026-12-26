@@ -98,10 +98,13 @@ class InMemoryHistory implements NotificationHistory {
   }
 }
 
+/** With the twins of each opening, as "opening 1+2". */
 const textOf = (alert: Alert) => {
   const about =
     'openings' in alert
-      ? alert.openings.map(({ id }) => id)
+      ? alert.openings.map(({ id, twins }) =>
+          [id, ...twins.map((twin) => twin.id)].join('+'),
+        )
       : alert.sources.map(({ sourceId }) => sourceId);
   return `${alert.kind} ${about.join(',')}`;
 };
@@ -126,6 +129,10 @@ class RecordingReporter implements AlertReporter {
 
   rejected(alert: Alert, reason: string): void {
     this.events.push(`rejected ${textOf(alert)}: ${reason}`);
+  }
+
+  repeated(openingId: number, notifiedId: number): void {
+    this.events.push(`repeated ${openingId} of ${notifiedId}`);
   }
 
   failed(reason: string): void {
@@ -163,7 +170,13 @@ describe('SendAlerts', () => {
     return new SendAlerts({
       listOpenings: new ListOpenings(reader),
       findFirstOkRuns: {
-        execute: () => Promise.resolve(new Map([['source:a', FIRST_OK]])),
+        execute: () =>
+          Promise.resolve(
+            new Map([
+              ['source:a', FIRST_OK],
+              ['source:b', FIRST_OK],
+            ]),
+          ),
       },
       findSourceStates: { execute: () => Promise.resolve(sources) },
       collection,
@@ -252,6 +265,135 @@ describe('SendAlerts', () => {
       expect(history.saved).toEqual([]);
       await sendAlerts.execute();
       expect(notifier.sent).toEqual(['summary 2,1', 'summary 2,1']);
+    });
+  });
+
+  describe('a job in two sources', () => {
+    /** Equal ones, so the source is what makes them twins or not. */
+    const job = (id: number, sourceId: string, changes = {}) =>
+      stored(id, { title: 'Senior Data Analyst', sourceId, ...changes });
+    const a = (id: number, changes = {}) => job(id, 'source:a', changes);
+    const b = (id: number, changes = {}) => job(id, 'source:b', changes);
+
+    it('shares the message when it is found together, and saves both', async () => {
+      notifyBefore();
+      reader.openings = [b(3), stored(2), a(1)];
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 2', 'opening 3+1']);
+      expect(savedNow()).toEqual(['2 accepted', '3 accepted', '1 accepted']);
+    });
+
+    it('shares the line of the first summary, and saves both', async () => {
+      reader.openings = [b(3), stored(2), a(1)];
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['summary 3+1,2']);
+      expect(savedNow()).toEqual(['3 accepted', '1 accepted', '2 accepted']);
+    });
+
+    it('sends nothing for one that appears later, and saves it as repeated', async () => {
+      notifyBefore();
+      reader.openings = [a(1)];
+      await sendAlerts.execute();
+      reader.openings = [b(2), a(1)];
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+      expect(history.saved.at(-1)).toEqual({
+        openingId: 2,
+        status: 'repeated',
+        createdAt: NOW,
+      });
+      expect(savedNow()).toEqual(['1 accepted', '2 repeated']);
+      expect(reporter.events).toEqual([
+        'accepted opening 1',
+        'repeated 2 of 1',
+      ]);
+    });
+
+    it('leaves out of the summary of a new source what was already sent', async () => {
+      notifyBefore(1);
+      const fromNew = { sourceId: 'source:new' };
+      reader.openings = [stored(4, fromNew), stored(3, fromNew), a(1)];
+      reader.openings.push(job(2, 'source:new'));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 4,3']);
+      expect(savedNow()).toEqual(['2 repeated', '4 accepted', '3 accepted']);
+    });
+
+    it('knows a notified twin that would not be alerted now', async () => {
+      notifyBefore(1);
+      reader.openings = [b(2), a(1, { topic: 'other' })];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      expect(savedNow()).toEqual(['2 repeated']);
+    });
+
+    it('is told again when its notified twin already closed', async () => {
+      notifyBefore(1);
+      reader.openings = [b(2), a(1, { closedAt: LATER })];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 2']);
+      expect(savedNow()).toEqual(['2 accepted']);
+    });
+
+    it('is told when Telegram rejected its twin, which nobody saw', async () => {
+      notifyBefore();
+      history.saved.push({
+        openingId: 1,
+        status: 'rejected',
+        createdAt: FIRST_OK,
+      });
+      reader.openings = [b(2), a(1)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 2']);
+    });
+
+    it('is told for each equal opening of one source', async () => {
+      notifyBefore();
+      reader.openings = [b(3), a(2), a(1)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 3+2']);
+
+      // The one of the other source already has its twin.
+      reader.openings.unshift(a(4));
+      await sendAlerts.execute();
+      expect(notifier.sent.slice(2)).toEqual(['opening 4']);
+    });
+
+    it('is still one after a try that failed, also if the twin came later', async () => {
+      notifyBefore();
+      reader.openings = [a(1)];
+      notifier.answers = [{ status: 'failed', reason: 'no network' }];
+      await sendAlerts.execute();
+      reader.openings = [b(2), a(1)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2+1']);
+      expect(savedNow()).toEqual(['2 accepted', '1 accepted']);
+    });
+
+    it('is rejected whole', async () => {
+      notifyBefore();
+      reader.openings = [b(2), a(1)];
+      notifier.answers = [{ status: 'rejected', reason: 'bad text' }];
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 2+1']);
+      expect(savedNow()).toEqual(['2 rejected', '1 rejected']);
+    });
+
+    it('stays silent when the repeated one could not be saved', async () => {
+      notifyBefore(1);
+      reader.openings = [b(2), a(1)];
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      expect(reporter.events).toEqual([]);
+      history.error = null;
+      await create().execute();
+      expect(notifier.sent).toEqual([]);
+      expect(savedNow()).toEqual(['2 repeated']);
     });
   });
 

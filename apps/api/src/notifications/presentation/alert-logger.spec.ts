@@ -10,6 +10,7 @@ const opening = (id: number): AlertedOpening => ({
   postedOn: '12/05/2026',
   closesOn: null,
   url: 'https://example.com/',
+  twins: [],
 });
 
 function setup() {
@@ -25,6 +26,25 @@ describe('AlertLogger', () => {
     expect(logger.log.mock.calls).toEqual([
       ['Alert sent: summary of 2 openings (7, 3)'],
       ['Alert sent: opening 9'],
+    ]);
+  });
+
+  it('writes the openings of the same job together', () => {
+    const { logger, reporter } = setup();
+    const job = { ...opening(7), twins: [{ id: 9, url: 'https://b.com/' }] };
+    reporter.accepted({ kind: 'summary', openings: [job, opening(3)] });
+    reporter.accepted({ kind: 'opening', openings: [job] });
+    expect(logger.log.mock.calls).toEqual([
+      ['Alert sent: summary of 2 openings (7+9, 3)'],
+      ['Alert sent: opening 7+9'],
+    ]);
+  });
+
+  it('writes which opening needed no message, and why', () => {
+    const { logger, reporter } = setup();
+    reporter.repeated(9, 7);
+    expect(logger.log.mock.calls).toEqual([
+      ['Alert not needed: opening 9 is the same job as 7, already notified'],
     ]);
   });
 
