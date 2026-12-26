@@ -1,5 +1,13 @@
 <div class="top">
-  <h2>{{ source().name }}</h2>
+  <h2>
+    <a
+      [href]="'https://' + source().name"
+      target="_blank"
+      rel="noopener"
+      [attr.aria-label]="'Abrir ' + source().name + ' en otra pestaña'"
+      >{{ source().name }}<app-icon name="arrow-up-right"
+    /></a>
+  </h2>
   <button
     class="switch"
     type="button"

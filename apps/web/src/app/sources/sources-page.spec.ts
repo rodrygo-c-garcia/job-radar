@@ -44,6 +44,18 @@ describe('SourcesPage', () => {
     ]);
   });
 
+  it('opens each site in another tab, also when it is off', async () => {
+    const { answerSources, page } = await openPanel('/fuentes');
+    await answerSources([aSource({ name: 'uno.example', enabled: false })]);
+    const link = page.querySelector<HTMLAnchorElement>('h2 a');
+    expect(link?.href).toBe('https://uno.example/');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener');
+    expect(link?.getAttribute('aria-label')).toBe(
+      'Abrir uno.example en otra pestaña',
+    );
+  });
+
   it('turns one off at once', async () => {
     const { answerSources, api, click, texts } = await openPanel('/fuentes');
     await answerSources([aSource({ id: 'a' })]);
