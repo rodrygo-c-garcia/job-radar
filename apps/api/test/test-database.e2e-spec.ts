@@ -1,8 +1,15 @@
 import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
 import { DataSource } from 'typeorm';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { startTestApp } from './support/start-test-app.js';
 import {
   recreateTestDatabase,
   testDatabaseName,
@@ -12,13 +19,7 @@ describe('database of the end-to-end tests', () => {
   let app: INestApplication;
 
   beforeAll(async () => {
-    // Checked before the app connects and applies migrations.
-    expect(process.env.POSTGRES_DB).toMatch(/_test$/);
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication();
-    await app.init();
+    app = await startTestApp();
   });
 
   afterAll(async () => {
@@ -31,6 +32,30 @@ describe('database of the end-to-end tests', () => {
       .query('SELECT current_database() AS name');
     expect(rows).toEqual([{ name: expect.stringMatching(/_test$/) }]);
   });
+});
+
+describe('startTestApp', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each(['job_radar', 'job_radar_test_old'])(
+    'refuses to start on "%s"',
+    async (name) => {
+      // Nothing listens there, so a broken check could not write anything.
+      vi.stubEnv('POSTGRES_HOST', '127.0.0.1');
+      vi.stubEnv('POSTGRES_PORT', '1');
+      vi.stubEnv('POSTGRES_DB', name);
+      // The settings are read when their module loads, so it loads again.
+      vi.resetModules();
+      const reloaded = await import('./support/start-test-app.js');
+
+      await expect(reloaded.startTestApp()).rejects.toThrow(
+        `Refusing to start on "${name}"`,
+      );
+    },
+  );
 });
 
 describe('recreateTestDatabase', () => {
