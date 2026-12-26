@@ -75,15 +75,6 @@ export class TypeOrmOpeningReader implements OpeningReader, OpeningLookup {
     return entity && toStoredOpening(entity);
   }
 
-  async findIds(status: OpeningFilters['status']): Promise<number[]> {
-    const query = this.openings
-      .createQueryBuilder('opening')
-      .select('opening.id', 'id');
-    filterByStatus(query, status);
-    const rows = await query.getRawMany<{ id: number }>();
-    return rows.map(({ id }) => id);
-  }
-
   async findByIds(ids: readonly number[]): Promise<StoredOpening[]> {
     const entities = await this.openings.findBy({ id: In(ids) });
     return entities.map(toStoredOpening);
