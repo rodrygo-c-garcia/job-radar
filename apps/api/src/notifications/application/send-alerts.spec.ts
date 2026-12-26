@@ -14,8 +14,8 @@ import type {
   NotificationHistory,
   OpeningNotification,
   SourceNotification,
-} from './notification-history.js';
-import type { Delivery, Notifier } from './notifier.js';
+} from './ports/notification-history.port.js';
+import type { Delivery, Notifier } from './ports/notifier.port.js';
 import { SendAlerts } from './send-alerts.js';
 
 const FIRST_OK = new Date('2026-03-10T07:00:00-04:00');

@@ -1,4 +1,4 @@
-import type { Alert } from '../domain/alert.js';
+import type { Alert } from '../../domain/alert.js';
 
 /**
  * What happened with a message:
@@ -16,6 +16,8 @@ export type Delivery =
       /** How long the channel asked to wait. */
       retryAfterMs?: number;
     };
+
+export const NOTIFIER = Symbol('NOTIFIER');
 
 /** A channel that reaches the candidate, such as Telegram. */
 export interface Notifier {

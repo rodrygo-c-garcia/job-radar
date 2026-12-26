@@ -5,7 +5,7 @@ import type {
   NotificationHistory,
   OpeningNotification,
   SourceNotification,
-} from '../application/notification-history.js';
+} from '../application/ports/notification-history.port.js';
 import type { NotifiedIncident } from '../domain/source-alerts.js';
 import { NotificationEntity } from './notification.entity.js';
 

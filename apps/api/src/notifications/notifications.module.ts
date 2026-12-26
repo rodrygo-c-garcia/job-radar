@@ -9,7 +9,11 @@ import { CollectionModule } from '../collection/collection.module.js';
 import { ListOpeningsUseCase } from '../openings/application/use-cases/list-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import type { Env } from '../shared/config/env.js';
-import type { NotificationHistory } from './application/notification-history.js';
+import {
+  NOTIFICATION_HISTORY,
+  type NotificationHistory,
+} from './application/ports/notification-history.port.js';
+import { NOTIFIER, type Notifier } from './application/ports/notifier.port.js';
 import { SendAlerts } from './application/send-alerts.js';
 import { NotificationEntity } from './infrastructure/notification.entity.js';
 import { TelegramNotifier } from './infrastructure/telegram/telegram-notifier.js';
@@ -27,41 +31,51 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
     CollectionModule,
   ],
   providers: [
-    TypeOrmNotificationHistory,
+    { provide: NOTIFICATION_HISTORY, useClass: TypeOrmNotificationHistory },
     { provide: TELEGRAM_FETCH, useFactory: () => fetch },
+    {
+      provide: NOTIFIER,
+      inject: [ConfigService, TELEGRAM_FETCH],
+      // Null without settings.
+      useFactory: (
+        config: ConfigService<Env, true>,
+        telegramFetch: typeof fetch,
+      ): Notifier | null => {
+        const token = config.get('TELEGRAM_BOT_TOKEN', { infer: true });
+        const chatId = config.get('TELEGRAM_CHAT_ID', { infer: true });
+        if (!token || !chatId) return null;
+        return new TelegramNotifier(
+          { token, chatId },
+          { fetch: telegramFetch },
+        );
+      },
+    },
     {
       provide: SendAlerts,
       inject: [
-        ConfigService,
-        TELEGRAM_FETCH,
+        NOTIFIER,
         ListOpeningsUseCase,
         FindFirstOkRunsUseCase,
         FindSourceStatesUseCase,
         CollectSourcesUseCase,
-        TypeOrmNotificationHistory,
+        NOTIFICATION_HISTORY,
       ],
-      // Null without settings: the alerts are off and nothing is marked.
+      // Null without a notifier: the alerts are off and nothing is marked.
       useFactory: (
-        config: ConfigService<Env, true>,
-        telegramFetch: typeof fetch,
+        notifier: Notifier | null,
         listOpenings: ListOpeningsUseCase,
         findFirstOkRuns: FindFirstOkRunsUseCase,
         findSourceStates: FindSourceStatesUseCase,
         collection: CollectSourcesUseCase,
         history: NotificationHistory,
       ): SendAlerts | null => {
-        const token = config.get('TELEGRAM_BOT_TOKEN', { infer: true });
-        const chatId = config.get('TELEGRAM_CHAT_ID', { infer: true });
-        if (!token || !chatId) return null;
+        if (!notifier) return null;
         return new SendAlerts({
           listOpenings,
           findFirstOkRuns,
           findSourceStates,
           collection,
-          notifier: new TelegramNotifier(
-            { token, chatId },
-            { fetch: telegramFetch },
-          ),
+          notifier,
           history,
           reporter: new AlertLogger(new Logger(SendAlerts.name)),
           now: () => new Date(),

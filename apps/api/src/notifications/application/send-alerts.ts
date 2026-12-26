@@ -13,8 +13,8 @@ import {
 } from '../domain/opening-alerts.js';
 import { findSourceAlerts, type SourceAlert } from '../domain/source-alerts.js';
 import type { AlertReporter } from './alert-reporter.js';
-import type { NotificationHistory } from './notification-history.js';
-import type { Notifier } from './notifier.js';
+import type { NotificationHistory } from './ports/notification-history.port.js';
+import type { Notifier } from './ports/notifier.port.js';
 
 /** Telegram asks for no more than one message per second in a chat. */
 const PAUSE_MS = 1_000;

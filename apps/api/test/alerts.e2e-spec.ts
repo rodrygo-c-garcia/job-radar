@@ -17,7 +17,10 @@ import {
 import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
 import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
-import { TypeOrmNotificationHistory } from '../src/notifications/infrastructure/typeorm-notification-history.js';
+import {
+  NOTIFICATION_HISTORY,
+  type NotificationHistory,
+} from '../src/notifications/application/ports/notification-history.port.js';
 import {
   ALERTS_JOB,
   ScheduledAlerts,
@@ -336,7 +339,7 @@ describe('alerts with PostgreSQL', () => {
   });
 
   it('can save the same notification twice, and keeps the first one', async () => {
-    const history = running().get(TypeOrmNotificationHistory, {
+    const history = running().get<NotificationHistory>(NOTIFICATION_HISTORY, {
       strict: false,
     });
     const createdAt = new Date('2026-03-10T11:00:00Z');
@@ -755,7 +758,7 @@ describe('alerts with PostgreSQL', () => {
     });
 
     it('can save the same warning twice, and keeps the first one', async () => {
-      const history = running().get(TypeOrmNotificationHistory, {
+      const history = running().get<NotificationHistory>(NOTIFICATION_HISTORY, {
         strict: false,
       });
       const warning = {

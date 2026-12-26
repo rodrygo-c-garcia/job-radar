@@ -1,4 +1,4 @@
-import type { NotifiedIncident } from '../domain/source-alerts.js';
+import type { NotifiedIncident } from '../../domain/source-alerts.js';
 
 export interface OpeningNotification {
   openingId: number;
@@ -16,6 +16,8 @@ export interface OpeningNotification {
 export interface SourceNotification extends NotifiedIncident {
   createdAt: Date;
 }
+
+export const NOTIFICATION_HISTORY = Symbol('NOTIFICATION_HISTORY');
 
 /** What was already notified. */
 export interface NotificationHistory {
