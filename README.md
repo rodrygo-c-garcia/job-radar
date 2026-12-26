@@ -2,14 +2,14 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 2 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and gives it a score, which the alerts do not have yet.
+**Status:** phase 3 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and gives it a score, which the alerts do not have yet. The web panel shows the openings by their score and explains each one.
 
 ## Structure
 
 | Path       | Content                                                                      |
 | ---------- | ---------------------------------------------------------------------------- |
 | `apps/api` | NestJS API and collector                                                     |
-| `apps/web` | Angular panel, added in phase 3                                              |
+| `apps/web` | Angular panel                                                                |
 | `config`   | Candidate profile and its examples. The `*.local.json` files stay out of git |
 
 ## Roadmap
@@ -56,6 +56,14 @@ pnpm dev
 `http://127.0.0.1:3000/health` answers `ok` when the API reaches the database. PostgreSQL uses port 5433 on your computer to avoid clashing with other projects.
 
 `pnpm dev` also collects from the live sites. Set `COLLECTION_ENABLED=false` when you do not need that. It also sends the alerts if Telegram is set.
+
+The panel runs apart, in another terminal, and reads the API of `http://127.0.0.1:3000`:
+
+```bash
+pnpm --filter @job-radar/web start
+```
+
+It is at `http://127.0.0.1:4200` and reloads with each change.
 
 ## Get the alerts on Telegram
 
@@ -258,6 +266,16 @@ That is 85, but he is 2 years short, so the brake leaves it at **60**: `try`.
 
 All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its `version` with every change: when the API starts, it computes the stored scores again from the stored readings, without the AI, and its log says how many changed.
 
+## See the openings in the panel
+
+The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](#run-it-for-development).
+
+- **The list** has the openings on a scale from 0 to 100, in groups: "Aplicá ya", "Podés intentar", "Sin aviso" and "Sin analizar", for the ones that the AI has not read yet. In each group the highest score goes first, and then the one that closes first. It can show one place, or the closed ones, and the address keeps the filters.
+- **The detail** explains a score: the points of each group, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting.
+- **The theme** follows the system, or stays light or dark if you choose it.
+
+It only reads. Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
+
 ## Read the analyses
 
 Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings, and an opening that two sources publish is there twice, with the same analysis.
@@ -327,6 +345,7 @@ Docker Compose and the API read the same `.env` file.
 | `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                   |
 | `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login                                   |
 | `PORT`               | `3000`                  | API port                                                                                         |
+| `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                      |
 | `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
 | `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                   |
 | `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                          |
@@ -342,7 +361,7 @@ PostgreSQL reads the user, password and name only when it creates the database. 
 docker compose up -d --build
 ```
 
-Stop `pnpm dev` first: both use port 3000.
+Stop `pnpm dev` first: both use port 3000. The panel is at `http://127.0.0.1:8080`. If that port is taken, set another one in `WEB_PORT`.
 
 ## Commands
 
