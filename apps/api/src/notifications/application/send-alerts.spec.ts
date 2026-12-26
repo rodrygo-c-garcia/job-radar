@@ -214,7 +214,16 @@ describe('SendAlerts', () => {
         stored(6, { closedAt: LATER }),
       ];
       await sendAlerts.execute();
-      expect(notifier.sent).toEqual(['opening 3', 'opening 2', 'opening 1']);
+      expect(notifier.sent).toEqual(['opening 3', 'opening 1']);
+    });
+
+    it('sends nothing about QA, neither alone nor in the first summary', async () => {
+      reader.openings = [stored(2, { topic: 'qa' }), stored(1)];
+      await sendAlerts.execute();
+      reader.openings.unshift(stored(3, { topic: 'qa' }));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1']);
+      expect(savedNow()).toEqual(['1 accepted']);
     });
 
     it('sends each one once, also after a restart', async () => {

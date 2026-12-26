@@ -1,7 +1,7 @@
 import { toDay } from './la-paz-time.js';
 
 /** The topics that are worth an alert. The rest is only stored. */
-export const ALERT_TOPICS = ['development', 'qa', 'data'] as const;
+export const ALERT_TOPICS = ['development', 'data'] as const;
 
 /** An opening that nobody was told about yet. */
 export interface PendingOpening {
