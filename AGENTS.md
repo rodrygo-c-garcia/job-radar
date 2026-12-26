@@ -27,7 +27,7 @@ Read `docs/PROJECT.md` before any work. It is private and stays out of git, so i
 ## Git rules
 
 1. `development` is the base of all work. Agents merge only into `development`. Only the owner merges into `master`, by hand: never merge or push to it, even with CI green.
-2. Every task has its own branch, created from an updated `development`, and its own pull request to `development`.
+2. Every feature has its own branch, created from an updated `development`, and its own pull request to `development`. It can cover `apps/api` and `apps/web` together.
 3. A commit holds one functionality: its code with its tests. Split by responsibility, such as contract, parser, adapter or docs. Around ten files is a sign to split it, except for renames that would break the build halfway.
 4. Every commit compiles, and its message follows Conventional Commits.
 5. Merge the pull request into `development` when CI is green, with a merge commit so the small commits stay in the history. Never merge with CI red or pending.
