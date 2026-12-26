@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aRun, aSource } from '../../../testing/sources';
-import { lastReadText, nextReadText } from './read-times';
+import { findNextRead, lastReadText, nextReadText } from './read-times';
 import type { SourceRun } from './source';
 
 /** The 26th at 16:00 in Bolivia. */
@@ -58,5 +58,17 @@ describe('nextReadText', () => {
     expect(nextReadText([source({ nextRunAt: null })], now)).toBeNull();
     // Turned off just now, so the API has not said it yet.
     expect(nextReadText([source({ enabled: false })], now)).toBeNull();
+  });
+});
+
+describe('findNextRead', () => {
+  it.each([
+    ['2026-12-26T23:00:00.000Z', 'hoy a las 19:00', 'en 3 h'],
+    ['2026-12-26T20:21:30.000Z', 'hoy a las 16:21', 'en 22 min'],
+    ['2026-12-26T21:20:00.000Z', 'hoy a las 17:20', 'en 1 h 20 min'],
+    ['2026-12-26T20:59:30.000Z', 'hoy a las 16:59', 'en 1 h'],
+    ['2026-12-26T19:00:00.000Z', 'en unos minutos', null],
+  ])('%s is "%s", %s', (nextRunAt, when, left) => {
+    expect(findNextRead([source({ nextRunAt })], now)).toEqual({ when, left });
   });
 });

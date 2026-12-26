@@ -41,6 +41,16 @@ export class SourceCard {
 
   protected readonly sources = inject(Sources);
 
+  /** The name of the site stands out from the rest of its address. */
+  protected readonly address = computed(() => {
+    const { name } = this.source();
+    const dot = name.indexOf('.');
+    return { site: name.slice(0, dot), domain: name.slice(dot) };
+  });
+  /** In evaluar.com each company has its site. The others have many. */
+  protected readonly siteIcon = computed<IconName>(() =>
+    this.source().name.endsWith('.evaluar.com') ? 'building' : 'globe',
+  );
   protected readonly state = computed(() => {
     const state = sourceState(this.source(), this.now());
     return { ...state, icon: STATE_ICONS[state.kind] };

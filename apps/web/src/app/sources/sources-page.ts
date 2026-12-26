@@ -8,8 +8,10 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import { Sources } from './data/sources';
+import { findNextRead } from './domain/read-times';
 import { summaryText } from './domain/source-state';
 import { SourceCard } from './source-card';
 
@@ -21,7 +23,7 @@ const CLOCK_MS = 10_000;
 /** The sites where the openings come from. */
 @Component({
   selector: 'app-sources-page',
-  imports: [LoadError, SourceCard],
+  imports: [Icon, LoadError, SourceCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'followVisibility()' },
   templateUrl: './sources-page.html',
@@ -38,11 +40,11 @@ export class SourcesPage {
     const all = this.sources.all();
     if (!all) return null;
     const on = all.filter(({ enabled }) => enabled).length;
-    const facts = [
-      `${on} de ${all.length} sitios prendidos.`,
-      this.sources.nextRead(),
-    ];
-    return { ...summaryText(all), facts: facts.filter(Boolean).join(' ') };
+    return {
+      ...summaryText(all),
+      on: `${on} de ${all.length}`,
+      next: findNextRead(all, this.now()),
+    };
   });
 
   private readonly isReading = computed(

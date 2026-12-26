@@ -1,5 +1,18 @@
 <div class="top">
-  <h2>{{ source().name }}</h2>
+  <span class="kind"><app-icon [name]="siteIcon()" /></span>
+  <h2>
+    <a
+      [href]="'https://' + source().name"
+      target="_blank"
+      rel="noopener"
+      [attr.aria-label]="'Abrir ' + source().name + ' en otra pestaña'"
+    >
+      <span class="site"
+        >{{ address().site }}<app-icon name="arrow-up-right"
+      /></span>
+      <span class="domain">{{ address().domain }}</span>
+    </a>
+  </h2>
   <button
     class="switch"
     type="button"
@@ -17,20 +30,20 @@
 
 <dl>
   <div>
-    <dt>Última lectura</dt>
+    <dt><app-icon name="clock" />Última lectura</dt>
     <dd>{{ lastRun() }}</dd>
   </div>
   <div>
-    <dt>Vacantes publicadas</dt>
+    <dt><app-icon name="briefcase" />Vacantes publicadas</dt>
     <dd>{{ counts()?.found ?? 'Sin datos' }}</dd>
   </div>
   <div>
-    <dt>Nuevas</dt>
-    <dd>{{ counts()?.added ?? 'Sin datos' }}</dd>
+    <dt><app-icon name="spark" />Nuevas</dt>
+    <dd [class.some]="counts()?.added">{{ counts()?.added ?? 'Sin datos' }}</dd>
   </div>
   @if (source().enabled && !sources.isSaving(source().id)) {
     <div>
-      <dt>Próxima lectura</dt>
+      <dt><app-icon name="calendar" />Próxima lectura</dt>
       <dd>{{ nextRun() }}</dd>
     </div>
   }

@@ -20,7 +20,7 @@ describe('SourcesPage', () => {
       aSource({ id: 'c', enabled: false, nextRunAt: null }),
     ]);
     expect(texts('.page-head .tag')).toEqual(['1 con problemas']);
-    expect(texts('.page-head p')[0]).toContain('2 de 3 sitios prendidos.');
+    expect(texts('.schedule p')[0]).toBe('2 de 3 sitios prendidos');
     expect(texts('.state')).toEqual([
       'Funciona bien',
       'No responde desde el 1 ene 2020',
@@ -42,6 +42,18 @@ describe('SourcesPage', () => {
       ['Leer dos.example', 'true'],
       ['Leer empleos.example', 'false'],
     ]);
+  });
+
+  it('opens each site in another tab, also when it is off', async () => {
+    const { answerSources, page } = await openPanel('/fuentes');
+    await answerSources([aSource({ name: 'uno.example', enabled: false })]);
+    const link = page.querySelector<HTMLAnchorElement>('h2 a');
+    expect(link?.href).toBe('https://uno.example/');
+    expect(link?.target).toBe('_blank');
+    expect(link?.rel).toBe('noopener');
+    expect(link?.getAttribute('aria-label')).toBe(
+      'Abrir uno.example en otra pestaña',
+    );
   });
 
   it('turns one off at once', async () => {
