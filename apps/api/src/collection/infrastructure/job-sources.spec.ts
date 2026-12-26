@@ -15,3 +15,12 @@ describe('createJobSources', () => {
     ]);
   });
 });
+
+describe('the unit tests', () => {
+  it('cannot use the network', async () => {
+    // A local address where nothing listens, in case the block is broken.
+    await expect(fetch('http://127.0.0.1:1')).rejects.toThrow(
+      'The tests never use the network',
+    );
+  });
+});
