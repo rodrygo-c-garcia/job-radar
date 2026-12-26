@@ -1,4 +1,5 @@
 // Before anything that loads the settings.
+import './gemini-off.js';
 import './telegram-off.js';
 import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';

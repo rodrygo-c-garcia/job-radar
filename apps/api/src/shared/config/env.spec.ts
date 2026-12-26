@@ -14,6 +14,8 @@ describe('validateEnv', () => {
     expect(validateEnv(database)).toEqual({
       ...database,
       COLLECTION_ENABLED: true,
+      GEMINI_API_KEY: '',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
       HOST: '127.0.0.1',
       PORT: 3000,
       PROFILE_DIR: DEFAULT_PROFILE_DIR,
@@ -100,6 +102,26 @@ describe('validateEnv', () => {
       expect(run).toThrow(`at ${missing}`);
       expect(run).not.toThrow(/hunter2/);
     }
+  });
+
+  it('reads the settings of Gemini', () => {
+    const gemini = {
+      GEMINI_API_KEY: 'invented-key',
+      GEMINI_MODEL: 'some-other-model',
+    };
+    expect(validateEnv({ ...database, ...gemini })).toMatchObject(gemini);
+  });
+
+  it.each(['', '  '])('takes "%s" as Gemini not set', (value) => {
+    const env = validateEnv({
+      ...database,
+      GEMINI_API_KEY: value,
+      GEMINI_MODEL: value,
+    });
+    expect(env).toMatchObject({
+      GEMINI_API_KEY: '',
+      GEMINI_MODEL: 'gemini-3.5-flash-lite',
+    });
   });
 
   it.each(['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB'])(

@@ -1,5 +1,6 @@
 import { inject } from 'vitest';
 import './block-network.js';
+import './gemini-off.js';
 import './no-profile.js';
 import './telegram-off.js';
 
