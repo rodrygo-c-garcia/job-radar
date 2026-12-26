@@ -1,9 +1,11 @@
 import type { Alert } from '../../domain/alert.js';
+import type { ClosingDay } from '../../domain/la-paz-time.js';
 import type { AlertedOpening } from '../../domain/opening-alerts.js';
 import type {
   DownSource,
   RecoveredSource,
 } from '../../domain/source-alerts.js';
+import { type AlertTopic, groupSummary } from '../../domain/summary-groups.js';
 
 /**
  * Telegram counts the characters without the markup. This counts them all, so
@@ -13,9 +15,16 @@ const MAX_LENGTH = 4096;
 /** Room for the line that says how many do not fit in a list. */
 const REST_LENGTH = 60;
 
-/** Longest escaped texts of a message with one opening, and of a line. */
+/** Longest escaped texts of a message with one opening, and of an item. */
 const ALONE = { title: 1000, other: 300 };
-const IN_LINE = { title: 200, other: 80 };
+const IN_LIST = { title: 200, other: 80 };
+
+const TOPICS: Record<AlertTopic, { emoji: string; name: string }> = {
+  development: { emoji: '💻', name: 'Desarrollo' },
+  qa: { emoji: '🧪', name: 'QA' },
+  data: { emoji: '📊', name: 'Datos e IA' },
+};
+const CLOSING_SOON = { emoji: '⏰', name: 'Cierran pronto' };
 
 /** The text of an alert, in the HTML that Telegram understands. */
 export function toTelegramMessage(alert: Alert): string {
@@ -34,48 +43,87 @@ export function toTelegramMessage(alert: Alert): string {
 function openingMessage(opening: AlertedOpening): string {
   const company = toHtml(opening.company, ALONE.other);
   const city = toHtml(opening.city, ALONE.other);
+  const topic = TOPICS[opening.topic];
+  const closes = opening.closes && ` · ⏳ Cierra ${closingDay(opening.closes)}`;
+  // One for each source that publishes the job.
+  const links = [opening, ...opening.twins].map(
+    ({ url }) => `🔗 ${link(url, `Ver en ${siteOf(url)}`)}`,
+  );
   return [
-    `<b>${toHtml(opening.title, ALONE.title)}</b>`,
-    company && `Empresa: ${company}`,
-    city && `Ciudad: ${city}`,
-    `Publicada: ${opening.postedOn}`,
-    opening.closesOn && `Cierra: ${opening.closesOn}`,
-    `\n${links(opening)}`,
+    `🆕 <b>${toHtml(opening.title, ALONE.title)}</b>`,
+    company && `🏢 ${company}`,
+    city && `📍 ${city}`,
+    `${topic.emoji} ${topic.name}`,
+    `📅 Publicada el ${opening.postedOn}${closes ?? ''}`,
+    `\n${links.join('\n')}`,
   ]
     .filter(Boolean)
     .join('\n');
 }
 
-/** One for each source that publishes the job. */
-function links({ url, twins }: AlertedOpening): string {
-  if (twins.length === 0) return link(url, 'Ver la publicación original');
-  const sites = [url, ...twins.map((twin) => twin.url)].map(siteLink);
-  return ['Ver la publicación original en:', ...sites].join('\n• ');
+function closingDay({ on, daysLeft }: ClosingDay): string {
+  return nearDay(daysLeft) ?? `el ${on} (faltan ${daysLeft} días)`;
+}
+
+/** Null when the day is not so near that it has a name. */
+function nearDay(daysLeft: number): string | null {
+  if (daysLeft === 0) return 'HOY';
+  return daysLeft === 1 ? 'mañana' : null;
 }
 
 function summaryMessage(openings: readonly AlertedOpening[]): string {
   const count = openings.length;
   return listMessage(
+    '📋',
     count === 1
-      ? 'Hay 1 vacante abierta que puede interesarte'
-      : `Hay ${count} vacantes abiertas que pueden interesarte`,
-    openings.map(summaryLine),
+      ? '1 vacante abierta para vos'
+      : `${count} vacantes abiertas para vos`,
+    // The urgent ones go first, so they are never the ones that do not fit.
+    groupSummary(openings).map((group) => {
+      const { emoji, name } =
+        group.name === 'closing-soon' ? CLOSING_SOON : TOPICS[group.name];
+      return {
+        title: `${emoji} <b>${name.toUpperCase()}</b>`,
+        items: group.openings.map(summaryItem),
+      };
+    }),
   );
+}
+
+/** The title, and a second line with the rest. */
+function summaryItem(opening: AlertedOpening): string {
+  const { closes, twins } = opening;
+  const others = twins.map(({ url }) => link(url, siteOf(url))).join(' y ');
+  const details = [
+    toHtml(opening.company, IN_LIST.other),
+    toHtml(opening.city, IN_LIST.other),
+    closes && `cierra ${nearDay(closes.daysLeft) ?? closes.on}`,
+    others && `también en ${others}`,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const title = link(opening.url, toHtml(opening.title, IN_LIST.title));
+  return details ? `${title}\n   ${details}` : title;
 }
 
 function downMessage(sources: readonly DownSource[]): string {
   const count = sources.length;
   return listMessage(
+    '⚠️',
     count === 1
       ? 'Una fuente de vacantes tiene problemas'
       : `${count} fuentes de vacantes tienen problemas`,
-    sources.map(({ name, since, problem }) => {
-      const what =
-        problem === 'empty'
-          ? 'de pronto no muestra ninguna vacante'
-          : 'falla al revisarla';
-      return `${toHtml(name, IN_LINE.other)}: ${what} (desde el ${since})`;
-    }),
+    [
+      {
+        items: sources.map(({ name, since, problem }) => {
+          const what =
+            problem === 'empty'
+              ? 'de pronto no muestra ninguna vacante'
+              : 'falla al revisarla';
+          return `${toHtml(name, IN_LIST.other)}: ${what} (desde el ${since})`;
+        }),
+      },
+    ],
     'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
   );
 }
@@ -83,54 +131,63 @@ function downMessage(sources: readonly DownSource[]): string {
 function recoveredMessage(sources: readonly RecoveredSource[]): string {
   const count = sources.length;
   return listMessage(
+    '✅',
     count === 1
       ? 'Una fuente de vacantes ya no tiene problemas'
       : `${count} fuentes de vacantes ya no tienen problemas`,
-    sources.map(({ name, hasOpenings }) => {
-      const what = hasOpenings
-        ? 'volvió a funcionar'
-        : 'responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas';
-      return `${toHtml(name, IN_LINE.other)}: ${what}`;
-    }),
+    [
+      {
+        items: sources.map(({ name, hasOpenings }) => {
+          const what = hasOpenings
+            ? 'volvió a funcionar'
+            : 'responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas';
+          return `${toHtml(name, IN_LIST.other)}: ${what}`;
+        }),
+      },
+    ],
   );
 }
 
-/** With as many lines as fit. The title and the ending are not escaped. */
+interface ListGroup {
+  title?: string;
+  items: readonly string[];
+}
+
+/**
+ * With as many items as fit, the first ones first, and no group without them.
+ * Every text is already escaped.
+ */
 function listMessage(
+  emoji: string,
   title: string,
-  lines: readonly string[],
+  groups: readonly ListGroup[],
   ending?: string,
 ): string {
   const end = ending ? `\n\n${ending}` : '';
   const maxLength = MAX_LENGTH - REST_LENGTH - end.length;
-  let text = `<b>${title}</b>\n`;
+  let text = `${emoji} <b>${title}</b>`;
   let rest = 0;
-  for (const line of lines) {
-    const next = `${text}\n• ${line}`;
-    if (next.length <= maxLength) text = next;
-    else rest++;
+  for (const group of groups) {
+    let start = group.title ? `\n\n${group.title}\n` : '\n\n';
+    for (const item of group.items) {
+      const next = `${text}${start}• ${item}`;
+      if (next.length <= maxLength) {
+        text = next;
+        start = '\n';
+      } else {
+        rest++;
+      }
+    }
   }
   if (rest === 0) return text + end;
   const verb = rest === 1 ? 'entra' : 'entran';
   return `${text}\n\n… y ${rest} más que no ${verb} en este mensaje${end}`;
 }
 
-function summaryLine(opening: AlertedOpening): string {
-  const title = link(opening.url, toHtml(opening.title, IN_LINE.title));
-  const where = [opening.company, opening.city]
-    .map((text) => toHtml(text, IN_LINE.other))
-    .filter(Boolean)
-    .join(', ');
-  const closes = opening.closesOn ? `, cierra ${opening.closesOn}` : '';
-  const dates = `(publicada ${opening.postedOn}${closes})`;
-  const others = opening.twins.map(({ url }) => siteLink(url)).join(' y ');
-  return `${title}${where && ` – ${where}`} ${dates}${others && `, también en ${others}`}`;
-}
-
-/** Such as trabajito.com.bo, to tell apart the links of one job. */
-function siteLink(url: string): string {
+/** Such as trabajito.com.bo, escaped, to tell apart the links of one job. */
+function siteOf(url: string): string {
   const site = URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
-  return link(url, toHtml(site, IN_LINE.other));
+  return toHtml(site, IN_LIST.other);
 }
 
 /** `html` is already escaped. */

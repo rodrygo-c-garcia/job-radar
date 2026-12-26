@@ -80,33 +80,57 @@ The alerts are off until you set a bot and a chat.
    TELEGRAM_CHAT_ID=123456789
    ```
 
-What arrives about open software, QA or data openings in Santa Cruz, Cochabamba or remote:
+What arrives about open development, data or AI openings in Santa Cruz, Cochabamba or remote:
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has a line with a link for each one that fits in a message.
-- **One message for each new opening** after that: title, company, city, posting date, closing date if known, and the link to the original.
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, and the rest go by topic. Each title is a link:
+
+  ```text
+  📋 3 vacantes abiertas para vos
+
+  ⏰ CIERRAN PRONTO
+  • Desarrollador(a) Full Stack Semi Senior
+     Conecta Redes · Santa Cruz · cierra HOY
+
+  💻 DESARROLLO
+  • Programador Full Stack
+     BATEBOL S.A. · Santa Cruz · cierra 22/12
+
+  📊 DATOS E IA
+  • Data Engineer
+     Empresa Inventada · Cochabamba
+  ```
+
+- **One message for each new opening** after that. The closing date is there only if it is known, and a date has its year only when it is not the current one:
+
+  ```text
+  🆕 Programador Full Stack
+  🏢 BATEBOL S.A.
+  📍 Santa Cruz
+  💻 Desarrollo
+  📅 Publicada el 25/11 · ⏳ Cierra el 22/12 (faltan 27 días)
+
+  🔗 Ver en trabajito.com.bo
+  ```
+
+QA openings do not send alerts. They are stored, and `GET /openings?topic=qa` lists them.
+
+Titles and places published all in capitals arrive in normal case. The stored ones do not change.
 
 When two sources publish the same job, it arrives once. In a message of its own it has both links at the end:
 
 ```text
-SENIOR DATA ANALYST
-Empresa: NEXOCORP
-Ciudad: SANTA CRUZ DE LA SIERRA
-Publicada: 16/12/2026
-Cierra: 16/01/2027
-
-Ver la publicación original en:
-• nexocorp.evaluar.com
-• trabajito.com.bo
+🔗 Ver en nexocorp.evaluar.com
+🔗 Ver en trabajito.com.bo
 ```
 
-In a summary it is one line, which ends with "también en trabajito.com.bo", and counts as one. If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
+In a summary it counts as one and its second line ends with "también en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
 
 It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 
 What arrives about the sources, such as `bnb.evaluar.com`:
 
-- **A warning** when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
-- **A recovery** when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
+- **A warning** (⚠️) when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
+- **A recovery** (✅) when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
 
 Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 

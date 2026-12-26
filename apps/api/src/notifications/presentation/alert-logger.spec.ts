@@ -8,7 +8,8 @@ const opening = (id: number): AlertedOpening => ({
   company: 'BANCO INVENTADO',
   city: 'COCHABAMBA',
   postedOn: '12/05/2026',
-  closesOn: null,
+  closes: null,
+  topic: 'development',
   url: 'https://example.com/',
   twins: [],
 });
