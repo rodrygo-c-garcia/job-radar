@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { type EntityManager, IsNull, Repository } from 'typeorm';
 import type { OpeningRepository } from '../application/opening-repository.js';
 import type { OpeningChanges } from '../domain/opening-changes.js';
 import type { Opening } from '../domain/opening.js';
@@ -17,23 +17,52 @@ export class TypeOrmOpeningRepository implements OpeningRepository {
     private readonly openings: Repository<OpeningEntity>,
   ) {}
 
-  async findBySource(sourceId: string): Promise<Opening[]> {
-    return (await this.openings.findBy({ sourceId })).map(toOpening);
+  update(
+    sourceId: string,
+    findChanges: (stored: Opening[]) => OpeningChanges,
+  ): Promise<OpeningChanges> {
+    // Each statement must see what was committed before it: with a stricter
+    // level, the read after the lock could still return old data.
+    return this.openings.manager.transaction(
+      'READ COMMITTED',
+      async (manager) => {
+        await lockSource(manager, sourceId);
+        const openings = manager.getRepository(OpeningEntity);
+        const stored = (await openings.findBy({ sourceId })).map(toOpening);
+        const changes = findChanges(stored);
+        await saveChanges(openings, changes);
+        return changes;
+      },
+    );
   }
 
-  async save(changes: OpeningChanges): Promise<void> {
-    const { added, updated, closed, reopened } = changes;
-    await this.openings.manager.transaction(async (manager) => {
-      const openings = manager.getRepository(OpeningEntity);
-      const existing = [...updated, ...closed, ...reopened];
-      for (const rows of batches(existing.map(toRow))) {
-        await openings.upsert(rows, ['sourceId', 'externalId']);
-      }
-      // A plain insert: an opening that is already stored must fail here.
-      for (const rows of batches(added.map(toRow))) {
-        await openings.insert(rows);
-      }
-    });
+  countOpen(sourceId: string): Promise<number> {
+    return this.openings.countBy({ sourceId, closedAt: IsNull() });
+  }
+}
+
+/** Waits for its turn. PostgreSQL frees the lock when the transaction ends. */
+async function lockSource(
+  manager: EntityManager,
+  sourceId: string,
+): Promise<void> {
+  // The key is a number shared by the whole database, hence the prefix.
+  await manager.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
+    `job_opening:${sourceId}`,
+  ]);
+}
+
+async function saveChanges(
+  openings: Repository<OpeningEntity>,
+  { added, updated, closed, reopened }: OpeningChanges,
+): Promise<void> {
+  const existing = [...updated, ...closed, ...reopened];
+  for (const rows of batches(existing.map(toRow))) {
+    await openings.upsert(rows, ['sourceId', 'externalId']);
+  }
+  // A plain insert: an opening that is already stored must fail here.
+  for (const rows of batches(added.map(toRow))) {
+    await openings.insert(rows);
   }
 }
 

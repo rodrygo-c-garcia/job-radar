@@ -2,12 +2,16 @@ import type { OpeningChanges } from '../domain/opening-changes.js';
 import type { Opening } from '../domain/opening.js';
 
 export interface OpeningRepository {
-  /** Every opening of the source, open or closed. */
-  findBySource(sourceId: string): Promise<Opening[]>;
-
   /**
-   * Saves every change or none. Rejects when an added opening is already
-   * stored, so two reads at once cannot both report it as new.
+   * Gives `findChanges` every opening of the source, open or closed, and saves
+   * the changes it returns: all of them or none. Two updates of the same source
+   * never overlap, so the second one gets what the first one saved. Rejects
+   * when an added opening is already stored.
    */
-  save(changes: OpeningChanges): Promise<void>;
+  update(
+    sourceId: string,
+    findChanges: (stored: Opening[]) => OpeningChanges,
+  ): Promise<OpeningChanges>;
+
+  countOpen(sourceId: string): Promise<number>;
 }

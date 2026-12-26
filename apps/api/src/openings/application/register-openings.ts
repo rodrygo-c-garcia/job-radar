@@ -27,14 +27,9 @@ export class RegisterOpenings {
 
   async execute(input: RegisterOpeningsInput): Promise<RegisteredOpenings> {
     const { sourceId, openings, now } = input;
-    const stored = await this.repository.findBySource(sourceId);
-    const changes = findOpeningChanges({
-      sourceId,
-      stored,
-      read: openings,
-      now,
-    });
-    await this.repository.save(changes);
+    const changes = await this.repository.update(sourceId, (stored) =>
+      findOpeningChanges({ sourceId, stored, read: openings, now }),
+    );
     return {
       added: changes.added,
       updated: changes.updated.length,
