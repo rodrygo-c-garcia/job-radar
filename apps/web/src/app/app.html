@@ -1,0 +1,30 @@
+<a
+  class="skip button primary"
+  href="#contenido"
+  (click)="skipToContent($event)"
+>
+  Ir al contenido
+</a>
+
+<header>
+  <div class="bar">
+    <a class="brand" routerLink="/vacantes">job-radar</a>
+    <label class="theme">
+      <span>Tema</span>
+      <select (change)="choose($event)">
+        @for (option of themes; track option.value) {
+          <option
+            [value]="option.value"
+            [selected]="option.value === theme.choice()"
+          >
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+</header>
+
+<main #main id="contenido" tabindex="-1">
+  <router-outlet />
+</main>
