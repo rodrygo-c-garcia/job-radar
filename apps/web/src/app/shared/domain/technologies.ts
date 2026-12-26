@@ -1,4 +1,4 @@
-import { toPlain } from '../../shared/domain/plain-text';
+import { toPlain } from './plain-text';
 
 /**
  * The logos that the panel has, with the names that people write for each one.
@@ -140,6 +140,15 @@ const KIND_WORDS = {
   language: ['c#', 'c++', 'c', 'visual basic', 'cobol', 'abap'],
 } satisfies Record<string, string[]>;
 
+/** The words above that a sentence also has when it names no technology. */
+const PLAIN_WORDS = new Set(
+  (
+    'ia ai llm llms prompt prompts ci cd devops despliegue cloud nube lambda ' +
+    'pruebas test tests testing qa cola colas swing etl excel datos api apis ' +
+    'rest orm nosql c'
+  ).split(' '),
+);
+
 export type LogoName = keyof typeof LOGO_WORDS;
 export type TechnologyKind = keyof typeof KIND_WORDS | 'tool';
 
@@ -152,6 +161,26 @@ export interface TechnologySign {
 
 const LOGOS = toPhrases<LogoName>(LOGO_WORDS);
 const KINDS = Object.entries(KIND_WORDS) as [TechnologyKind, string[]][];
+
+/**
+ * How people write each technology that the panel knows, in lower case. The
+ * ways of working and the common words are not here.
+ */
+export const TECHNOLOGY_NAMES: readonly string[] = [
+  ...Object.values(LOGO_WORDS).flat(),
+  ...KINDS.filter(([kind]) => kind !== 'practice')
+    .flatMap(([, words]) => words)
+    .filter((word) => !PLAIN_WORDS.has(word)),
+];
+
+/** Names that are common words too, unless they are written exactly so. */
+export const EXACT_NAMES: readonly string[] = [
+  'Express',
+  'Go',
+  'REST',
+  'Rust',
+  'Spring',
+];
 
 /** How to draw something that a profile names, as people write it. */
 export function signOf(name: string): TechnologySign {

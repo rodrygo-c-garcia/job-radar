@@ -1,6 +1,6 @@
 dialog {
-  width: min(900px, calc(100vw - 28px));
-  max-height: min(860px, calc(100dvh - 28px));
+  width: min(920px, calc(100vw - 28px));
+  max-height: min(900px, calc(100dvh - 28px));
   padding-bottom: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -10,28 +10,8 @@ h2:focus {
   outline: none;
 }
 
-/* What it means on one side, and where it comes from on the other. */
-.parts {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: 24px 40px;
-  margin-top: 24px;
-
-  @media (width <= 860px) {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: none;
-  }
-}
-
-.source {
-  @media (width > 860px) {
-    grid-area: 1 / 2 / 3 / 3;
-  }
-}
-
 h3 {
-  margin-bottom: 8px;
+  margin-bottom: 14px;
   font-size: 1.25rem;
   line-height: 1.2;
 }
@@ -41,58 +21,290 @@ p {
 }
 
 .lead {
-  margin-top: 10px;
+  max-width: 56ch;
+  margin: 10px auto 26px;
   color: var(--ink-soft);
   text-align: center;
 }
 
-ul {
-  margin: 8px 0 10px;
-}
+/* The scale is what matters most, so it goes first and without a box. */
 
-.levels,
-.groups {
-  li {
-    display: grid;
-    grid-template-columns: var(--sign, 84px) minmax(0, 1fr);
-    gap: 14px;
-    align-items: center;
-    padding: 6px 0;
+.scale {
+  /* The room for the score of the job over the bar. */
+  &.has-mark .bar {
+    margin-top: 58px;
   }
 }
 
-.groups {
-  --sign: 52px;
-}
-
-.tag {
-  text-align: center;
-  white-space: nowrap;
-}
-
-/* With the tone that it has in the bar. */
-.weight {
+.bar {
+  position: relative;
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 700;
+  height: 46px;
+  border-radius: 23px;
+  font-size: 0.9375rem;
+  font-weight: 650;
+
+  > .zone {
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .low {
+    border-radius: 23px 0 0 23px;
+    background: var(--soft);
+    color: var(--ink-soft);
+  }
+
+  .try {
+    background: var(--sun);
+    color: var(--on-sun);
+  }
+
+  .apply {
+    border-radius: 0 23px 23px 0;
+    background: var(--go);
+    color: var(--on-go);
+  }
+}
+
+/* It leans to the middle, so it never leaves the bar. */
+.marked-score {
+  position: absolute;
+  bottom: calc(100% + 11px);
+  left: var(--at);
+  padding: 4px 14px;
+  border-radius: 16px;
+  background: var(--ink);
+  color: var(--ground-top);
+  white-space: nowrap;
+  translate: calc(-1 * var(--at));
+}
+
+/* It points at the bar from above, without covering a name. */
+.mark {
+  position: absolute;
+  bottom: calc(100% + 1px);
+  left: var(--at);
+  width: 18px;
+  height: 11px;
+  background: var(--ink);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  translate: -50%;
+}
+
+.limits {
+  position: relative;
+  height: 1.5rem;
+  margin-top: 6px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
 
-  &::before {
-    content: '';
-    width: 14px;
-    height: 14px;
+  span {
+    position: absolute;
+    left: var(--at);
+    translate: -50%;
+
+    &:first-child {
+      translate: 0;
+    }
+
+    &:last-child {
+      translate: -100%;
+    }
+  }
+}
+
+.zones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    font-size: 1rem;
+    line-height: 1.45;
+
+    &.here {
+      border-color: var(--ink);
+      box-shadow: inset 0 0 0 1px var(--ink);
+    }
+  }
+
+  h4 {
+    margin-top: 4px;
+    font-family: var(--heading-font);
+    font-size: 1.1875rem;
+    line-height: 1.2;
+  }
+
+  .then {
+    padding-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+
+    strong {
+      display: block;
+      color: var(--ink);
+      font-weight: 650;
+    }
+  }
+}
+
+.block {
+  margin-top: 14px;
+  padding: 24px 26px;
+  border-radius: 28px;
+  background: color-mix(in srgb, var(--soft) 60%, var(--card));
+}
+
+.two {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.steps {
+  display: grid;
+  gap: 16px;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+
+  > li {
+    display: grid;
+    grid-template-columns: 30px minmax(0, 1fr);
+    gap: 4px 14px;
+    align-items: start;
+    counter-increment: step;
+
+    &::before {
+      content: counter(step);
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--ink);
+      color: var(--ground-top);
+      font-size: 0.9375rem;
+      font-weight: 700;
+    }
+
+    > p {
+      padding-top: 2px;
+    }
+  }
+}
+
+.parts {
+  grid-column: 2;
+  margin-top: 6px;
+
+  li {
+    display: grid;
+    grid-template-columns: 12px minmax(0, 1fr) auto;
+    gap: 12px;
+    align-items: baseline;
+    padding: 6px 0;
+    font-size: 1rem;
+    line-height: 1.4;
+
+    + li {
+      border-top: 1px solid var(--line);
+    }
+
+    &::before {
+      content: '';
+      width: 12px;
+      height: 12px;
+      border-radius: 4px;
+      background: var(--tone);
+    }
+  }
+
+  b {
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.weights li {
+  padding: 8px 0;
+
+  p:first-child {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    line-height: 1.35;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  .meter {
+    display: block;
+    margin: 6px 0 4px;
+  }
+
+  i {
+    display: block;
+    height: 10px;
     border-radius: 5px;
     background: var(--tone);
+  }
+
+  .meaning {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    line-height: 1.4;
   }
 }
 
 .brakes li {
-  padding: 7px 0;
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 12px 0;
+  line-height: 1.45;
+
+  &:first-child {
+    padding-top: 6px;
+  }
 
   + li {
     border-top: 1px solid var(--line);
   }
+}
+
+.limit {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.aside {
+  margin-top: 10px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
 }
 
 /* Always at hand, although the text is longer than the screen. */
@@ -116,5 +328,26 @@ ul {
   .button {
     justify-self: center;
     min-width: min(320px, 100%);
+  }
+}
+
+@media (width <= 760px) {
+  .zones,
+  .two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* The zones have their names right below. */
+  .bar > .zone {
+    font-size: 0;
+  }
+
+  .bar {
+    height: 34px;
+  }
+
+  .block {
+    padding: 20px 16px;
+    border-radius: 24px;
   }
 }

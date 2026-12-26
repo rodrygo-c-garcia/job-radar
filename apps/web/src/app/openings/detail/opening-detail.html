@@ -79,7 +79,9 @@
           </button>
           <div class="why">
             @if (explanation.reason; as reason) {
-              <p class="reason">{{ reason }}</p>
+              <p class="reason">
+                <app-technology-text [text]="reason" [names]="technologies()" />
+              </p>
             }
             @if (bar(); as bar) {
               <app-score-bar
@@ -91,7 +93,7 @@
           </div>
         </section>
 
-        <app-score-help #help />
+        <app-score-help #help [score]="explanation.score" />
 
         <div class="columns">
           @if (requirements().length > 0) {
@@ -106,7 +108,12 @@
                     <div>
                       <strong>{{ requirement.text }}</strong>
                       @if (requirement.evidence) {
-                        <p class="evidence">{{ requirement.evidence }}</p>
+                        <p class="evidence">
+                          <app-technology-text
+                            [text]="requirement.evidence"
+                            [names]="technologies()"
+                          />
+                        </p>
                       }
                     </div>
                     <p class="status">{{ statusText(requirement) }}</p>
@@ -122,7 +129,12 @@
                 <h2>Antes de postular</h2>
                 <ul class="lines">
                   @for (warning of explanation.warnings; track $index) {
-                    <li>{{ warning }}</li>
+                    <li>
+                      <app-technology-text
+                        [text]="warning"
+                        [names]="technologies()"
+                      />
+                    </li>
                   }
                 </ul>
               </section>

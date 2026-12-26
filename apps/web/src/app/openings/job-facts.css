@@ -26,6 +26,23 @@ p > span {
   min-width: 0;
 }
 
+.one-line {
+  flex-wrap: nowrap;
+
+  > span > span {
+    /* Its hidden comma is cut with it. */
+    position: relative;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* The company can be long, and the place is what is left to read. */
+  > :not(.company) {
+    flex: none;
+  }
+}
+
 app-icon {
   margin-top: 0.17em;
 }

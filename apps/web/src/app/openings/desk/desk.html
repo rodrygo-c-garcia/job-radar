@@ -23,12 +23,15 @@
         </p>
       }
     </div>
-    @if (sources.lastRead(); as text) {
-      <a class="last-read circle-link caps" routerLink="/fuentes">
-        {{ text }}
-        <span class="circle"><app-icon name="clock" /></span>
-      </a>
-    }
+    <div class="reads">
+      @if (sources.lastRead(); as text) {
+        <a class="last-read circle-link caps" routerLink="/fuentes">
+          {{ text }}
+          <span class="circle"><app-icon name="clock" /></span>
+        </a>
+      }
+      <app-next-read />
+    </div>
   </header>
 
   @if (list.hasFailed()) {
@@ -53,10 +56,7 @@
                   : 'No te queda ninguna por decidir'
               }}
             </h2>
-            <p>
-              {{ sources.nextRead() }}
-              Si aparece algo que encaje, lo vas a ver acá.
-            </p>
+            <p>Si aparece algo que encaje, lo vas a ver acá.</p>
           </article>
         }
       }
@@ -74,7 +74,7 @@
               @for (job of today.closingSoon; track job.id) {
                 <li>
                   <app-score-ring [match]="job.match" [size]="48" />
-                  <div>
+                  <div class="about">
                     <h3>
                       <a
                         class="stretched"
@@ -87,9 +87,19 @@
                     <app-job-facts
                       [opening]="job.opening"
                       [now]="today.now"
-                      [parts]="['company', 'place', 'closing']"
+                      [parts]="['company', 'place']"
+                      [isOneLine]="true"
                     />
                   </div>
+                  @if (job.closing; as closing) {
+                    <p
+                      class="tag"
+                      [class]="closing.isUrgent ? 'urgent' : 'low'"
+                    >
+                      <span class="visually-hidden">Cierra: </span
+                      >{{ closing.text }}
+                    </p>
+                  }
                 </li>
               }
             </ul>

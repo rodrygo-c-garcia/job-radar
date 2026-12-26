@@ -11,6 +11,7 @@ const NOT_FOUND = { status: 404, statusText: 'Not Found' };
 
 const requirement: Requirement = {
   text: 'Java',
+  kind: 'technology',
   importance: 'required',
   status: 'met',
   evidence: 'Java en Tienda Inventada',
@@ -127,6 +128,37 @@ describe('OpeningDetail', () => {
       'Este aviso no dice cuántos años piden, así que esos puntos se ' +
         'repartieron entre los demás.',
     ]);
+  });
+
+  it('makes the technologies stand out in the texts of the AI', async () => {
+    const { page, texts } = await openAnalyzed({
+      reason: 'Sabés React y Quarkus. <b>Te falta</b> Go.',
+      warnings: ['Las guardias son de Docker.'],
+      requirements: [
+        { ...requirement, text: 'Quarkus o Micronaut' },
+        {
+          ...requirement,
+          text: 'Liderazgo',
+          kind: 'other',
+          evidence: 'Liderazgo de un equipo con Java',
+        },
+      ],
+    });
+    expect(texts('.reason strong')).toEqual(['React', 'Quarkus', 'Go']);
+    // The text is only text.
+    expect(page.querySelector('.reason')?.textContent.trim()).toBe(
+      'Sabés React y Quarkus. <b>Te falta</b> Go.',
+    );
+    expect(texts('.lines strong')).toEqual(['Docker']);
+    expect(texts('.evidence')[1]).toBe('Liderazgo de un equipo con Java');
+    expect(texts('.evidence strong')).toEqual(['Java', 'Java']);
+  });
+
+  it('marks the score of the job in the help', async () => {
+    const { click, texts } = await openAnalyzed({ score: 60, level: 'try' });
+    await click('.ring');
+    expect(texts('.marked-score')).toEqual(['Este aviso: 60']);
+    expect(texts('.zones .here h4')).toEqual(['Podés intentar']);
   });
 
   it.each(['.ring', '.head .help-button'])(

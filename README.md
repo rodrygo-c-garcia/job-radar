@@ -245,6 +245,7 @@ For the invented person of the examples, with the version and the profile shorte
     "notConfirmed": ["Kubernetes", "AWS"],
     "cases": [{ "id": "inventario-simple", "name": "Inventario Simple" }]
   },
+  "caseUrls": { "inventario-simple": "https://inventario.example.com/" },
   "displayName": "Ana",
   "analysis": { "isOn": true, "model": "gemini-3.5-flash-lite" },
   "minimumAlertScore": 50
@@ -256,11 +257,12 @@ For the invented person of the examples, with the version and the profile shorte
 | `version`           | The one in the log and in the stored analyses                                                                                                    |
 | `loadedAt`          | When the app read the files, which is when it started. It is not when they were edited: a change is not here, nor sent, until a restart          |
 | `profile`           | Exactly what is sent to the AI, with all its fields. It never has a `note`, `neverSend`, the `url` of a project, nor the fields it does not know |
+| `caseUrls`          | The `url` of each project, by the `id` that it has in `profile`. They are apart because the AI never gets them                                   |
 | `displayName`       | The setting `DISPLAY_NAME`, or null. It is not a part of the profile, so the AI never gets it                                                    |
 | `analysis`          | `isOn` says whether there is a usable profile and a key, so the openings are read. `model` is the one of the settings, also when it is off       |
 | `minimumAlertScore` | The lowest [score](#how-an-opening-is-scored) that sends an alert                                                                                |
 
-Without a profile, or when one of its files is wrong, `version`, `loadedAt` and `profile` are null and the answer is still 200. The log says which of the two it is.
+Without a profile, or when one of its files is wrong, `version`, `loadedAt` and `profile` are null, `caseUrls` is empty and the answer is still 200. The log says which of the two it is.
 
 ## Ask Gemini
 
@@ -365,14 +367,14 @@ All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Change the
 
 The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](#run-it-for-development). To be greeted by name, set `DISPLAY_NAME` in your `.env` file and restart the API.
 
-- **The cover** says how many jobs there are to apply to now, which ones close today and when the sites were last read. The logo goes back to it.
+- **The cover** says how many jobs there are to apply to now, which ones close today, when the sites were last read and when they will be again. The logo goes back to it.
 - **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the ones that close within 14 days, and a radar with every open analyzed job, nearer to the center with a better score.
 - **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters.
 - **The detail** explains a score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
-- **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: what happens with each level, what each group weighs and the brakes. Its numbers are a copy of [the rules of the API](#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
+- **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
 - **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, and goes back alone if it could not be saved. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
 - **"Fuentes"** has each site with its state, its last and next read and what it found. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](#see-and-control-the-sources).
-- **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. It is [the profile that the API loaded](#see-the-profile), and without one it says how to add it.
+- **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. Each project links to its page in the portfolio. It is [the profile that the API loaded](#see-the-profile), and without one it says how to add it.
 - **The theme** follows the system until you switch it in the header.
 
 Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.

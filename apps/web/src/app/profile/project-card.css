@@ -4,6 +4,13 @@
   flex-direction: column;
 }
 
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
 /*
  * Only the edges are one over the other, with a ring of the card between them:
  * each logo is whole. Their height is the same in every card, so the titles of

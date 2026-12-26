@@ -17,29 +17,6 @@
     color: var(--ink);
     font-weight: 650;
   }
-
-  .next {
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 8px 10px 8px 18px;
-    border: 1px solid var(--line);
-    border-radius: 26px;
-    background: var(--card);
-
-    app-icon {
-      color: var(--on-mint);
-    }
-  }
-
-  .left {
-    padding: 4px 12px;
-    border-radius: 16px;
-    background: var(--mint);
-    color: var(--on-mint);
-    font-size: 1rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-  }
 }
 
 /* The cards of a row are as tall as the tallest one. */

@@ -43,8 +43,9 @@ describe('Cover', () => {
       aSource({ nextRunAt: '2020-01-01T00:00:00.000Z' }),
       aSource({ id: 'b', enabled: false }),
     ]);
-    expect(texts('.foot p')).toEqual([
-      '1 sitio de empleo revisado. La próxima lectura es en unos minutos.',
+    expect(texts('.foot > p')).toEqual(['1 sitio de empleo revisado']);
+    expect(texts('.foot app-next-read')).toEqual([
+      'Próxima lectura en unos minutos',
     ]);
     expect(page.querySelector('.last-read')?.getAttribute('href')).toBe(
       '/fuentes',

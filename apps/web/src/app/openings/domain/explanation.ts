@@ -4,6 +4,8 @@ export type RequirementStatus = 'missing' | 'partial' | 'met';
 
 export interface Requirement {
   text: string;
+  /** `technology`, or what else it is, such as a language or a degree. */
+  kind: string;
   importance: 'required' | 'desirable';
   status: RequirementStatus;
   /** What in the profile proves it. Empty when it is missing. */

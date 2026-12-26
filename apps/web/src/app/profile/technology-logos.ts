@@ -75,7 +75,7 @@ import {
   siVitest,
   siVuedotjs,
 } from 'simple-icons';
-import type { LogoName } from './domain/technologies';
+import type { LogoName } from '../shared/domain/technologies';
 
 /** In a box of 24 by 24, with the color of the brand. */
 export interface Logo {
