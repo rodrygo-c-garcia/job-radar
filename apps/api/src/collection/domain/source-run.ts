@@ -19,6 +19,8 @@ export interface SourceRun {
   reopened: number;
   /** Null unless the run failed. */
   error: string | null;
+  /** The candidate asked for it, instead of the schedule. */
+  isManual: boolean;
 }
 
 /**
@@ -32,20 +34,36 @@ export interface ReadCount {
   found: number;
   /** Openings of the source stored as open before this read. */
   open: number;
+  isManual?: boolean;
+}
+
+/**
+ * A read by hand that goes wrong changes nothing: the schedule still makes its
+ * visit and its attempts, and no warning nor closing comes from it. A good one
+ * is as good as any other.
+ */
+export function countsForSchedule({
+  status,
+  isManual,
+}: Pick<SourceRun, 'status' | 'isManual'>): boolean {
+  return !isManual || status === 'ok';
 }
 
 /** About one day with four runs a day. */
 const EMPTY_ANSWERS_TO_BELIEVE = 4;
 
 // The functions below get the status of the earlier runs of the same source,
-// oldest first. They need the last `ok` run and the ones after it.
+// oldest first, only the ones that count for the schedule. They need the last
+// `ok` run and the ones after it.
 
 /** Whether a successful read can be registered, or is a suspicious zero. */
 export function statusOfRead(
-  { found, open }: ReadCount,
+  { found, open, isManual = false }: ReadCount,
   earlier: readonly RunStatus[],
 ): 'ok' | 'empty' {
   if (found > 0 || open === 0) return 'ok';
+  // Four of them can fit in one hour, and that proves nothing.
+  if (isManual) return 'empty';
   const sinceOk = earlier.slice(earlier.lastIndexOf('ok') + 1);
   const empty = sinceOk.filter((status) => status === 'empty').length + 1;
   return empty >= EMPTY_ANSWERS_TO_BELIEVE ? 'ok' : 'empty';

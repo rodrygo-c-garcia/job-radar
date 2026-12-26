@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AddSourceRunIsManual1798311600000 } from '../src/shared/database/migrations/1798311600000-add-source-run-is-manual.js';
 import { CreateOpeningMark1798308000000 } from '../src/shared/database/migrations/1798308000000-create-opening-mark.js';
 import { startTestApp } from './support/start-test-app.js';
 
@@ -13,6 +14,7 @@ const TABLES = [
   'notification',
   'opening_mark',
   'source_run',
+  'source_setting',
 ];
 
 describe('migrations', () => {
@@ -57,6 +59,27 @@ describe('migrations', () => {
     expect(await database.runMigrations()).toHaveLength(applied);
     expect(await tables()).toEqual(TABLES);
     expect(await pendingChanges()).toEqual([]);
+  });
+
+  it('say that the runs stored before belong to the schedule', async () => {
+    await database.query('DELETE FROM source_run');
+    const migration = new AddSourceRunIsManual1798311600000();
+    const runner = database.createQueryRunner();
+    try {
+      await migration.down(runner);
+      await database.query(`
+        INSERT INTO source_run (source_id, started_at, finished_at, status,
+                                found, added, updated, closed, reopened)
+        VALUES ('source:a', now(), now(), 'ok', 7, 1, 2, 3, 4)`);
+      await migration.up(runner);
+    } finally {
+      await runner.release();
+    }
+    expect(await pendingChanges()).toEqual([]);
+    expect(
+      await database.query('SELECT found, is_manual FROM source_run'),
+    ).toEqual([{ found: 7, is_manual: false }]);
+    await database.query('DELETE FROM source_run');
   });
 
   it('add the marks without changing a stored opening, and back', async () => {

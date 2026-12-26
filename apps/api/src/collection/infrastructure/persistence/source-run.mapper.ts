@@ -16,5 +16,6 @@ export function toRow(run: SourceRun): SourceRunRow {
     closed: run.closed,
     reopened: run.reopened,
     error: run.error,
+    isManual: run.isManual,
   };
 }

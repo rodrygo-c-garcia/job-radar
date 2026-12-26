@@ -6,6 +6,7 @@ import type {
   RegisterOpeningsUseCase,
 } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
+  countsForSchedule,
   findIncidentChange,
   type IncidentChange,
   isFirstOkRun,
@@ -34,6 +35,11 @@ export interface SourceCollection {
   cause: unknown;
 }
 
+export interface CollectOptions {
+  /** The candidate asked for it, instead of the schedule. */
+  isManual: boolean;
+}
+
 /** Reads one source, registers its openings and saves how it went. */
 export class CollectSourceUseCase {
   constructor(
@@ -50,11 +56,12 @@ export class CollectSourceUseCase {
    */
   async execute(
     source: Pick<JobSource, 'id' | 'fetchOpenings'>,
+    { isManual }: CollectOptions = { isManual: false },
   ): Promise<SourceCollection> {
     const startedAt = this.now();
-    const earlier = (await this.runs.findRunsSinceLastOk(source.id)).map(
-      (earlierRun) => earlierRun.status,
-    );
+    const earlier = (await this.runs.findRunsSinceLastOk(source.id))
+      .filter(countsForSchedule)
+      .map((earlierRun) => earlierRun.status);
 
     let status: RunStatus;
     let found = 0;
@@ -70,7 +77,7 @@ export class CollectSourceUseCase {
       const openings = await source.fetchOpenings();
       found = openings.length;
       const open = await this.countOpenOpenings.execute(source.id);
-      status = statusOfRead({ found, open }, earlier);
+      status = statusOfRead({ found, open, isManual }, earlier);
       if (status === 'ok') {
         registered = await this.registerOpenings.execute({
           sourceId: source.id,
@@ -96,12 +103,15 @@ export class CollectSourceUseCase {
       closed: registered.closed,
       reopened: registered.reopened,
       error,
+      isManual,
     };
     await this.runs.save(run);
     return {
       run,
       firstOk: isFirstOkRun(status, earlier),
-      incident: findIncidentChange(status, earlier),
+      incident: countsForSchedule(run)
+        ? findIncidentChange(status, earlier)
+        : null,
       added: registered.added,
       cause,
     };
