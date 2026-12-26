@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import type { DataSourceOptions } from 'typeorm';
-import type { Env } from '../shared/config/env.js';
+import type { Env } from '../config/env.js';
 
 export type DatabaseEnv = Pick<
   Env,
