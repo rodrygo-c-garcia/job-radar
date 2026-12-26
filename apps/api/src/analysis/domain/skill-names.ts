@@ -36,6 +36,11 @@ const SEPARATORS = /[/,;&|]|\s\+\s/;
 const LOOSE_SEPARATORS =
   /[/,;&|:()[\]]|\s\+\s|\s(?:y|e|and|con|with|using|en|para)\s/i;
 
+const ALTERNATIVES = /\s(?:y\/o|and\/or|o|u|or)\s/i;
+
+/** The most words of a name that is looked for inside a sentence. */
+const MAX_NAME_WORDS = 5;
+
 /** Names ready to be compared with others. */
 export interface SkillNames {
   /** Each name, and the ones that a slash or a comma puts together. */
@@ -95,6 +100,48 @@ export function isRelatedTo(
       ![nameKey(part), ...formsOf(part)].some((key) => proven.loose.has(key))
     );
   });
+}
+
+/**
+ * The parts of "C#, Python o Java", where one is enough. Without an "o" the text
+ * is one part, because "Java, C#" and "Java/C#" can ask for both.
+ */
+export function splitAlternatives(text: string): string[] {
+  const parts = text.split(ALTERNATIVES);
+  return parts.length > 1 ? parts.flatMap((part) => part.split(',')) : parts;
+}
+
+/**
+ * Whether a sentence such as "Conocimientos de Spring" has one of the names,
+ * and not only inside a longer one of `known`, as "Spring Boot".
+ */
+export function isNamedIn(
+  sentence: string,
+  names: SkillNames,
+  known: SkillNames = readNames([]),
+): boolean {
+  return partsOf(sentence).some((part) => {
+    const words = nameKey(part).split(' ');
+    const knownPlaces = placesOf(known, words);
+    return placesOf(names, words).some(
+      ([start, end]) =>
+        !knownPlaces.some(([from, to]) => from <= start && end <= to),
+    );
+  });
+}
+
+/** From which word to which one the names are, with or without their spaces. */
+function placesOf(
+  { loose }: SkillNames,
+  words: readonly string[],
+): [start: number, end: number][] {
+  const keys = new Set([...loose].map((key) => key.replaceAll(' ', '')));
+  return words.flatMap((_, start) =>
+    words
+      .slice(start, start + MAX_NAME_WORDS)
+      .map((_word, index): [number, number] => [start, start + index + 1])
+      .filter(([from, to]) => keys.has(words.slice(from, to).join(''))),
+  );
 }
 
 /** Lower case words, the same for "Node.js", "NodeJS" and "Node JS". */
