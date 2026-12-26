@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule and the endpoints to read the openings are ready; alerts come next.
+**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings and the Telegram alerts are ready; warnings of broken sources and Trabajito come next.
 
 ## Structure
 
@@ -47,7 +47,37 @@ pnpm dev
 
 `http://127.0.0.1:3000/health` answers `ok` when the API reaches the database. PostgreSQL uses port 5433 on your computer to avoid clashing with other projects.
 
-`pnpm dev` also collects from the live sites. Set `COLLECTION_ENABLED=false` when you do not need that.
+`pnpm dev` also collects from the live sites. Set `COLLECTION_ENABLED=false` when you do not need that. It also sends the alerts if Telegram is set.
+
+## Get the alerts on Telegram
+
+The alerts are off until you set a bot and a chat.
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather), send `/newbot` and follow its steps. It answers with the token of your bot. Whoever has it controls the bot, so keep it out of chats, screenshots and git. If it leaks, `/revoke` in @BotFather gives you a new one.
+2. Open the chat of your new bot and send it any message. A bot cannot write to you before that.
+3. Get the id of that chat from your own terminal, not from a browser or another bot, so the token stays out of any history. Paste the token when the first line waits for it, which shows nothing, and press Enter:
+
+   ```bash
+   read -rs BOT_TOKEN
+   printf 'url = "https://api.telegram.org/bot%s/getUpdates"' "$BOT_TOKEN" | curl -s -K -
+   unset BOT_TOKEN
+   ```
+
+   The id is the number in `"chat":{"id":123456789`. If `result` is empty, send the bot another message and repeat.
+
+4. Add both to your `.env` file and start the API again (`pnpm dev`, or `docker compose up -d` if it runs in Docker):
+
+   ```ini
+   TELEGRAM_BOT_TOKEN=the-token-of-your-bot
+   TELEGRAM_CHAT_ID=123456789
+   ```
+
+What arrives, only for open software, QA or data openings in Santa Cruz, Cochabamba or remote:
+
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has a line with a link for each one that fits in a message.
+- **One message for each new opening** after that: title, company, city, posting date, closing date if known, and the link to the original.
+
+Each opening arrives once. The API looks for pending alerts every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
 ## Read the openings
 
@@ -85,16 +115,18 @@ curl http://127.0.0.1:3000/openings/1
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default        | Use                                                                             |
-| -------------------- | -------------- | ------------------------------------------------------------------------------- |
-| `POSTGRES_USER`      | none, required | Database user                                                                   |
-| `POSTGRES_PASSWORD`  | none, required | Database password. Keep the single quotes if it has symbols                     |
-| `POSTGRES_DB`        | none, required | Database name                                                                   |
-| `POSTGRES_HOST`      | `127.0.0.1`    | Database address for `pnpm dev`                                                 |
-| `POSTGRES_PORT`      | `5433`         | Database port on your computer                                                  |
-| `HOST`               | `127.0.0.1`    | Interface the API listens on. Keep it local: there is no login                  |
-| `PORT`               | `3000`         | API port                                                                        |
-| `COLLECTION_ENABLED` | `true`         | `false` turns off the collection, on start and later. Other values stop the app |
+| Variable             | Default        | Use                                                                                              |
+| -------------------- | -------------- | ------------------------------------------------------------------------------------------------ |
+| `POSTGRES_USER`      | none, required | Database user                                                                                    |
+| `POSTGRES_PASSWORD`  | none, required | Database password. Keep the single quotes if it has symbols                                      |
+| `POSTGRES_DB`        | none, required | Database name                                                                                    |
+| `POSTGRES_HOST`      | `127.0.0.1`    | Database address for `pnpm dev`                                                                  |
+| `POSTGRES_PORT`      | `5433`         | Database port on your computer                                                                   |
+| `HOST`               | `127.0.0.1`    | Interface the API listens on. Keep it local: there is no login                                   |
+| `PORT`               | `3000`         | API port                                                                                         |
+| `COLLECTION_ENABLED` | `true`         | `false` turns off the collection, on start and later. Other values stop the app                  |
+| `TELEGRAM_BOT_TOKEN` | none           | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
+| `TELEGRAM_CHAT_ID`   | none           | Chat that gets the alerts. Setting only one of the two stops the app                             |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 
@@ -117,7 +149,7 @@ Stop `pnpm dev` first: both use port 3000.
 
 The API also applies pending migrations when it starts.
 
-`pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources either.
+`pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources nor writes to Telegram either.
 
 ## License
 
