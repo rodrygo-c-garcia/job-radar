@@ -15,7 +15,11 @@ import { Profile } from './profile/profile';
 import { Icon } from './shared/icon';
 
 /** The pages of the header, and of the bar below on a phone. */
-const SECTIONS = [{ path: '/vacantes', name: 'Vacantes' }];
+const SECTIONS = [
+  { path: '/vacantes', name: 'Vacantes' },
+  { path: '/fuentes', name: 'Fuentes' },
+  { path: '/perfil', name: 'Perfil' },
+];
 
 /** From here the header needs its own background. */
 const SCROLLED_PX = 8;

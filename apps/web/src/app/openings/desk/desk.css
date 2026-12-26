@@ -23,15 +23,12 @@ h1 {
   }
 }
 
+/* The hands of a clock do not turn as an arrow. */
 .last-read {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 52px;
   margin-right: 6px;
 
-  @media (width <= 760px) {
-    min-height: 0;
+  &:hover .circle app-icon {
+    transform: none;
   }
 }
 

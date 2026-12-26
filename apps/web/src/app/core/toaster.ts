@@ -10,6 +10,8 @@ export interface Toast {
   action?: ToastAction;
 }
 
+export const SAVE_FAILED = 'No se pudo guardar. Probá de nuevo.';
+
 const VISIBLE_MS = 8000;
 
 /** One short message at a time, over any page. */

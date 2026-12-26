@@ -1,0 +1,121 @@
+import { describe, expect, it } from 'vitest';
+import { DOWN, openPanel } from '../../testing/panel';
+import { aProfile } from '../../testing/profile';
+import type { ProfileResponse } from './profile';
+
+const anAnswer = (changes: Partial<ProfileResponse> = {}): ProfileResponse => ({
+  loadedAt: '2020-01-01T15:00:00.000Z',
+  profile: aProfile(),
+  displayName: 'Ana',
+  analysis: { isOn: true, model: 'some-model' },
+  minimumAlertScore: 50,
+  ...changes,
+});
+
+async function openProfile(answer: ProfileResponse) {
+  const panel = await openPanel('/perfil');
+  panel.api.expectOne('/api/profile').flush(answer);
+  await panel.settle();
+  return panel;
+}
+
+describe('ProfilePage', () => {
+  it('shows what the AI knows', async () => {
+    const { page, texts } = await openProfile(anAnswer());
+    expect(texts('.page-head .tag')).toEqual([
+      'Cargado el 1 ene 2020 a las 11:00',
+    ]);
+    expect(texts('.page-head p')[0]).toContain(
+      'Nunca le llegan tu nombre, tu teléfono ni tu correo.',
+    );
+    expect(texts('h2')).toEqual([
+      'Lo que sabés hacer',
+      'Todavía sin confirmar',
+      'Límites que tiene en cuenta',
+      'Cuándo te avisa',
+      'El análisis',
+      'Qué buscás',
+      'Dónde trabajaste',
+      'Proyectos que puede citar',
+    ]);
+    expect(texts('.unsure li')).toEqual(['Kubernetes', 'AWS']);
+    expect(texts('.levels li')).toEqual([
+      'Menos de 50 Se guarda',
+      '50 a 74 Te avisa',
+      '75 o más Aplicá ya',
+    ]);
+    expect(texts('.cards li')).toEqual([
+      'Inventario Simple 2024. En producción ' +
+        'Inventario para tiendas pequeñas. Java, Angular ' +
+        'Planeado, no cuenta: Redis',
+    ]);
+    // The API does not give their addresses.
+    expect(page.querySelectorAll('.cards a')).toHaveLength(0);
+    expect(texts('.side')[0]).toContain('Está prendido.');
+    expect(texts('.side')[0]).toContain('some-model');
+  });
+
+  it('uses the lowest score of the API', async () => {
+    const { texts } = await openProfile(anAnswer({ minimumAlertScore: 60 }));
+    expect(texts('.levels li')[1]).toBe('60 a 74 Te avisa');
+  });
+
+  it('leaves out the parts without data', async () => {
+    const { texts } = await openProfile(
+      anAnswer({
+        profile: aProfile({
+          notConfirmed: [],
+          limits: [],
+          experience: [],
+          cases: [],
+        }),
+      }),
+    );
+    expect(texts('h2')).toEqual([
+      'Lo que sabés hacer',
+      'Cuándo te avisa',
+      'El análisis',
+      'Qué buscás',
+    ]);
+  });
+
+  it('says what is missing when the analysis is off', async () => {
+    const { texts } = await openProfile(
+      anAnswer({ analysis: { isOn: false, model: 'some-model' } }),
+    );
+    expect(texts('.side')[0]).toContain('falta GEMINI_API_KEY');
+  });
+
+  it('says how to add a profile', async () => {
+    const { texts } = await openProfile(
+      anAnswer({
+        loadedAt: null,
+        profile: null,
+        analysis: { isOn: false, model: 'some-model' },
+      }),
+    );
+    expect(texts('.page-head .tag')).toEqual(['Sin perfil']);
+    expect(texts('h2')).toEqual([
+      'Todavía no hay un perfil',
+      'Cuándo te avisa',
+      'El análisis',
+    ]);
+    expect(texts('ol li')).toHaveLength(3);
+    expect(texts('.side')[0]).toContain(
+      'Está apagado hasta que haya un perfil',
+    );
+  });
+
+  it('says when the API is down, and tries again', async () => {
+    const { api, click, settle, texts } = await openPanel('/perfil');
+    api.expectOne('/api/profile').flush('', DOWN);
+    await settle();
+    expect(texts('[role=alert]')).toEqual([
+      'No pudimos leer tu perfil. Fijate que la API esté corriendo.',
+    ]);
+    await click('app-load-error button');
+    api.expectOne('/api/profile').flush(anAnswer());
+    await settle();
+    expect(texts('[role=alert]')).toEqual([]);
+  });
+});

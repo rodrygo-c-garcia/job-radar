@@ -25,7 +25,12 @@ describe('App', () => {
       providers: [
         provideHttpClient(),
         provideHttpClientTesting(),
-        provideRouter([{ path: 'vacantes', children: [] }]),
+        provideRouter([
+          { path: '', pathMatch: 'full', children: [] },
+          { path: 'vacantes', children: [] },
+          { path: 'vacantes/:id', children: [] },
+          { path: 'fuentes', children: [] },
+        ]),
       ],
     });
     fixture = TestBed.createComponent(App);
@@ -58,10 +63,20 @@ describe('App', () => {
     expect(brand()).toBe('Job Radar');
   });
 
-  it('marks the page of now in its navigation', () => {
-    expect(
-      page.querySelector('nav [aria-current="page"]')?.textContent.trim(),
-    ).toBe('Vacantes');
+  it.each([
+    ['/', []],
+    ['/vacantes?ver=todas', ['Vacantes']],
+    ['/vacantes/1', ['Vacantes']],
+    ['/fuentes', ['Fuentes']],
+  ])('marks the page of now in %s', async (url, current) => {
+    await TestBed.inject(Router).navigateByUrl(url);
+    await settle();
+    const names = (selector: string) =>
+      [...page.querySelectorAll(selector)].map((link) =>
+        link.textContent.trim(),
+      );
+    expect(names('nav a')).toEqual(['Vacantes', 'Fuentes', 'Perfil']);
+    expect(names('nav [aria-current="page"]')).toEqual(current);
   });
 
   it('switches the theme, and says what the button will do', async () => {

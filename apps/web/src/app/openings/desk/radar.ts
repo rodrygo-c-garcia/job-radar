@@ -4,29 +4,29 @@ import {
   computed,
   input,
 } from '@angular/core';
+import { RadarScreen } from '../../shared/radar-screen';
 import type { Job } from '../domain/opening';
-import { RADAR, radarDots } from '../domain/radar';
-
-const VIEW_BOX = [
-  -RADAR.width / 2,
-  -RADAR.height / 2,
-  RADAR.width,
-  RADAR.height,
-].join(' ');
+import { radarDots } from '../domain/radar';
 
 /** The open jobs around the user: the nearer, the better they fit. */
 @Component({
   selector: 'app-radar',
+  imports: [RadarScreen],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './radar.html',
+  template: `
+    <app-radar-screen
+      role="img"
+      [attr.aria-label]="description()"
+      [dots]="dots()"
+    />
+    <p>Más cerca del centro, más va con vos</p>
+  `,
   styleUrl: './radar.css',
 })
 export class Radar {
   readonly jobs = input.required<Job[]>();
   readonly now = input.required<Date>();
 
-  protected readonly viewBox = VIEW_BOX;
-  protected readonly rings = [26, 58, 92, 130];
   protected readonly dots = computed(() => radarDots(this.jobs(), this.now()));
   protected readonly description = computed(() => {
     const count = this.dots().length;

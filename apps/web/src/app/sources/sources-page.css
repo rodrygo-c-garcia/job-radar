@@ -1,0 +1,8 @@
+/* The cards of a row are as tall as the tallest one. */
+li {
+  display: grid;
+}
+
+.waiting {
+  min-height: 328px;
+}

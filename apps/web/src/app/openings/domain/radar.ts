@@ -1,15 +1,6 @@
 import { hasClosed } from './dates';
+import type { RadarDot } from '../../shared/domain/radar';
 import type { Job } from './opening';
-
-/** Its size, with the center in 0,0. */
-export const RADAR = { width: 320, height: 160 };
-
-export interface RadarDot {
-  x: number;
-  y: number;
-  /** One to apply to now. */
-  isBest: boolean;
-}
 
 /** From the center to a score of 100 and to a score of 0, as in a circle. */
 const NEAREST = 16;

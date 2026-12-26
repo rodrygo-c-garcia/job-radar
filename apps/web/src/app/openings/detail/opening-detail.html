@@ -1,19 +1,23 @@
 <div class="wide">
-  <a class="back caps" routerLink="/vacantes" queryParamsHandling="preserve">
+  <a
+    class="back circle-link caps"
+    routerLink="/vacantes"
+    queryParamsHandling="preserve"
+  >
     <span class="circle small"><app-icon name="arrow-left" /></span>
     <span>Volver<span class="visually-hidden"> a las vacantes</span></span>
   </a>
 
   @if (isUnknown()) {
-    <header class="enters">
+    <header class="page-head enters">
       <h1>No encontramos esa vacante</h1>
-      <p class="facts">Puede que la dirección esté mal escrita.</p>
+      <p>Puede que la dirección esté mal escrita.</p>
     </header>
   } @else if (header(); as header) {
-    <header class="enters">
+    <header class="page-head enters">
       <span class="tag" [class]="header.level">{{ header.levelName }}</span>
       <h1 [class.long]="isLongTitle(header.title)">{{ header.title }}</h1>
-      <p class="facts">
+      <p>
         {{ header.where }}. {{ header.posted }}.
         <span [class.urgent]="header.closing.isUrgent">{{
           header.closing.text
@@ -101,7 +105,7 @@
             @if (explanation.warnings.length > 0) {
               <section class="card cream enters" style="--step: 3">
                 <h2>Antes de postular</h2>
-                <ul class="list">
+                <ul class="lines">
                   @for (warning of explanation.warnings; track $index) {
                     <li>{{ warning }}</li>
                   }
@@ -111,7 +115,7 @@
             @if (explanation.cvHighlights.length > 0) {
               <section class="card enters" style="--step: 4">
                 <h2>Poné primero en el CV</h2>
-                <ul class="list">
+                <ul class="lines">
                   @for (highlight of explanation.cvHighlights; track $index) {
                     <li>{{ highlight }}</li>
                   }

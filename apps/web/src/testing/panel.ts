@@ -56,6 +56,12 @@ export async function openPanel(url: string) {
     find,
     url: () => TestBed.inject(Router).url,
     settle,
+    go: async (to: string) => {
+      await harness.navigateByUrl(to);
+      await settle();
+    },
+    /** Closes the page, as going to another one does. */
+    leave: () => harness.fixture.destroy(),
     /** The texts of what is there to read, with one space between parts. */
     texts: (selector: string) =>
       [...page.querySelectorAll(selector)]
@@ -83,6 +89,15 @@ export async function openPanel(url: string) {
       );
       answerPage(OPEN, open.map(toOpeningItem));
       answerPage(DECIDED, decided.map(toOpeningItem));
+      await settle();
+    },
+    /** The same for the cover, which asks only for the open ones. */
+    answerOpen: async (analyzed: Job[], waiting: Job[] = []) => {
+      answerPage(
+        '/api/analyses?status=open',
+        analyzed.map(({ match, ...rest }) => ({ ...match, ...rest })),
+      );
+      answerPage(OPEN, waiting.map(toOpeningItem));
       await settle();
     },
     answerSources: async (sources: Source[]) => {

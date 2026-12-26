@@ -1,0 +1,177 @@
+<div class="wide">
+  <header class="page-head waits-tag enters">
+    @if (known(); as known) {
+      <span class="tag" [class.low]="!known.profile">
+        {{ known.loaded || 'Sin perfil' }}
+      </span>
+    }
+    <h1>Lo que la IA sabe de vos</h1>
+    <p>
+      Con esto compara cada aviso. Nunca le llegan tu nombre, tu teléfono ni tu
+      correo.
+    </p>
+  </header>
+
+  @if (source.hasFailed()) {
+    <app-load-error
+      message="No pudimos leer tu perfil. Fijate que la API esté corriendo."
+      (retry)="source.refresh()"
+    />
+  }
+
+  @if (known(); as known) {
+    <div class="columns">
+      @if (known.profile; as profile) {
+        <section class="card enters">
+          <h2>Lo que sabés hacer</h2>
+          @for (list of profile.skillLists; track list.title) {
+            <h3>{{ list.title }}</h3>
+            <ul class="chips">
+              @for (name of list.names; track $index) {
+                <li>{{ name }}</li>
+              }
+            </ul>
+          }
+          @if (profile.notConfirmed.length > 0) {
+            <h2 class="next">Todavía sin confirmar</h2>
+            <p class="note">Si un aviso pide esto, cuenta como que te falta.</p>
+            <ul class="chips unsure">
+              @for (name of profile.notConfirmed; track $index) {
+                <li>{{ name }}</li>
+              }
+            </ul>
+          }
+          @if (profile.limits.length > 0) {
+            <h2 class="next">Límites que tiene en cuenta</h2>
+            <ul class="lines">
+              @for (limit of profile.limits; track $index) {
+                <li>{{ limit }}</li>
+              }
+            </ul>
+          }
+        </section>
+      } @else {
+        <section class="card enters">
+          <h2>Todavía no hay un perfil</h2>
+          <p>
+            Sin él, la IA no lee los avisos y te llegan sin puntaje. Para
+            agregarlo:
+          </p>
+          <ol>
+            <li>
+              En la carpeta <code>config</code>, copiá
+              <code>profile.example.json</code>, <code>cv.example.json</code> y
+              <code>portfolio.example.json</code> con el final
+              <code>.local.json</code>.
+            </li>
+            <li>
+              Completalos con lo tuyo, sin tu nombre, tu teléfono ni tu correo.
+              Son privados: git los ignora.
+            </li>
+            <li>Reiniciá la API.</li>
+          </ol>
+          <p class="note">
+            ¿Ya los agregaste? Entonces uno tiene un error: el registro de la
+            API dice cuál y en qué campo.
+          </p>
+        </section>
+      }
+
+      <div class="side">
+        <section
+          class="card cream enters"
+          style="--step: 1"
+          [style.--from.%]="known.minimumScore"
+          [style.--apply.%]="applyScore"
+        >
+          <h2>Cuándo te avisa</h2>
+          <div class="range" aria-hidden="true"></div>
+          <ul class="levels">
+            <li>
+              <b>Menos de {{ known.minimumScore }}</b> Se guarda
+            </li>
+            <li>
+              <b>{{ known.minimumScore }} a {{ applyScore - 1 }}</b> Te avisa
+            </li>
+            <li>
+              <b>{{ applyScore }} o más</b> Aplicá ya
+            </li>
+          </ul>
+        </section>
+
+        <section class="card enters" style="--step: 2">
+          <h2>El análisis</h2>
+          @if (known.analysis.isOn) {
+            <p>
+              Está prendido. Lee los avisos con
+              <strong>{{ known.analysis.model }}</strong>.
+            </p>
+          } @else if (known.profile) {
+            <p>
+              Está apagado: falta <code>GEMINI_API_KEY</code> en los ajustes de
+              la API.
+            </p>
+          } @else {
+            <p>Está apagado hasta que haya un perfil.</p>
+          }
+        </section>
+
+        @if (known.profile; as profile) {
+          <section class="card enters" style="--step: 3">
+            <h2>Qué buscás</h2>
+            <dl>
+              @for (fact of profile.facts; track fact.name) {
+                <div>
+                  <dt>{{ fact.name }}</dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+          @if (profile.experience.length > 0) {
+            <section class="card enters" style="--step: 4">
+              <h2>Dónde trabajaste</h2>
+              <ul class="lines">
+                @for (job of profile.experience; track $index) {
+                  <li>
+                    <strong>{{ job.role }}</strong>
+                    <span class="note">{{ job.company }}, {{ job.dates }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        }
+      </div>
+    </div>
+
+    @if (known.profile?.cases; as cases) {
+      @if (cases.length > 0) {
+        <section aria-labelledby="proyectos">
+          <h2 class="projects" id="proyectos">Proyectos que puede citar</h2>
+          <ul class="cards">
+            @for (project of cases; track project.id) {
+              <li class="card enters" [style.--step]="$index + 3">
+                <h3 class="name">{{ project.name }}</h3>
+                <p class="note">{{ project.year }}. {{ project.status }}</p>
+                <p class="summary">{{ project.summary }}</p>
+                <p class="stack">{{ project.stack.join(', ') }}</p>
+                @if (project.planned.length > 0) {
+                  <p class="note">
+                    Planeado, no cuenta: {{ project.planned.join(', ') }}
+                  </p>
+                }
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  } @else if (!source.hasFailed()) {
+    <p class="visually-hidden" role="status">Leyendo tu perfil…</p>
+    <div class="columns appears-late" aria-hidden="true">
+      <div class="card waiting"></div>
+      <div class="side"><div class="card waiting"></div></div>
+    </div>
+  }
+</div>

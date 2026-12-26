@@ -1,48 +1,13 @@
+/* The circle of this one goes back instead of turning. */
 .back {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 52px;
   margin: 6px 0 10px 6px;
-  color: var(--ink);
-  text-decoration: none;
 
-  &:hover app-icon {
+  &:hover .circle app-icon {
     transform: translateX(-3px);
   }
 
   @media (width <= 760px) {
     margin-left: 0;
-  }
-}
-
-header {
-  padding: 14px 0 34px;
-  text-align: center;
-}
-
-h1 {
-  max-width: 18ch;
-  margin: 18px auto 14px;
-  font-size: clamp(2.125rem, 5.4vw, 4.5rem);
-  font-weight: 750;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-
-  &.long {
-    max-width: 28ch;
-    font-size: clamp(1.75rem, 3.4vw, 3rem);
-    line-height: 1.08;
-  }
-}
-
-.facts {
-  color: var(--ink-soft);
-  font-size: 1.125rem;
-
-  .urgent {
-    color: var(--alert);
-    font-weight: 700;
   }
 }
 
@@ -95,30 +60,6 @@ h1 {
     max-width: 75ch;
     white-space: pre-line;
   }
-}
-
-.columns {
-  display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-  margin-top: 10px;
-
-  /* Only one of the two has something to say. */
-  &:has(> .side:first-child),
-  &:has(> .side:empty) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  @media (width <= 1000px) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.side {
-  display: grid;
-  gap: 10px;
-  min-width: 0;
 }
 
 .requirements {
@@ -183,14 +124,6 @@ h1 {
       grid-column: 2;
       padding: 0;
     }
-  }
-}
-
-.list li {
-  padding: 8px 0;
-
-  + li {
-    border-top: 1px solid var(--line);
   }
 }
 

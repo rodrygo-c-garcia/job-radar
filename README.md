@@ -365,10 +365,13 @@ All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its 
 
 The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](#run-it-for-development). To be greeted by name, set `DISPLAY_NAME` in your `.env` file and restart the API.
 
+- **The cover** says how many jobs fit, which ones close today and when the sites were last read. The logo goes back to it.
 - **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the ones that close within 14 days, and a radar with every open analyzed job, nearer to the center with a better score.
 - **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters.
 - **The detail** explains a score: the points of each group, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
 - **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, and goes back alone if it could not be saved. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
+- **"Fuentes"** has each site with its state, its last and next read and what it found. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](#see-and-control-the-sources).
+- **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. It is [the profile that the API loaded](#see-the-profile), and without one it says how to add it.
 - **The theme** follows the system until you switch it in the header.
 
 Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.

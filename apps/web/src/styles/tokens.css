@@ -40,17 +40,20 @@
   --alert-soft: light-dark(#fbe4de, #45251e);
   --focus: light-dark(#1b5fd0, #9cc3ff);
 
-  /* The rings of the levels. `--go` is the one of the best. */
   --ring-try: #e7a13a;
-  --ring-low: light-dark(#8b8274, #9d917f);
+  /* A low score, and controls that are off. */
+  --mute: light-dark(#8b8274, #9d917f);
 
   --shadow: 0 14px 40px #2b1d0a26;
 
   --radius-card: 44px;
+  /* Below the content of a page. */
+  --page-end: 96px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --heading-font: 'Bricolage Grotesque Variable', 'Inter Variable', sans-serif;
 
   @media (width <= 760px) {
     --radius-card: 32px;
+    --page-end: 126px;
   }
 }

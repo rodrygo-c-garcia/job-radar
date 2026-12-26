@@ -1,0 +1,52 @@
+<div class="top">
+  <h2>{{ source().name }}</h2>
+  <button
+    class="switch"
+    type="button"
+    role="switch"
+    [attr.aria-checked]="source().enabled"
+    [attr.aria-label]="'Leer ' + source().name"
+    (click)="sources.switch(source(), !source().enabled)"
+  ></button>
+</div>
+
+<p class="state" [class]="state().kind">
+  <app-icon [name]="state().icon" />
+  {{ state().text }}
+</p>
+
+<dl>
+  <div>
+    <dt>Última lectura</dt>
+    <dd>{{ lastRun() }}</dd>
+  </div>
+  <div>
+    <dt>Vacantes publicadas</dt>
+    <dd>{{ counts()?.found ?? 'Sin datos' }}</dd>
+  </div>
+  <div>
+    <dt>Nuevas</dt>
+    <dd>{{ counts()?.added ?? 'Sin datos' }}</dd>
+  </div>
+  @if (source().enabled && !sources.isSaving(source().id)) {
+    <div>
+      <dt>Próxima lectura</dt>
+      <dd>{{ nextRun() }}</dd>
+    </div>
+  }
+</dl>
+
+<div class="foot">
+  <span [id]="'lectura-' + source().id">{{ whyNot() ?? 'Leer ahora' }}</span>
+  <button
+    class="circle"
+    type="button"
+    [class.turning]="source().isRunning"
+    [attr.aria-label]="'Leer ahora ' + source().name"
+    [attr.aria-disabled]="whyNot() !== null"
+    [attr.aria-describedby]="whyNot() && 'lectura-' + source().id"
+    (click)="read()"
+  >
+    <app-icon name="refresh" />
+  </button>
+</div>

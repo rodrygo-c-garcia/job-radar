@@ -46,6 +46,22 @@ export function fitText(jobs: readonly Job[], now: Date): string {
   return possible === 1 ? 'Una para intentar' : `${possible} para intentar`;
 }
 
+/** The words of the link to all of them. */
+export function seeAllText(jobs: readonly Job[], now: Date): string {
+  const best = toDecide(jobs, 'apply', now).length;
+  if (best === 0) return 'Ver tus vacantes';
+  return best === 1
+    ? 'Ver la que va con vos'
+    : `Ver las ${best} que van con vos`;
+}
+
+/** The ones to decide that close today, the best first. */
+export function pickClosingToday(jobs: readonly Job[], now: Date): Job[] {
+  return sortJobs(jobs, now).filter(
+    (job) => isToDecide(job, now) && daysToClose(job.opening, now) === 0,
+  );
+}
+
 function toDecide(jobs: readonly Job[], level: MatchLevel, now: Date): Job[] {
   return jobs.filter(
     (job) => job.match?.level === level && isToDecide(job, now),
