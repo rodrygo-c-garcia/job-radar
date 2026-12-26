@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 3 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
+**Status:** phase 3 in progress. The adapters of evaluar.com, Trabajito and four software companies, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
 
 ## Structure
 
@@ -14,7 +14,7 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 
 ## Roadmap
 
-1. **Alerts:** read evaluar.com company sites and Trabajito, filter by city and software, remove duplicates and alert on Telegram.
+1. **Alerts:** read evaluar.com company sites, software companies and Trabajito, filter by city and software, remove duplicates and alert on Telegram.
 2. **AI analysis:** compare each opening with the candidate profile and explain the score.
 3. **Panel:** Angular app to review openings and their status.
 
@@ -31,9 +31,36 @@ The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one 
 
 Each company publishes on its own site, which is one source, such as `nexocorp.evaluar.com`. There are eighteen: `bancoganadero`, `bancoeconomico`, `nexocorp`, `bancounion`, `bnb`, `embol`, `grupokantutani`, `bcpbolivia`, `ypfbrefinacion`, `bagobolivia`, `proesa`, `postulate` (Banco Mercantil Santa Cruz), `bancosol`, `bancobisa`, `bancofie`, `tiendas3b`, `sofia` and `unifranz`. To add one, write its name in `evaluar-companies.ts`. One request gives all the openings of a company.
 
+### Software companies
+
+Four companies that build or sell software, each one a source:
+
+| Source                    | Id                    | How it is read                                                                                                                                                                                               |
+| ------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `assuresoft.com`          | `assuresoft`          | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is the day that the job was first read                                        |
+| `jalasoft.workable.com`   | `workable:jalasoft`   | The public list of Workable, in one request. To add another company of Workable, write it in `workable-companies.ts`                                                                                         |
+| `tugerente.freshteam.com` | `freshteam:tugerente` | Its list in Freshteam, and the page of each software job. To add another company of Freshteam, write it in `freshteam-companies.ts`                                                                          |
+| `datec.com.bo`            | `datec`               | The WordPress API of its site, and the page of each software job, the only one that says the place. Its page `/vacantes/` is not read: it did not change since April 2025 and has no dates, places nor links |
+
+A page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft or Freshteam is not seen. The jobs that are not of software are stored without a visit: without their text and with the day that they were first seen in AssureSoft and Freshteam, and without their place in Datec.
+
 ### Trabajito
 
-`trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in an accepted city or remote, and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
+`trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in [an accepted place](#accepted-places), and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
+
+## Accepted places
+
+| Place                                                                                                           | On site | Hybrid | Fully remote |
+| --------------------------------------------------------------------------------------------------------------- | ------- | ------ | ------------ |
+| Santa Cruz de la Sierra and the cities of its department, such as Montero, Warnes, La Guardia, Cotoca or Camiri | Yes     | Yes    | Yes          |
+| Cochabamba, Quillacollo, Sacaba, Tiquipaya, Colcapirhua and Vinto                                               | Yes     | Yes    | Yes          |
+| La Paz, El Alto and any other place, or one that is not said                                                    | No      | No     | Yes          |
+
+- **A remote job must be possible from Bolivia.** "LATAM", "South America", "Anywhere" and "Remote (Bolivia)" are. "Remote - Mexico", "US only" and "must reside in Colombia" are not. When a posting names no country, it is the one of its company.
+- **Some days at home is hybrid,** also when the site marks the job as remote.
+- **A town counts only when it is the place itself:** "Av. Warnes, La Paz" is La Paz.
+
+The list is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.
 
 ## Run it for development
 
@@ -88,7 +115,7 @@ The alerts are off until you set a bot and a chat.
    TELEGRAM_CHAT_ID=123456789
    ```
 
-What arrives about open development, data or AI openings in Santa Cruz, Cochabamba or remote:
+What arrives about open development, data or AI openings in [an accepted place](#accepted-places):
 
 - **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link, with its score before it:
 
@@ -164,7 +191,7 @@ When two sources publish the same job, it arrives once. In a message of its own 
 
 In a summary it counts as one and its second line ends with "también en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
 
-It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
+It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two fully remote jobs count as the same city, and Warnes is not Santa Cruz de la Sierra. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 
 What arrives about the sources, such as `bnb.evaluar.com`:
 
@@ -287,7 +314,7 @@ The text of an opening is written by strangers, so it goes apart, marked as data
 
 ### Which openings, and when
 
-The API looks every minute for open development, data or AI openings in Santa Cruz, Cochabamba or remote that have no analysis for the current profile and content. It reads them one at a time, the newest posting first, and never starts a request while it visits the sources.
+The API looks every minute for open development, data or AI openings in [an accepted place](#accepted-places) that have no analysis for the current profile and content. It reads them one at a time, the newest posting first, and never starts a request while it visits the sources.
 
 - **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
 - **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
@@ -542,6 +569,7 @@ curl http://127.0.0.1:3000/sources
 
 | Field          | Content                                                                                                                                                                                                |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `url`          | The page of its jobs for people. Only when it is not `https://<name>`                                                                                                                                  |
 | `lastRun`      | The last read, also one by hand, or null. `ok`, `failed`, or `empty` when it suddenly showed no openings, which closes none. The reason of a failure is only in the log                                |
 | `failingSince` | Since when it is down, as in [the warnings](#get-the-alerts-on-telegram): the 3 attempts of a scheduled time failed, or a scheduled read was `empty`, and no good read came later. Null when it is not |
 | `isRunning`    | Whether it is being read now                                                                                                                                                                           |
