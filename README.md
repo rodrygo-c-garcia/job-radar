@@ -161,7 +161,7 @@ In Docker the folder is mounted read-only, and the image never has the files.
 
 ## How an opening is scored
 
-The rules of the score are ready, but nothing uses them yet: the reading of the openings by the AI comes next, and the alerts have no score for now.
+The rules of the score and the storage of the analyses are ready, but nothing creates an analysis yet: the reading of the openings by the AI comes next, and the alerts have no score for now.
 
 The AI will not give the score. It will read what a job asks for and say what the candidate meets, meets in part or misses. The code turns that into a number from 0 to 100, so the same reading always gives the same score.
 
@@ -184,7 +184,7 @@ The AI will not give the score. It will read what a job asks for and say what th
 | 2 or more years short, or senior or lead when no years are given        | 60      |
 | The job names no technology, so there is nothing to compare             | 70      |
 
-**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which will be stored without an alert.
+**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored but will have no alert.
 
 **An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
 
@@ -198,7 +198,31 @@ The AI will not give the score. It will read what a job asks for and say what th
 
 That is 85, but he is 2 years short, so the brake leaves it at **60**: `try`.
 
-All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its `version` with every change.
+All the numbers are in `apps/api/src/analysis/domain/score-rules.ts`. Raise its `version` with every change: when the API starts, it computes the stored scores again from the stored readings, without the AI, and its log says how many changed.
+
+## Read the analyses
+
+Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
+
+- `GET /analyses`: a page of analyses, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, and a summary of its opening.
+- `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the brakes, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
+
+| Parameter | Default | Use                                              |
+| --------- | ------- | ------------------------------------------------ |
+| `level`   | all     | `apply`, `try` or `low`. Several with commas     |
+| `status`  | `open`  | Status of the opening: `open`, `closed` or `all` |
+| `limit`   | `50`    | Analyses in the page, from 1 to 100              |
+| `offset`  | `0`     | Analyses to skip before the page                 |
+
+An opening has one analysis for each version of the profile and of the posting, and the endpoints use the latest. `isProfileOutdated` says that the profile is not the one it was made with, or is null without a profile, and `isContentOutdated` says that the posting changed since then.
+
+If a stored reading is damaged, the log says which one and the endpoints leave it out, although `total` counts it.
+
+The ones worth applying to:
+
+```bash
+curl 'http://127.0.0.1:3000/analyses?level=apply,try'
+```
 
 ## Read the openings
 
