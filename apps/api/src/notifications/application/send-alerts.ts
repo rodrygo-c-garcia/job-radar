@@ -59,6 +59,8 @@ export class SendAlerts {
     this.stopping = true;
     // Whoever started the round gets its error.
     await this.running?.catch(() => undefined);
+    // The last chance: after a restart it would send them again.
+    await this.saveNotifications().catch(() => undefined);
   }
 
   private async sendPending(): Promise<void> {

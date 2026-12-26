@@ -401,11 +401,26 @@ describe('SendAlerts', () => {
 
     it('does not fail because of the round that was running', async () => {
       reader.openings = [stored(1)];
-      history.error = new Error('no database');
+      const answer = defer<Delivery>();
+      notifier.answers = [answer.promise];
       const sending = sendAlerts.execute();
+      await new Promise((resolve) => setImmediate(resolve));
       const stopping = sendAlerts.stop();
-      await expect(sending).resolves.toBeUndefined();
+      history.error = new Error('no database');
+      answer.resolve({ status: 'accepted' });
+      await expect(sending).rejects.toThrow('no database');
       await expect(stopping).resolves.toBeUndefined();
+    });
+
+    it('saves what the database refused before, so it is not repeated', async () => {
+      notifyBefore();
+      reader.openings = [stored(1)];
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      history.error = null;
+      await sendAlerts.stop();
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 1']);
     });
   });
 });
