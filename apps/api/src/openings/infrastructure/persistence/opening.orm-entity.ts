@@ -1,9 +1,9 @@
 import { Column, Entity, PrimaryGeneratedColumn, Unique } from 'typeorm';
-import type { OpeningTopic } from '../domain/opening-topic.js';
+import type { OpeningTopic } from '../../domain/opening-topic.js';
 
 @Entity('job_opening')
 @Unique('uq_job_opening_source_id_external_id', ['sourceId', 'externalId'])
-export class OpeningEntity {
+export class OpeningOrmEntity {
   @PrimaryGeneratedColumn('identity', {
     type: 'integer',
     generatedIdentity: 'ALWAYS',

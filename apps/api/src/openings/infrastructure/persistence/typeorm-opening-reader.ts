@@ -8,15 +8,15 @@ import {
   OPENINGS_TIME_ZONE,
   type PageRequest,
   type StoredOpening,
-} from '../application/ports/opening-reader.port.js';
-import { OpeningEntity } from './opening.entity.js';
+} from '../../application/ports/opening-reader.port.js';
 import { toListedOpening, toStoredOpening } from './opening.mapper.js';
+import { OpeningOrmEntity } from './opening.orm-entity.js';
 
 @Injectable()
 export class TypeOrmOpeningReader implements OpeningReader {
   constructor(
-    @InjectRepository(OpeningEntity)
-    private readonly openings: Repository<OpeningEntity>,
+    @InjectRepository(OpeningOrmEntity)
+    private readonly openings: Repository<OpeningOrmEntity>,
   ) {}
 
   async find(

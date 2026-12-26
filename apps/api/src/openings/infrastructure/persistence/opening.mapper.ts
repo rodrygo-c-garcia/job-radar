@@ -1,12 +1,12 @@
 import type {
   ListedOpening,
   StoredOpening,
-} from '../application/ports/opening-reader.port.js';
-import type { Opening } from '../domain/opening.js';
-import type { OpeningEntity } from './opening.entity.js';
+} from '../../application/ports/opening-reader.port.js';
+import type { Opening } from '../../domain/opening.js';
+import type { OpeningOrmEntity } from './opening.orm-entity.js';
 
 /** A row to write. The database gives the id. */
-export type OpeningRow = Omit<OpeningEntity, 'id'>;
+export type OpeningRow = Omit<OpeningOrmEntity, 'id'>;
 
 export function toRow(opening: Opening): OpeningRow {
   return {
@@ -29,7 +29,7 @@ export function toRow(opening: Opening): OpeningRow {
   };
 }
 
-export function toOpening(entity: OpeningEntity): Opening {
+export function toOpening(entity: OpeningOrmEntity): Opening {
   return {
     sourceId: entity.sourceId,
     externalId: entity.externalId,
@@ -51,7 +51,7 @@ export function toOpening(entity: OpeningEntity): Opening {
 }
 
 /** A row read without its description. */
-export type ListedOpeningRow = Omit<OpeningEntity, 'description'>;
+export type ListedOpeningRow = Omit<OpeningOrmEntity, 'description'>;
 
 export function toListedOpening(row: ListedOpeningRow): ListedOpening {
   return {
@@ -75,6 +75,6 @@ export function toListedOpening(row: ListedOpeningRow): ListedOpening {
 }
 
 /** The opening with its database id, only to read it. */
-export function toStoredOpening(entity: OpeningEntity): StoredOpening {
+export function toStoredOpening(entity: OpeningOrmEntity): StoredOpening {
   return { id: entity.id, ...toOpening(entity) };
 }

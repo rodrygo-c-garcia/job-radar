@@ -19,8 +19,8 @@ import {
   type PublishedOpening,
   RegisterOpeningsUseCase,
 } from '../src/openings/application/use-cases/register-openings.use-case.js';
-import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
-import { toOpening } from '../src/openings/infrastructure/opening.mapper.js';
+import { toOpening } from '../src/openings/infrastructure/persistence/opening.mapper.js';
+import { OpeningOrmEntity } from '../src/openings/infrastructure/persistence/opening.orm-entity.js';
 import { startTestApp } from './support/start-test-app.js';
 
 const FIRST = new Date('2026-03-10T07:00:00-04:00');
@@ -75,7 +75,7 @@ describe('RegisterOpeningsUseCase with PostgreSQL', () => {
 
   async function storedOpenings(sourceId: string) {
     const rows = await database
-      .getRepository(OpeningEntity)
+      .getRepository(OpeningOrmEntity)
       .findBy({ sourceId });
     return rows
       .map(toOpening)

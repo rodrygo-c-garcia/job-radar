@@ -19,8 +19,8 @@ import { TypeOrmSourceRunRepository } from '../src/collection/infrastructure/typ
 import { CollectionLogger } from '../src/collection/presentation/collection-logger.js';
 import { CountOpenOpeningsUseCase } from '../src/openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../src/openings/application/use-cases/register-openings.use-case.js';
-import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
-import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/typeorm-opening-repository.js';
+import { OpeningOrmEntity } from '../src/openings/infrastructure/persistence/opening.orm-entity.js';
+import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/persistence/typeorm-opening.repository.js';
 import type { Env } from '../src/shared/config/env.js';
 import {
   type DatabaseEnv,
@@ -87,7 +87,7 @@ describe('time limits of PostgreSQL', () => {
         },
         SHORT_LIMITS,
       ),
-      entities: [OpeningEntity, SourceRunEntity],
+      entities: [OpeningOrmEntity, SourceRunEntity],
     });
   });
 
@@ -110,7 +110,7 @@ describe('time limits of PostgreSQL', () => {
   it('turn a registration that waits too long into a failed run', async () => {
     await limited.initialize();
     const openings = new TypeOrmOpeningRepository(
-      limited.getRepository(OpeningEntity),
+      limited.getRepository(OpeningOrmEntity),
     );
     const runs = new TypeOrmSourceRunRepository(
       limited.getRepository(SourceRunEntity),

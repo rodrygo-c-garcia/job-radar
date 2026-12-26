@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, IsNull, Repository } from 'typeorm';
-import type { OpeningRepository } from '../application/ports/opening-repository.port.js';
-import type { OpeningChanges } from '../domain/opening-changes.js';
-import type { Opening } from '../domain/opening.js';
-import { OpeningEntity } from './opening.entity.js';
+import type { OpeningRepository } from '../../application/ports/opening-repository.port.js';
+import type { OpeningChanges } from '../../domain/opening-changes.js';
+import type { Opening } from '../../domain/opening.js';
 import { toOpening, toRow } from './opening.mapper.js';
+import { OpeningOrmEntity } from './opening.orm-entity.js';
 
 /** PostgreSQL accepts 65,535 values in a statement, and a row has 16. */
 const BATCH_SIZE = 1_000;
@@ -13,8 +13,8 @@ const BATCH_SIZE = 1_000;
 @Injectable()
 export class TypeOrmOpeningRepository implements OpeningRepository {
   constructor(
-    @InjectRepository(OpeningEntity)
-    private readonly openings: Repository<OpeningEntity>,
+    @InjectRepository(OpeningOrmEntity)
+    private readonly openings: Repository<OpeningOrmEntity>,
   ) {}
 
   update(
@@ -27,7 +27,7 @@ export class TypeOrmOpeningRepository implements OpeningRepository {
       'READ COMMITTED',
       async (manager) => {
         await lockSource(manager, sourceId);
-        const openings = manager.getRepository(OpeningEntity);
+        const openings = manager.getRepository(OpeningOrmEntity);
         const stored = await findBySource(openings, sourceId);
         const changes = findChanges(stored);
         await saveChanges(openings, changes);
@@ -46,7 +46,7 @@ export class TypeOrmOpeningRepository implements OpeningRepository {
 }
 
 async function findBySource(
-  openings: Repository<OpeningEntity>,
+  openings: Repository<OpeningOrmEntity>,
   sourceId: string,
 ): Promise<Opening[]> {
   return (await openings.findBy({ sourceId })).map(toOpening);
@@ -64,7 +64,7 @@ async function lockSource(
 }
 
 async function saveChanges(
-  openings: Repository<OpeningEntity>,
+  openings: Repository<OpeningOrmEntity>,
   { added, updated, closed, reopened }: OpeningChanges,
 ): Promise<void> {
   const existing = [...updated, ...closed, ...reopened];

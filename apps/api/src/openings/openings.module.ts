@@ -13,13 +13,13 @@ import { FindStoredOpeningsUseCase } from './application/use-cases/find-stored-o
 import { GetOpeningUseCase } from './application/use-cases/get-opening.use-case.js';
 import { ListOpeningsUseCase } from './application/use-cases/list-openings.use-case.js';
 import { RegisterOpeningsUseCase } from './application/use-cases/register-openings.use-case.js';
-import { OpeningEntity } from './infrastructure/opening.entity.js';
-import { TypeOrmOpeningReader } from './infrastructure/typeorm-opening-reader.js';
-import { TypeOrmOpeningRepository } from './infrastructure/typeorm-opening-repository.js';
+import { OpeningOrmEntity } from './infrastructure/persistence/opening.orm-entity.js';
+import { TypeOrmOpeningReader } from './infrastructure/persistence/typeorm-opening-reader.js';
+import { TypeOrmOpeningRepository } from './infrastructure/persistence/typeorm-opening.repository.js';
 import { OpeningsController } from './presentation/openings.controller.js';
 
 @Module({
-  imports: [TypeOrmModule.forFeature([OpeningEntity])],
+  imports: [TypeOrmModule.forFeature([OpeningOrmEntity])],
   controllers: [OpeningsController],
   providers: [
     { provide: OPENING_REPOSITORY, useClass: TypeOrmOpeningRepository },
