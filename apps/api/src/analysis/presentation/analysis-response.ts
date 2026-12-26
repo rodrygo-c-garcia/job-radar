@@ -1,3 +1,4 @@
+import type { MarkStatus } from '../../openings/application/opening-mark.js';
 import type { ListedOpening } from '../../openings/application/ports/opening-reader.port.js';
 import type { SameJobLink } from '../../openings/application/same-job.js';
 import type { ExplainedAnalysis } from '../application/use-cases/get-analysis.use-case.js';
@@ -26,6 +27,15 @@ export interface OpeningSummary {
   status: 'open' | 'closed';
 }
 
+/** What the candidate thinks of a job, as in `GET /openings`. */
+export interface JobMark {
+  status: MarkStatus;
+  /** Why it was discarded, or null. */
+  reason: string | null;
+  /** Null while it is new. */
+  changedAt: string | null;
+}
+
 /** An analysis in the list. Times are ISO 8601, in UTC. */
 export interface AnalysisItem {
   score: number;
@@ -42,6 +52,7 @@ export interface AnalysisItem {
   /** Whether the posting changed after it was analyzed. */
   isContentOutdated: boolean;
   opening: OpeningSummary;
+  mark: JobMark;
   /** The other postings of the same job. Empty without any. */
   sameJob: SameJobLink[];
 }
@@ -71,6 +82,7 @@ export function toItem({
   analysis,
   match,
   opening,
+  mark,
   sameJob,
   isProfileOutdated,
   isContentOutdated,
@@ -86,6 +98,7 @@ export function toItem({
     isProfileOutdated,
     isContentOutdated,
     opening: toSummary(opening),
+    mark: { ...mark, changedAt: mark.changedAt?.toISOString() ?? null },
     sameJob,
   };
 }

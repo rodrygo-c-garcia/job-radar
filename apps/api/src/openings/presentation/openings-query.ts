@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MARK_STATUSES } from '../domain/opening-mark.js';
 import { OPENING_TOPICS } from '../domain/opening-topic.js';
 
 // Everything in a URL is text. A repeated parameter arrives as a list.
@@ -13,6 +14,12 @@ const wholeNumber = z
 const topics = z.preprocess(
   (value) => (typeof value === 'string' ? value.split(',') : value),
   z.array(z.enum(OPENING_TOPICS)),
+);
+
+/** As `topic`. */
+const marks = z.preprocess(
+  (value) => (typeof value === 'string' ? value.split(',') : value),
+  z.array(z.enum(MARK_STATUSES)),
 );
 
 // PostgreSQL has no zero character in its texts and no year 0.
@@ -37,6 +44,7 @@ const day = z.iso
 export const openingsQuerySchema = z
   .strictObject({
     topic: topics.optional(),
+    mark: marks.optional(),
     city: city.optional(),
     status: z.enum(['open', 'closed', 'all']).default('open'),
     from: day.optional(),

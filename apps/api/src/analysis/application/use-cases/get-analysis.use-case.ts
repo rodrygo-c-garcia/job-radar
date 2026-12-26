@@ -1,3 +1,4 @@
+import type { FindMarksUseCase } from '../../../openings/application/use-cases/find-marks.use-case.js';
 import type { FindOpeningsByIdUseCase } from '../../../openings/application/use-cases/find-openings-by-id.use-case.js';
 import type { FindSameJobUseCase } from '../../../openings/application/use-cases/find-same-job.use-case.js';
 import type { GetOpeningUseCase } from '../../../openings/application/use-cases/get-opening.use-case.js';
@@ -22,6 +23,7 @@ export class GetAnalysisUseCase {
     private readonly analyses: Pick<AnalysisRepository, 'listCurrent'>,
     private readonly getOpening: Pick<GetOpeningUseCase, 'execute'>,
     private readonly findSameJob: Pick<FindSameJobUseCase, 'execute'>,
+    private readonly findMarks: Pick<FindMarksUseCase, 'execute'>,
     private readonly findOpenings: Pick<FindOpeningsByIdUseCase, 'execute'>,
     private readonly getProfile: Pick<GetCandidateProfileUseCase, 'execute'>,
   ) {}
@@ -44,10 +46,16 @@ export class GetAnalysisUseCase {
         : await this.findOpenings.execute([analysis.openingId]);
     if (!source) return null;
 
-    const profile = await findUsableProfile(this.getProfile);
+    const [marks, profile] = await Promise.all([
+      this.findMarks.execute([ids]),
+      findUsableProfile(this.getProfile),
+    ]);
+    const mark = marks.get(opening.id);
+    if (!mark) return null;
     return {
       analysis,
       opening,
+      mark,
       sameJob,
       ...freshnessOf(analysis, source, profile),
       match: scoreJob(analysis.reading, analysis),

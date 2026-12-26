@@ -21,7 +21,7 @@ export class TypeOrmOpeningReader implements OpeningReader, OpeningLookup {
   ) {}
 
   async find(
-    { status, topics, acceptedPlace, city, from, to }: OpeningFilters,
+    { status, ids, topics, acceptedPlace, city, from, to }: OpeningFilters,
     page?: PageRequest,
   ): Promise<FoundOpenings> {
     const query = this.openings
@@ -29,6 +29,10 @@ export class TypeOrmOpeningReader implements OpeningReader, OpeningLookup {
       .select(this.listedColumns());
 
     filterByStatus(query, status);
+    if (ids) {
+      // One array is one parameter, so any number of ids fits.
+      query.andWhere('opening.id = ANY(CAST(:ids AS integer[]))', { ids });
+    }
     if (topics) query.andWhere('opening.topic IN (:...topics)', { topics });
     if (acceptedPlace !== undefined) {
       query.andWhere('opening.acceptedPlace = :acceptedPlace', {
