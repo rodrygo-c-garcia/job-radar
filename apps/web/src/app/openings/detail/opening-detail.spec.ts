@@ -43,7 +43,9 @@ describe('OpeningDetail', () => {
     expect(texts('h1')).toEqual(['Desarrollador Backend']);
     expect(texts('header .tag')).toEqual(['Aplicá ya']);
     expect(texts('.score app-score-ring')).toEqual(['Puntaje 90']);
-    expect(texts('.facts')[0]).toContain('Empresa Inventada, Santa Cruz.');
+    expect(texts('.page-head p')[0]).toContain(
+      'Empresa Inventada, Santa Cruz.',
+    );
     expect(texts('.reason')).toEqual(['Usás casi todo lo que piden.']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe(
       '/vacantes?lugar=remoto',

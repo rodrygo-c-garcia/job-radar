@@ -91,7 +91,7 @@ nav {
 
 main {
   min-height: calc(100dvh - 92px);
-  padding-bottom: 96px;
+  padding-bottom: var(--page-end);
 }
 
 .skip {
@@ -146,9 +146,5 @@ main {
         box-shadow: none;
       }
     }
-  }
-
-  main {
-    padding-bottom: 126px;
   }
 }

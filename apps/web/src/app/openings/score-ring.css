@@ -35,7 +35,7 @@ circle {
   }
 
   :host(.low) & {
-    stroke: var(--ring-low);
+    stroke: var(--mute);
   }
 }
 

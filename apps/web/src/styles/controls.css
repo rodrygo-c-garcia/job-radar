@@ -32,17 +32,34 @@
     transition: transform 300ms var(--ease);
   }
 
-  &:hover,
-  :is(a, button, .hoverable):hover > &,
+  /* It stays in reach of the keyboard, next to why it cannot be used. */
+  &[aria-disabled='true'] {
+    border-color: var(--line);
+    color: var(--mute);
+    cursor: not-allowed;
+  }
+
+  &:not([aria-disabled='true']):hover,
+  :is(a, .hoverable):hover > &,
   .hoverable:hover & {
     border-color: var(--go);
     background: var(--go);
     color: var(--on-go);
   }
 
-  .card.hoverable:hover & app-icon {
+  :is(.card.hoverable, .circle-link):hover & app-icon {
     transform: rotate(45deg);
   }
+}
+
+/* A link with a circle before or after its text. */
+.circle-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 52px;
+  color: var(--ink);
+  text-decoration: none;
 }
 
 .button {

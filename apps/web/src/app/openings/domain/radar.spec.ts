@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aJob } from '../../../testing/openings';
-import { RADAR, radarDots } from './radar';
+import { RADAR } from '../../shared/domain/radar';
+import { radarDots } from './radar';
 
 const now = new Date('2026-12-26T19:00:00.000Z');
 
