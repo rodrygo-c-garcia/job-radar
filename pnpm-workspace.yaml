@@ -1,2 +1,10 @@
 packages:
   - apps/*
+
+# Tools of the Angular build. Each one brings its compiled files in a package
+# of its own, so their install scripts are not needed.
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: false
+  lmdb: false
+  msgpackr-extract: false

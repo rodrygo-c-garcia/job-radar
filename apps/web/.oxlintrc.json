@@ -1,0 +1,25 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "overrides": [
+    {
+      "files": ["src/app/*/domain/**/*.ts"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["*", "!vitest", "!./**"],
+                "message": "The domain is plain TypeScript and imports only files of its own folder."
+              },
+              {
+                "regex": "\\.\\./",
+                "message": "The domain is plain TypeScript and imports only files of its own folder."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="es-BO">
+  <head>
+    <meta charset="utf-8" />
+    <title>job-radar</title>
+    <base href="/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <script>
+      // Before the first paint, so the page never flashes in the other theme.
+      // src/app/core/theme.ts writes the same key.
+      // For the same reason angular.json does not inline the critical styles:
+      // that leaves out the rules of data-theme.
+      try {
+        const theme = localStorage.getItem('job-radar-theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.dataset.theme = theme;
+        }
+      } catch {
+        // Without storage it follows the system.
+      }
+    </script>
+  </head>
+  <body>
+    <app-root></app-root>
+  </body>
+</html>

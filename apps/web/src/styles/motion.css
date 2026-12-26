@@ -1,0 +1,50 @@
+/* Motion only explains a change: 400 ms at most. */
+
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 180ms;
+}
+
+/* The number of the row grows into the one of the detail. */
+::view-transition-group(score) {
+  animation-duration: 360ms;
+  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+::view-transition-old(score),
+::view-transition-new(score) {
+  height: 100%;
+  width: auto;
+  animation-duration: 240ms;
+}
+
+/* For what is usually ready before anyone notices the wait. */
+.appears-late {
+  animation: appear 150ms 300ms backwards;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+
+  /* The delay stays: it avoids a flash, and it is not motion. */
+  .appears-late {
+    animation-duration: 1ms;
+  }
+
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

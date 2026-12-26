@@ -1,0 +1,33 @@
+/*
+ * Every color of the panel. `color-scheme` picks the side of light-dark(): the
+ * system decides, unless the user chose a theme in the header.
+ */
+:root {
+  color-scheme: light dark;
+
+  &[data-theme='light'] {
+    color-scheme: light;
+  }
+
+  &[data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  --ground: light-dark(#eef1f4, #0f1317);
+  --raised: light-dark(#ffffff, #191f26);
+  --ink: light-dark(#14181d, #eef2f5);
+  --ink-soft: light-dark(#46505b, #a9b4bf);
+  --line: light-dark(#c5ced7, #2c353f);
+  /* Borders of controls and lines of the tape, with 3:1 on the ground. */
+  --line-strong: light-dark(#73808d, #6f7c89);
+  --track: light-dark(#d3dbe2, #2a323b);
+  --alert: light-dark(#b3201a, #ff8f80);
+  --focus: light-dark(#0b4fc4, #8ab8ff);
+  /* Points that the limit takes away. */
+  --hatch: light-dark(#e6d37e, #5c542c);
+
+  /* The tape is the same object in both themes. */
+  --tape: #ffcf1a;
+  --on-tape: #14181d;
+  --tape-mark: #b3201a;
+}
