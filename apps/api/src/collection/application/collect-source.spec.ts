@@ -1,0 +1,275 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { InMemoryOpenings } from '../../../test/support/in-memory-openings.js';
+import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
+import { RegisterOpenings } from '../../openings/application/register-openings.js';
+import type { RunStatus, SourceRun } from '../domain/source-run.js';
+import { CollectSource } from './collect-source.js';
+import {
+  type CollectedOpening,
+  type JobSource,
+  SourceReadError,
+} from './job-source.js';
+import type { SourceRunRepository } from './source-run-repository.js';
+
+const START = new Date('2026-03-10T11:00:00Z');
+const READ_MS = 5_000;
+
+class InMemoryRuns implements SourceRunRepository {
+  readonly saved: SourceRun[] = [];
+
+  findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]> {
+    const statuses = this.saved
+      .filter((run) => run.sourceId === sourceId)
+      .map(({ status }) => status);
+    return Promise.resolve(
+      statuses.slice(Math.max(statuses.lastIndexOf('ok'), 0)),
+    );
+  }
+
+  save(run: SourceRun): Promise<void> {
+    this.saved.push(run);
+    return Promise.resolve();
+  }
+}
+
+function collected(
+  externalId: string,
+  sourceId = 'source:a',
+): CollectedOpening {
+  return {
+    sourceId,
+    externalId,
+    title: 'DESARROLLADOR DE SOFTWARE',
+    company: 'Empresa Inventada',
+    location: 'COCHABAMBA',
+    country: 'BO',
+    remote: false,
+    description: 'Texto inventado.',
+    postedAt: new Date('2026-03-01T12:00:00Z'),
+    closesAt: new Date('2026-04-01T12:00:00Z'),
+    url: `https://example.com/${externalId}`,
+  };
+}
+
+describe('CollectSource', () => {
+  let now: Date;
+  let runs: InMemoryRuns;
+  let openings: InMemoryOpenings;
+  let collectSource: CollectSource;
+
+  beforeEach(() => {
+    now = START;
+    runs = new InMemoryRuns();
+    openings = new InMemoryOpenings();
+    collectSource = new CollectSource(
+      new RegisterOpenings(openings),
+      new CountOpenOpenings(openings),
+      runs,
+      () => now,
+    );
+  });
+
+  /** Collects a source that takes some seconds to answer. */
+  function collect(
+    answer: () => CollectedOpening[] | Promise<CollectedOpening[]>,
+    id = 'source:a',
+  ) {
+    const source: JobSource = {
+      id,
+      fetchOpenings: async () => {
+        now = new Date(now.getTime() + READ_MS);
+        return answer();
+      },
+    };
+    return collectSource.execute(source);
+  }
+
+  const answers = (...ids: string[]) =>
+    collect(() => ids.map((id) => collected(id)));
+  const answersZero = () => answers();
+  const breaks = () =>
+    collect(() => {
+      throw new SourceReadError('source:a', 'page 1 answered HTTP 503');
+    });
+  const openIds = () =>
+    openings
+      .all()
+      .filter(({ closedAt }) => closedAt === null)
+      .map(({ externalId }) => externalId);
+
+  it('registers the openings and saves an ok run', async () => {
+    const { run, added } = await answers('1', '2');
+
+    expect(run).toEqual({
+      sourceId: 'source:a',
+      startedAt: START,
+      finishedAt: new Date(START.getTime() + READ_MS),
+      status: 'ok',
+      found: 2,
+      added: 2,
+      updated: 0,
+      closed: 0,
+      reopened: 0,
+      error: null,
+    });
+    expect(runs.saved).toEqual([run]);
+    expect(added).toEqual(
+      ['1', '2'].map((id) => ({
+        ...collected(id),
+        topic: 'development',
+        acceptedPlace: true,
+        firstSeenAt: START,
+        closedAt: null,
+      })),
+    );
+    expect(openings.all()).toEqual(added);
+  });
+
+  it('counts what the registration changed', async () => {
+    await answers('1', '2', '3');
+    await answers('1');
+
+    const { run, added } = await answers('1', '2', '4');
+    expect(run).toMatchObject({
+      status: 'ok',
+      found: 3,
+      added: 1,
+      updated: 1,
+      closed: 0,
+      reopened: 1,
+    });
+    expect(added.map(({ externalId }) => externalId)).toEqual(['4']);
+    expect(runs.saved[1]).toMatchObject({ found: 1, updated: 1, closed: 2 });
+  });
+
+  it('saves a failed read with its error and changes no opening', async () => {
+    await answers('1');
+    const before = openings.all();
+
+    const { run, added } = await breaks();
+    expect(run).toEqual({
+      sourceId: 'source:a',
+      startedAt: new Date(START.getTime() + READ_MS),
+      finishedAt: new Date(START.getTime() + 2 * READ_MS),
+      status: 'failed',
+      found: 0,
+      added: 0,
+      updated: 0,
+      closed: 0,
+      reopened: 0,
+      error: 'source:a: page 1 answered HTTP 503',
+    });
+    expect(runs.saved.at(-1)).toEqual(run);
+    expect(added).toEqual([]);
+    expect(openings.all()).toEqual(before);
+  });
+
+  it.each([
+    ['an error of another kind', new TypeError('bad date'), 'bad date'],
+    ['an error without a message', new TypeError(), 'TypeError'],
+    ['something that is not an error', 'broken', 'broken'],
+  ])('saves the text of %s', async (_, error: unknown, text) => {
+    const { run } = await collect(() => {
+      throw error;
+    });
+    expect(run).toMatchObject({ status: 'failed', error: text });
+  });
+
+  it('saves a failed run when the registration fails', async () => {
+    openings.update = () => Promise.reject(new Error('connection lost'));
+
+    const { run, added } = await answers('1', '2');
+    expect(run).toMatchObject({
+      status: 'failed',
+      found: 2,
+      added: 0,
+      error: 'connection lost',
+    });
+    expect(runs.saved).toEqual([run]);
+    expect(added).toEqual([]);
+  });
+
+  it('lets the error out when the run cannot be saved', async () => {
+    runs.save = () => Promise.reject(new Error('connection lost'));
+    await expect(answers('1')).rejects.toThrow('connection lost');
+  });
+
+  it('does not register a sudden zero', async () => {
+    await answers('1');
+    const before = openings.all();
+
+    const { run, added } = await answersZero();
+    expect(run).toMatchObject({
+      status: 'empty',
+      found: 0,
+      closed: 0,
+      error: null,
+    });
+    expect(runs.saved.at(-1)).toEqual(run);
+    expect(added).toEqual([]);
+    expect(openings.all()).toEqual(before);
+  });
+
+  it('believes the fourth zero in a row, without counting failures', async () => {
+    await answers('1', '2');
+    await answersZero();
+    await answersZero();
+    await breaks();
+    await answersZero();
+    expect(openIds()).toEqual(['1', '2']);
+
+    const fourth = await answersZero();
+    expect(fourth.run).toMatchObject({ status: 'ok', found: 0, closed: 2 });
+    expect(fourth.incident).toBe('ended');
+    expect(openIds()).toEqual([]);
+
+    // Nothing is open any more, so zero is no longer suspicious.
+    const fifth = await answersZero();
+    expect(fifth.run).toMatchObject({ status: 'ok', closed: 0 });
+    expect(fifth.incident).toBeNull();
+  });
+
+  it('accepts zero openings when the source never had any', async () => {
+    const { run, firstOk, incident } = await answersZero();
+    expect(run).toMatchObject({ status: 'ok', found: 0 });
+    expect({ firstOk, incident }).toEqual({ firstOk: true, incident: null });
+  });
+
+  it('says which run is the first ok one', async () => {
+    expect((await breaks()).firstOk).toBe(false);
+    expect((await answers('1')).firstOk).toBe(true);
+    expect((await answers('1')).firstOk).toBe(false);
+    await breaks();
+    expect((await answers('1')).firstOk).toBe(false);
+  });
+
+  it('says once when an incident starts and when it ends', async () => {
+    const incidents = [
+      await answers('1'),
+      await answersZero(),
+      await breaks(),
+      await answers('1'),
+      await answers('1'),
+      await breaks(),
+    ].map(({ incident }) => incident);
+    expect(incidents).toEqual([
+      null,
+      'started',
+      null,
+      'ended',
+      null,
+      'started',
+    ]);
+  });
+
+  it('keeps apart the history and the openings of each source', async () => {
+    await answers('1');
+    const other = await collect(() => [collected('1', 'source:b')], 'source:b');
+    expect(other).toMatchObject({ firstOk: true, run: { added: 1 } });
+
+    await breaks();
+    const again = await collect(() => [collected('1', 'source:b')], 'source:b');
+    expect(again).toMatchObject({ incident: null, run: { updated: 1 } });
+    expect(openings.ofSource('source:a')).toHaveLength(1);
+  });
+});
