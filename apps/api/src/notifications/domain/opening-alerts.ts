@@ -1,3 +1,5 @@
+import { toDay } from './la-paz-time.js';
+
 /** The topics that are worth an alert. The rest is only stored. */
 export const ALERT_TOPICS = ['development', 'qa', 'data'] as const;
 
@@ -77,22 +79,14 @@ function wasAlreadyThere(
   return !firstOk || firstSeenAt.getTime() <= firstOk.getTime();
 }
 
-// British English writes the days as DD/MM/YYYY in every version of Node.
-const days = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'America/La_Paz',
-  day: '2-digit',
-  month: '2-digit',
-  year: 'numeric',
-});
-
 function toAlerted(opening: PendingOpening): AlertedOpening {
   return {
     id: opening.id,
     title: opening.title,
     company: opening.company,
     city: opening.location,
-    postedOn: days.format(opening.postedAt),
-    closesOn: opening.closesAt && days.format(opening.closesAt),
+    postedOn: toDay(opening.postedAt),
+    closesOn: opening.closesAt && toDay(opening.closesAt),
     url: opening.url,
   };
 }
