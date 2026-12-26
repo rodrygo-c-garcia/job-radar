@@ -50,9 +50,13 @@ export interface JobReader {
   /** Stored with each analysis. */
   readonly model: string;
 
-  /** A problem of the AI does not reject: the result tells it. */
+  /**
+   * A problem of the AI does not reject: the result tells it. With `stop`, the
+   * request ends at once as a `temporary` failure, but it can still be paid.
+   */
   read(
     opening: OpeningContent,
     profile: CandidateProfile,
+    stop?: AbortSignal,
   ): Promise<ReadingResult>;
 }

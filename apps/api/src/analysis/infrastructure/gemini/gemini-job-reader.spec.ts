@@ -575,6 +575,29 @@ describe('GeminiJobReader', () => {
       clearTimeout(alive);
     });
 
+    it('for a while when somebody stops it', async () => {
+      const stop = new AbortController();
+      const silent: typeof fetch = (_, init) =>
+        new Promise((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () =>
+            reject(init.signal?.reason as Error),
+          );
+          // Only here, so without the signal the test does not hang.
+          setTimeout(() => reject(new Error('nobody stopped it')), 200);
+          stop.abort();
+        });
+      const reader = new GeminiJobReader(
+        { apiKey: KEY, model: 'some-model' },
+        { fetch: silent },
+      );
+      expect(await reader.read(opening, profile, stop.signal)).toStrictEqual({
+        status: 'failed',
+        kind: 'temporary',
+        reason: 'The request to Gemini was stopped',
+        tokens: null,
+      });
+    });
+
     it('for a while when the connection is cut', async () => {
       const body = new ReadableStream({
         start: (controller) => controller.error(new Error(`cut ${KEY}`)),
