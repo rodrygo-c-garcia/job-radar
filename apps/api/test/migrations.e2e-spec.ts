@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startTestApp } from './support/start-test-app.js';
 
 const TABLES = [
+  'analysis_attempt',
   'discarded_title',
   'job_analysis',
   'job_opening',

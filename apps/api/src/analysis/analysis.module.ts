@@ -1,9 +1,12 @@
-import { Module } from '@nestjs/common';
+import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { CollectSourcesUseCase } from '../collection/application/use-cases/collect-sources.use-case.js';
+import { CollectionModule } from '../collection/collection.module.js';
 import { FindOpeningIdsUseCase } from '../openings/application/use-cases/find-opening-ids.use-case.js';
 import { FindOpeningsByIdUseCase } from '../openings/application/use-cases/find-openings-by-id.use-case.js';
 import { GetOpeningUseCase } from '../openings/application/use-cases/get-opening.use-case.js';
+import { ListOpeningsUseCase } from '../openings/application/use-cases/list-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import type { Env } from '../shared/config/env.js';
 import { findUsableProfile } from './application/analysis-freshness.js';
@@ -12,6 +15,10 @@ import {
   type AnalysisRepository,
 } from './application/ports/analysis-repository.port.js';
 import {
+  ATTEMPT_HISTORY,
+  type AttemptHistory,
+} from './application/ports/attempt-history.port.js';
+import {
   JOB_READER,
   type JobReader,
 } from './application/ports/job-reader.port.js';
@@ -19,24 +26,33 @@ import {
   PROFILE_READER,
   type ProfileReader,
 } from './application/ports/profile-reader.port.js';
+import { AnalyzeOpeningsUseCase } from './application/use-cases/analyze-openings.use-case.js';
 import { GetAnalysisUseCase } from './application/use-cases/get-analysis.use-case.js';
 import { GetCandidateProfileUseCase } from './application/use-cases/get-candidate-profile.use-case.js';
 import { ListAnalysesUseCase } from './application/use-cases/list-analyses.use-case.js';
 import { RescoreAnalysesUseCase } from './application/use-cases/rescore-analyses.use-case.js';
 import { SaveAnalysisUseCase } from './application/use-cases/save-analysis.use-case.js';
+import { AnalysisLogger } from './infrastructure/analysis-logger.js';
 import { GeminiJobReader } from './infrastructure/gemini/gemini-job-reader.js';
 import { JsonProfileReader } from './infrastructure/json-profile.reader.js';
 import { AnalysisOrmEntity } from './infrastructure/persistence/analysis.orm-entity.js';
+import { AttemptOrmEntity } from './infrastructure/persistence/attempt.orm-entity.js';
 import { TypeOrmAnalysisRepository } from './infrastructure/persistence/typeorm-analysis.repository.js';
+import { TypeOrmAttemptHistory } from './infrastructure/persistence/typeorm-attempt-history.js';
 import { AnalysesController } from './presentation/analyses.controller.js';
 import { ProfileCheck } from './presentation/profile-check.js';
+import { ScheduledAnalysis } from './presentation/scheduled-analysis.js';
 import { ScoreUpdate } from './presentation/score-update.js';
 
 /** Token of what makes the requests to Gemini. The tests replace it. */
 export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
 
 @Module({
-  imports: [TypeOrmModule.forFeature([AnalysisOrmEntity]), OpeningsModule],
+  imports: [
+    TypeOrmModule.forFeature([AnalysisOrmEntity, AttemptOrmEntity]),
+    OpeningsModule,
+    CollectionModule,
+  ],
   controllers: [AnalysesController],
   providers: [
     {
@@ -46,6 +62,7 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
         new JsonProfileReader(config.get('PROFILE_DIR', { infer: true })),
     },
     { provide: ANALYSIS_REPOSITORY, useClass: TypeOrmAnalysisRepository },
+    { provide: ATTEMPT_HISTORY, useClass: TypeOrmAttemptHistory },
     {
       provide: GetCandidateProfileUseCase,
       inject: [PROFILE_READER],
@@ -73,6 +90,46 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
       inject: [ANALYSIS_REPOSITORY],
       useFactory: (analyses: AnalysisRepository) =>
         new SaveAnalysisUseCase(analyses, () => new Date()),
+    },
+    {
+      provide: AnalyzeOpeningsUseCase,
+      inject: [
+        JOB_READER,
+        GetCandidateProfileUseCase,
+        ListOpeningsUseCase,
+        FindOpeningsByIdUseCase,
+        CollectSourcesUseCase,
+        ANALYSIS_REPOSITORY,
+        SaveAnalysisUseCase,
+        ATTEMPT_HISTORY,
+      ],
+      // Null when the analysis is off. The profile is read only here, so one
+      // that is being edited is not paid for each time it is saved.
+      useFactory: async (
+        reader: JobReader | null,
+        getProfile: GetCandidateProfileUseCase,
+        listOpenings: ListOpeningsUseCase,
+        findOpenings: FindOpeningsByIdUseCase,
+        collection: CollectSourcesUseCase,
+        analyses: AnalysisRepository,
+        saveAnalysis: SaveAnalysisUseCase,
+        attempts: AttemptHistory,
+      ): Promise<AnalyzeOpeningsUseCase | null> => {
+        const profile = reader && (await findUsableProfile(getProfile));
+        if (!reader || !profile) return null;
+        return new AnalyzeOpeningsUseCase({
+          listOpenings,
+          findOpenings,
+          collection,
+          reader,
+          profile,
+          analyses,
+          saveAnalysis,
+          attempts,
+          reporter: new AnalysisLogger(new Logger('AnalyzeOpenings')),
+          now: () => new Date(),
+        });
+      },
     },
     {
       provide: RescoreAnalysesUseCase,
@@ -116,6 +173,7 @@ export const GEMINI_FETCH = Symbol('GEMINI_FETCH');
     },
     ProfileCheck,
     ScoreUpdate,
+    ScheduledAnalysis,
   ],
 })
 export class AnalysisModule {}

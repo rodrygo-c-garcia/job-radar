@@ -17,24 +17,41 @@ describe('ProfileCheck', () => {
     vi.clearAllMocks();
   });
 
-  it('says the version of the profile, and nothing of its content', async () => {
-    const current = {
-      version: 'abc123',
-      profile: { target: 'hunter2' },
-    } as CurrentProfile;
-    await new ProfileCheck({
-      execute: () => Promise.resolve(current),
-    }).onModuleInit();
+  const current = {
+    version: 'abc123',
+    profile: { target: 'hunter2' },
+  } as CurrentProfile;
+
+  it('says the version of the profile and the model, and no content', async () => {
+    await new ProfileCheck(
+      { execute: () => Promise.resolve(current) },
+      { model: 'some-model' },
+    ).onModuleInit();
     expect(log.mock.calls).toEqual([
       ['The candidate profile is ready, version abc123'],
+      ['The analysis is on, with the model some-model'],
     ]);
     expect(warn).not.toHaveBeenCalled();
   });
 
+  it('says that the analysis is off without a key', async () => {
+    await new ProfileCheck(
+      { execute: () => Promise.resolve(current) },
+      null,
+    ).onModuleInit();
+    expect(log.mock.calls).toEqual([
+      ['The candidate profile is ready, version abc123'],
+    ]);
+    expect(warn.mock.calls).toEqual([
+      ['The analysis is off: GEMINI_API_KEY is not set'],
+    ]);
+  });
+
   it('says that the analysis is off without a profile', async () => {
-    await new ProfileCheck({
-      execute: () => Promise.resolve(null),
-    }).onModuleInit();
+    await new ProfileCheck(
+      { execute: () => Promise.resolve(null) },
+      null,
+    ).onModuleInit();
     expect(warn.mock.calls).toEqual([
       ['The analysis is off: there is no candidate profile'],
     ]);
@@ -46,9 +63,10 @@ describe('ProfileCheck', () => {
       .spyOn(Logger.prototype, 'error')
       .mockImplementation(() => {});
     const wrong = new Error('cv.local.json: wrong shape');
-    await new ProfileCheck({
-      execute: () => Promise.reject(wrong),
-    }).onModuleInit();
+    await new ProfileCheck(
+      { execute: () => Promise.reject(wrong) },
+      null,
+    ).onModuleInit();
     expect(error.mock.calls).toEqual([
       ['The analysis is off: cv.local.json: wrong shape'],
     ]);

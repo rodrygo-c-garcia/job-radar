@@ -69,7 +69,9 @@ describe('candidate profile at start', () => {
         /^The candidate profile is ready, version [\da-f]{64}$/,
       ),
     ]);
-    expect(about(warn.mock.calls, /analysis/)).toEqual([]);
+    expect(about(warn.mock.calls, /analysis/)).toEqual([
+      'The analysis is off: GEMINI_API_KEY is not set',
+    ]);
   });
 
   it('starts without the analysis when a file is wrong, and names the field', async () => {
