@@ -1,0 +1,53 @@
+[
+  {
+    "id": 313,
+    "date_gmt": "2026-12-17T13:33:00",
+    "link": "https://bancoganadero.evaluar.com/trabajo/analista-de-pruebas-y-calidad-de-software-3/",
+    "title": { "rendered": "ANALISTA DE PRUEBAS Y CALIDAD DE SOFTWARE" },
+    "content": {
+      "rendered": "<p>Texto inventado para la prueba.</p>\n",
+      "protected": false
+    },
+    "meta": {
+      "_job_location": "SANTA CRUZ DE LA SIERRA",
+      "_application": "recruiter@example.com",
+      "_company_name": "BANCO GANADERO",
+      "_filled": 0,
+      "_remote_position": 0
+    }
+  },
+  {
+    "id": 169,
+    "date_gmt": "2026-07-10T15:51:00",
+    "link": "https://bancoganadero.evaluar.com/trabajo/cajero-base-nivel-nacional/",
+    "title": { "rendered": "CAJERO &#8211; BASE NIVEL NACIONAL" },
+    "content": {
+      "rendered": "<p>Otro texto inventado.</p>\n",
+      "protected": false
+    },
+    "meta": {
+      "_job_location": "SANTA CRUZ DE LA SIERRA",
+      "_application": "recruiter@example.com",
+      "_company_name": "BANCO GANADERO",
+      "_filled": 0,
+      "_remote_position": 0
+    }
+  },
+  {
+    "id": 170,
+    "date_gmt": "2026-05-12T19:16:00",
+    "link": "https://bancoganadero.evaluar.com/trabajo/desarrollador-de-software/",
+    "title": { "rendered": "DESARROLLADOR DE SOFTWARE" },
+    "content": {
+      "rendered": "<h3><strong>Puesto de ejemplo</strong></h3>\n<p>Texto   inventado &amp; breve.<br />\nSegunda l&iacute;nea.</p>\n<ul>\n<li>\n<p>Primer requisito</p>\n</li>\n<li>Segundo <strong>requisito</strong></li>\n</ul>\n<p>Cierre.</p>\n",
+      "protected": false
+    },
+    "meta": {
+      "_job_location": "SANTA CRUZ DE LA SIERRA",
+      "_application": "recruiter@example.com",
+      "_company_name": "BANCO GANADERO",
+      "_filled": 0,
+      "_remote_position": 0
+    }
+  }
+]
