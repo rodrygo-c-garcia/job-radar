@@ -1,3 +1,4 @@
+import type { StoredOpening } from '../application/opening-reader.js';
 import type { Opening } from '../domain/opening.js';
 import type { OpeningEntity } from './opening.entity.js';
 
@@ -42,4 +43,9 @@ export function toOpening(entity: OpeningEntity): Opening {
     firstSeenAt: entity.firstSeenAt,
     closedAt: entity.closedAt,
   };
+}
+
+/** The opening with its database id, only to read it. */
+export function toStoredOpening(entity: OpeningEntity): StoredOpening {
+  return { id: entity.id, ...toOpening(entity) };
 }
