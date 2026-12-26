@@ -248,6 +248,17 @@ const SOFTWARE_QUALITY_PHRASES = [
   'pruebas de regresion',
   'regression testing',
   'pruebas de aplicaciones',
+  'productos de software',
+  'pruebas funcionales',
+  'planes de prueba',
+  'testing',
+  'bug',
+  'bugs',
+  'scrum',
+  'api',
+  'apis',
+  'aplicacion web',
+  'aplicacion movil',
   'aplicaciones web',
   'aplicaciones moviles',
   'web applications',
@@ -256,6 +267,8 @@ const SOFTWARE_QUALITY_PHRASES = [
   'selenium',
   'cypress',
   'playwright',
+  'appium',
+  'jmeter',
   'postman',
   'jira',
 ];
@@ -292,6 +305,8 @@ const AMBIGUOUS_TITLES = ['lider tecnico'];
 
 /** Enough to be a software job, or to need the description to know it. */
 const POSSIBLE_TITLES = [
+  // "QA/QC" without its punctuation.
+  'qaqc',
   ...QA_PHRASES,
   ...AMBIGUOUS_QA_PHRASES,
   ...DATABASE_PHRASES,

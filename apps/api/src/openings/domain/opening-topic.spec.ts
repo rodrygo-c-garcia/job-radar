@@ -102,6 +102,11 @@ describe('classifyTopic', () => {
       'Pruebas de regresión en aplicaciones web y móviles.',
       'Automatización de pruebas con Selenium.',
       'Trabajar con el equipo de desarrollo de software.',
+      'Diseñar y ejecutar planes de prueba de la aplicación móvil.',
+      'Asegurar la calidad de los productos de software.',
+      'Testing manual y automatizado de APIs.',
+      'Manual testing, bug reporting, Scrum, REST APIs.',
+      'Automatizar pruebas con Appium y JMeter.',
     ])('and finds software in "%s"', (description) => {
       expect(topicOf(title, description)).toBe('qa');
     });
@@ -112,6 +117,7 @@ describe('classifyTopic', () => {
       'Desarrollar e implementar el sistema de gestión de calidad.',
       'Pruebas de laboratorio a la materia prima.',
       'Manejo de software de oficina.',
+      'Aplicación de normas ISO 9001 en la planta.',
     ])('and finds the quality of a product in "%s"', (description) => {
       expect(topicOf(title, description)).toBe('other');
     });
@@ -144,6 +150,7 @@ describe('mayBeSoftware', () => {
     'Lider técnico',
     'ANALISTA DE PRUEBAS Y CALIDAD DE SOFTWARE',
     'Especialista QA',
+    'Analista QA/QC',
     'Asistente de QA (Quality Assurance)',
     'TESTER',
     'ANALISTA DE DESARROLLO DATOS E INTELIGENCIA ARTIFICIAL',
