@@ -9,11 +9,16 @@ export interface StoredOpening extends Opening {
   id: number;
 }
 
+/** An opening in a list. A description is long, so only a detail has it. */
+export type ListedOpening = Omit<StoredOpening, 'description'>;
+
 /** An opening must pass every filter given. */
 export interface OpeningFilters {
   status: 'open' | 'closed' | 'all';
   /** Any of these. */
-  topics?: OpeningTopic[];
+  topics?: readonly OpeningTopic[];
+  /** Whether its place passed the filter when it was last read. */
+  acceptedPlace?: boolean;
   /** Part of the published place, whatever its case and accents. */
   city?: string;
   /** First posting day, as YYYY-MM-DD. */
@@ -29,14 +34,15 @@ export interface PageRequest {
 
 export interface FoundOpenings {
   /** One page, newest posting first. With equal dates, highest id first. */
-  items: StoredOpening[];
+  items: ListedOpening[];
   /** How many openings pass the filters, in every page. */
   total: number;
 }
 
 /** Only reads. `OpeningRepository` is the one that changes the openings. */
 export interface OpeningReader {
-  find(filters: OpeningFilters, page: PageRequest): Promise<FoundOpenings>;
+  /** Without a page it gives every opening that passes the filters. */
+  find(filters: OpeningFilters, page?: PageRequest): Promise<FoundOpenings>;
 
   findById(id: number): Promise<StoredOpening | null>;
 }

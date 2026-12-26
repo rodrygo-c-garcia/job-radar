@@ -1,4 +1,7 @@
-import type { StoredOpening } from '../application/opening-reader.js';
+import type {
+  ListedOpening,
+  StoredOpening,
+} from '../application/opening-reader.js';
 
 /** An opening in the list. Times are ISO 8601, in UTC. */
 export interface OpeningItem {
@@ -32,7 +35,7 @@ export interface OpeningsPage {
   offset: number;
 }
 
-export function toItem(opening: StoredOpening): OpeningItem {
+export function toItem(opening: ListedOpening): OpeningItem {
   return {
     id: opening.id,
     sourceId: opening.sourceId,

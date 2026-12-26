@@ -1,4 +1,7 @@
-import type { StoredOpening } from '../application/opening-reader.js';
+import type {
+  ListedOpening,
+  StoredOpening,
+} from '../application/opening-reader.js';
 import type { Opening } from '../domain/opening.js';
 import type { OpeningEntity } from './opening.entity.js';
 
@@ -42,6 +45,29 @@ export function toOpening(entity: OpeningEntity): Opening {
     acceptedPlace: entity.acceptedPlace,
     firstSeenAt: entity.firstSeenAt,
     closedAt: entity.closedAt,
+  };
+}
+
+/** A row read without its description. */
+export type ListedOpeningRow = Omit<OpeningEntity, 'description'>;
+
+export function toListedOpening(row: ListedOpeningRow): ListedOpening {
+  return {
+    id: row.id,
+    sourceId: row.sourceId,
+    externalId: row.externalId,
+    title: row.title,
+    company: row.company,
+    location: row.location,
+    country: row.country,
+    remote: row.remote,
+    postedAt: row.postedAt,
+    closesAt: row.closesAt,
+    url: row.url,
+    topic: row.topic,
+    acceptedPlace: row.acceptedPlace,
+    firstSeenAt: row.firstSeenAt,
+    closedAt: row.closedAt,
   };
 }
 

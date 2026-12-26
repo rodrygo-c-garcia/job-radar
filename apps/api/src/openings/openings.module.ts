@@ -40,6 +40,6 @@ import { OpeningsController } from './presentation/openings.controller.js';
       useFactory: (reader: OpeningReader) => new GetOpening(reader),
     },
   ],
-  exports: [RegisterOpenings, CountOpenOpenings],
+  exports: [RegisterOpenings, CountOpenOpenings, ListOpenings],
 })
 export class OpeningsModule {}

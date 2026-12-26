@@ -10,7 +10,7 @@ import {
   type StoredOpening,
 } from '../application/opening-reader.js';
 import { OpeningEntity } from './opening.entity.js';
-import { toStoredOpening } from './opening.mapper.js';
+import { toListedOpening, toStoredOpening } from './opening.mapper.js';
 
 @Injectable()
 export class TypeOrmOpeningReader implements OpeningReader {
@@ -20,14 +20,21 @@ export class TypeOrmOpeningReader implements OpeningReader {
   ) {}
 
   async find(
-    { status, topics, city, from, to }: OpeningFilters,
-    { limit, offset }: PageRequest,
+    { status, topics, acceptedPlace, city, from, to }: OpeningFilters,
+    page?: PageRequest,
   ): Promise<FoundOpenings> {
-    const query = this.openings.createQueryBuilder('opening');
+    const query = this.openings
+      .createQueryBuilder('opening')
+      .select(this.listedColumns());
 
     if (status === 'open') query.andWhere('opening.closedAt IS NULL');
     if (status === 'closed') query.andWhere('opening.closedAt IS NOT NULL');
     if (topics) query.andWhere('opening.topic IN (:...topics)', { topics });
+    if (acceptedPlace !== undefined) {
+      query.andWhere('opening.acceptedPlace = :acceptedPlace', {
+        acceptedPlace,
+      });
+    }
     if (city) {
       // Not LIKE, which gives a meaning to % and _.
       query.andWhere(
@@ -50,13 +57,13 @@ export class TypeOrmOpeningReader implements OpeningReader {
       );
     }
 
-    const [entities, total] = await query
+    const [rows, total] = await query
       .orderBy('opening.postedAt', 'DESC')
       .addOrderBy('opening.id', 'DESC')
-      .take(limit)
-      .skip(offset)
+      .take(page?.limit)
+      .skip(page?.offset)
       .getManyAndCount();
-    return { items: entities.map(toStoredOpening), total };
+    return { items: rows.map(toListedOpening), total };
   }
 
   async findById(id: number): Promise<StoredOpening | null> {
@@ -66,6 +73,14 @@ export class TypeOrmOpeningReader implements OpeningReader {
       .where('opening.id = CAST(:id AS bigint)', { id })
       .getOne();
     return entity && toStoredOpening(entity);
+  }
+
+  /** Every column except the description. */
+  private listedColumns(): string[] {
+    return this.openings.metadata.columns
+      .map(({ propertyName }) => propertyName)
+      .filter((name) => name !== 'description')
+      .map((name) => `opening.${name}`);
   }
 }
 
