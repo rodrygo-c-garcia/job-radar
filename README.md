@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts and the warnings of broken sources are ready. The Trabajito adapter is ready too, but it is not collected yet: one alert per job across sources comes first.
+**Status:** phase 1 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready.
 
 ## Structure
 
@@ -27,9 +27,13 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 
 The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API.
 
+### evaluar.com
+
+Each company publishes on its own site, which is one source, such as `nexocorp.evaluar.com`. There are seven: `bancoganadero`, `bancoeconomico`, `nexocorp`, `bancounion`, `bnb`, `embol` and `grupokantutani`. One request gives all the openings of a company.
+
 ### Trabajito
 
-It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in an accepted city or remote, and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
+`trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in an accepted city or remote, and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
 
 ## Run it for development
 
@@ -80,6 +84,24 @@ What arrives about open software, QA or data openings in Santa Cruz, Cochabamba 
 
 - **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has a line with a link for each one that fits in a message.
 - **One message for each new opening** after that: title, company, city, posting date, closing date if known, and the link to the original.
+
+When two sources publish the same job, it arrives once. In a message of its own it has both links at the end:
+
+```text
+SENIOR DATA ANALYST
+Empresa: NEXOCORP
+Ciudad: SANTA CRUZ DE LA SIERRA
+Publicada: 16/12/2026
+Cierra: 16/01/2027
+
+Ver la publicación original en:
+• nexocorp.evaluar.com
+• trabajito.com.bo
+```
+
+In a summary it is one line, which ends with "también en trabajito.com.bo", and counts as one. If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
+
+It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 
 What arrives about the sources, such as `bnb.evaluar.com`:
 
