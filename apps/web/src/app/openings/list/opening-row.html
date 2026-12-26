@@ -1,0 +1,35 @@
+<a
+  [id]="'vacante-' + opening().id"
+  [class]="match()?.level ?? 'pending'"
+  [routerLink]="['/vacantes', opening().id]"
+  queryParamsHandling="preserve"
+>
+  <span class="score">
+    @if (match(); as match) {
+      <span class="visually-hidden">Puntaje </span>
+      <span
+        class="number"
+        [style.view-transition-name]="isMoving() ? 'score' : null"
+        >{{ match.score }}</span
+      >
+    } @else {
+      <span class="visually-hidden">Sin puntaje</span>
+      <span aria-hidden="true">–</span>
+    }
+  </span>
+  <span class="text">
+    <h3>{{ title() }}</h3>
+    <span class="company">{{ companyAndPlace() }}</span>
+    @if (match()?.reason; as reason) {
+      <span class="reason">{{ reason }}</span>
+    }
+  </span>
+  <span class="closing" [class.urgent]="closing().isUrgent">
+    {{ closing().text }}
+  </span>
+  @if (match(); as match) {
+    <span class="mini-bar" aria-hidden="true">
+      <span [style.width.%]="match.score"></span>
+    </span>
+  }
+</a>

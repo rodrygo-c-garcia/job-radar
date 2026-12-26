@@ -1,0 +1,83 @@
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+  padding: 2.25rem 0 2rem;
+}
+
+.filters {
+  display: flex;
+  gap: 0.875rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: 13.375rem minmax(0, 1fr);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  padding: 2.25rem 0 0.5rem 1.25rem;
+
+  section:first-child > & {
+    padding-top: 0;
+  }
+
+  p {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 1rem;
+  padding: 2rem 0;
+}
+
+/* As tall as a list, so that the page does not jump when it arrives. */
+.loading {
+  min-height: 47.5rem;
+  color: var(--ink-soft);
+}
+
+@media (width < 56rem) {
+  .intro {
+    padding: 1.5rem 0 1.25rem;
+  }
+
+  .filters,
+  label {
+    flex: 1 1 8rem;
+  }
+
+  .filters {
+    flex-basis: 100%;
+  }
+
+  .scale {
+    display: block;
+  }
+
+  app-score-scale {
+    display: none;
+  }
+
+  .heading {
+    display: block;
+    padding-left: 0;
+  }
+}

@@ -1,0 +1,81 @@
+<div class="intro">
+  @if (headline(); as text) {
+    <h1 aria-live="polite">{{ text }}</h1>
+  } @else {
+    <h1 [class.appears-late]="!hasFailed()">Vacantes</h1>
+  }
+  <div class="filters">
+    <label>
+      <span>Lugar</span>
+      <select (change)="filterBy('lugar', $event)">
+        <option value="" [selected]="place() === null">Todos</option>
+        @for (option of places; track option.value) {
+          <option [value]="option.value" [selected]="option.value === place()">
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    </label>
+    <label>
+      <span>Estado</span>
+      <select (change)="filterBy('estado', $event)">
+        @for (option of statusFilters; track option.value) {
+          <option
+            [value]="$first ? '' : option.value"
+            [selected]="option === statusFilter()"
+          >
+            {{ option.name }}
+          </option>
+        }
+      </select>
+    </label>
+  </div>
+</div>
+
+@if (hasFailed()) {
+  <app-load-error (retry)="openings.reload()" />
+}
+
+@if (reading(); as reading) {
+  @if (groups().length > 0) {
+    <div class="scale" [attr.aria-busy]="openings.isLoading()">
+      <app-score-scale [rows]="rows()" [activeId]="activeId()" />
+      <div class="groups">
+        @for (group of groups(); track group.name) {
+          <section [attr.aria-labelledby]="'grupo-' + group.name">
+            <div class="heading">
+              <h2 [id]="'grupo-' + group.name">{{ group.title }}</h2>
+              <p>{{ group.note }}</p>
+            </div>
+            <ul>
+              @for (item of group.openings; track item.opening.id) {
+                <li
+                  (pointerenter)="activeId.set(item.opening.id)"
+                  (pointerleave)="activeId.set(null)"
+                  (focusin)="activeId.set(item.opening.id)"
+                  (focusout)="activeId.set(null)"
+                >
+                  <app-opening-row [item]="item" [now]="reading.now" />
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      </div>
+    </div>
+  } @else if (isFiltered()) {
+    <div class="empty">
+      <h2>Ninguna vacante con estos filtros</h2>
+      <button class="button" type="button" (click)="removeFilters()">
+        Sacar los filtros
+      </button>
+    </div>
+  } @else {
+    <div class="empty">
+      <h2>Todavía no hay vacantes abiertas</h2>
+      <p>Van a aparecer acá cuando la API las encuentre en las fuentes.</p>
+    </div>
+  }
+} @else if (!hasFailed()) {
+  <p class="loading appears-late" role="status">Leyendo las vacantes…</p>
+}
