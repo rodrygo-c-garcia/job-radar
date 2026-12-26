@@ -263,7 +263,10 @@ describe('alerts with PostgreSQL', () => {
       new TypeError(`Failed to fetch ${address}`, { cause: address }),
     );
     telegram.mockImplementationOnce(async () =>
-      Response.json({ description: address, ok: false }, { status: 400 }),
+      Response.json(
+        { description: `can't parse entities: ${address}`, ok: false },
+        { status: 400 },
+      ),
     );
     await check();
     await check();

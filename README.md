@@ -77,7 +77,7 @@ What arrives, only for open software, QA or data openings in Santa Cruz, Cochaba
 - **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has a line with a link for each one that fits in a message.
 - **One message for each new opening** after that: title, company, city, posting date, closing date if known, and the link to the original.
 
-Each opening arrives once. The API looks for pending alerts every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
+Each opening arrives once. Rarely it can repeat, when Telegram gets a message and its answer is lost. The API looks for pending alerts every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
 ## Read the openings
 

@@ -91,6 +91,14 @@ describe('TelegramNotifier', () => {
     });
   });
 
+  it('fails when it does not know the problem, so nothing is lost', async () => {
+    const text = 'Bad Request: CHANNEL_PRIVATE';
+    expect(await refuse(400, text)).toEqual({
+      status: 'failed',
+      reason: `Telegram answered HTTP 400: ${text}`,
+    });
+  });
+
   it('fails with the wait that Telegram asks for', async () => {
     const text = 'Too Many Requests: retry after 35';
     expect(await refuse(429, text, { retry_after: 35 })).toEqual({
@@ -113,7 +121,7 @@ describe('TelegramNotifier', () => {
     });
   });
 
-  it('fails when Telegram does not answer in time', async () => {
+  it('waits longer when there is no answer, as it may have arrived', async () => {
     const silent: typeof fetch = (_, request) =>
       new Promise((_resolve, reject) => {
         const signal = request?.signal;
@@ -124,18 +132,21 @@ describe('TelegramNotifier', () => {
     expect(await send(silent, 10)).toEqual({
       status: 'failed',
       reason: 'Telegram did not answer in time',
+      retryAfterMs: 300_000,
     });
     clearTimeout(alive);
   });
 
-  it('fails when the answer is cut', async () => {
+  it.each([
+    [200, { status: 'accepted' }],
+    [502, { status: 'failed', reason: 'Telegram could not be reached' }],
+  ])('trusts HTTP %i when the answer is cut', async (status, delivery) => {
     const body = new ReadableStream({
       start: (controller) => controller.error(new Error(`cut ${ADDRESS}`)),
     });
-    expect(await send(async () => new Response(body))).toEqual({
-      status: 'failed',
-      reason: 'Telegram could not be reached',
-    });
+    expect(await send(async () => new Response(body, { status }))).toEqual(
+      delivery,
+    );
   });
 
   describe('never tells the token', () => {

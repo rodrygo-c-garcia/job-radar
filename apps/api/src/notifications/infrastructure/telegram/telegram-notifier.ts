@@ -4,6 +4,8 @@ import type { OpeningAlert } from '../../domain/opening-alerts.js';
 import { toTelegramMessage } from './telegram-message.js';
 
 const TIMEOUT_MS = 10_000;
+/** After a timeout the message may have arrived, so it is not repeated soon. */
+const UNSURE_WAIT_MS = 5 * 60_000;
 
 export interface TelegramSettings {
   token: string;
@@ -48,7 +50,7 @@ export class TelegramNotifier implements Notifier {
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
     });
-    let status: number;
+    let status: number | undefined;
     let answer: string;
     try {
       const response = await this.fetch(
@@ -64,7 +66,9 @@ export class TelegramNotifier implements Notifier {
       // The timeout also covers the body.
       answer = await response.text();
     } catch (error) {
-      return { status: 'failed', reason: networkReason(error) };
+      // Telegram said yes, and only the rest of its answer was lost.
+      if (status === 200) return { status: 'accepted' };
+      return networkFailure(error);
     }
     return this.toDelivery(status, parseAnswer(answer));
   }
@@ -91,9 +95,10 @@ export class TelegramNotifier implements Notifier {
     if (status === 403) return failed(`${reason}. Check TELEGRAM_CHAT_ID`);
     // Without a description the answer does not come from Telegram.
     if (status !== 400 || !description) return failed(reason);
-    return isAboutChat(description)
-      ? failed(`${reason}. Check TELEGRAM_CHAT_ID`)
-      : { status: 'rejected', reason };
+    if (isAboutContent(description)) return { status: 'rejected', reason };
+    return failed(
+      isAboutChat(description) ? `${reason}. Check TELEGRAM_CHAT_ID` : reason,
+    );
   }
 }
 
@@ -103,13 +108,15 @@ function failed(reason: string): Delivery {
 
 /**
  * Telegram answers 400 both to a wrong chat and to a wrong text, and only the
- * description tells them apart. An error in the markup may quote the text.
+ * description tells them apart. A rejected message is never sent again, so an
+ * unknown problem is not one of these.
  */
+function isAboutContent(description: string): boolean {
+  return /parse entities|message is too long|text is empty/i.test(description);
+}
+
 function isAboutChat(description: string): boolean {
-  return (
-    !/parse entities/i.test(description) &&
-    /chat|peer|rights|topic/i.test(description)
-  );
+  return /chat|peer|rights|topic/i.test(description);
 }
 
 function parseAnswer(text: string): Answer | null {
@@ -121,12 +128,16 @@ function parseAnswer(text: string): Answer | null {
 }
 
 /** Only the kind of error: its message may have the address, with the token. */
-function networkReason(error: unknown): string {
+function networkFailure(error: unknown): Delivery {
   if (error instanceof Error && error.name === 'TimeoutError') {
-    return 'Telegram did not answer in time';
+    return {
+      status: 'failed',
+      reason: 'Telegram did not answer in time',
+      retryAfterMs: UNSURE_WAIT_MS,
+    };
   }
   const code = codeOf(error);
-  return `Telegram could not be reached${code ? ` (${code})` : ''}`;
+  return failed(`Telegram could not be reached${code ? ` (${code})` : ''}`);
 }
 
 /** Such as ENOTFOUND, from the network error that `fetch` keeps as cause. */
