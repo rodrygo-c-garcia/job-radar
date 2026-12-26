@@ -15,6 +15,11 @@ export interface ProfileDescription {
   /** What is sent to the AI, and nothing else of the private files. */
   profile: CandidateProfile | null;
   /**
+   * The address of each case, by its id. They are apart because the AI never
+   * gets them.
+   */
+  caseUrls: Record<string, string>;
+  /**
    * How to call the candidate, or null. It is a setting and not a part of the
    * profile, so it is never sent to the AI.
    */
@@ -39,6 +44,7 @@ export class DescribeProfileUseCase {
       version: loaded?.version ?? null,
       loadedAt: loaded?.loadedAt ?? null,
       profile: loaded?.profile ?? null,
+      caseUrls: Object.fromEntries(loaded?.caseUrls ?? []),
       displayName: displayName || null,
       analysis,
       minimumAlertScore: MINIMUM_ALERT_SCORE,

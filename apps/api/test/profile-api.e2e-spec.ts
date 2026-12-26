@@ -16,6 +16,7 @@ interface Answer {
   version: string | null;
   loadedAt: string | null;
   profile: Record<string, unknown> | null;
+  caseUrls: Record<string, string>;
   displayName: string | null;
   analysis: { isOn: boolean; model: string };
   minimumAlertScore: number;
@@ -124,6 +125,7 @@ describe('GET /profile', () => {
         target: 'Desarrolladora backend semi senior',
         notConfirmed: ['Kubernetes', 'AWS'],
       }) as object,
+      caseUrls: { 'inventario-simple': 'https://inventario.example.com/' },
       displayName: null,
       analysis: { isOn: true, model: 'some-model' },
       minimumAlertScore: 50,
@@ -148,7 +150,9 @@ describe('GET /profile', () => {
       }),
     );
     await start();
-    const answer = JSON.stringify(await get());
+    // The addresses are apart, for the panel. The next test is about them.
+    const { caseUrls: _, ...rest } = await get();
+    const answer = JSON.stringify(rest);
     for (const secret of [
       /neverSend/,
       /Ana Inventada/,
@@ -160,6 +164,21 @@ describe('GET /profile', () => {
     ]) {
       expect(answer).not.toMatch(secret);
     }
+  });
+
+  it('gives the address of each case apart, and never to the AI', async () => {
+    await copyExamples();
+    await start();
+    const { caseUrls, profile } = await get();
+    const address = 'https://inventario.example.com/';
+    expect(caseUrls).toEqual({ 'inventario-simple': address });
+    // Its id is the one that the panel has in the profile.
+    expect(profile?.cases).toEqual([
+      expect.objectContaining({ id: 'inventario-simple' }),
+    ]);
+    const anAddress = /https?:|inventario\.example|"url"|caseUrls/i;
+    expect(JSON.stringify(profile)).not.toMatch(anAddress);
+    expect(await sentCandidate()).not.toMatch(anAddress);
   });
 
   it('keeps the loaded one until a restart, as the analysis does', async () => {
@@ -200,6 +219,7 @@ describe('GET /profile', () => {
     version: null,
     loadedAt: null,
     profile: null,
+    caseUrls: {},
     displayName: null,
     analysis: { isOn: false, model: 'some-model' },
     minimumAlertScore: 50,
