@@ -150,7 +150,7 @@ done
 | `cv.local.json`        | Jobs, studies and skills. Each `stack` and `value` is a list of names separated by commas       |
 | `portfolio.local.json` | Projects, each with what is done (`stack`) and what is only planned (`planned`)                 |
 
-- **What can be sent to the AI:** the fields of the examples, except `note`, `neverSend` and the `url` of a project. The AI will know each project by an id made from its name. Any other field is ignored.
+- **What can be sent to the AI:** the fields of the examples, except `note`, `neverSend` and the `url` of a project. The AI knows each project by an id made from its name. Any other field is ignored.
 - **What is not a skill:** a name in `notConfirmed` leaves the lists of skills of the three files, however it is written: `C#/.NET` also takes away `ASP.NET Core`, and `AWS (S3, SQS)` takes away `S3`. A related name stays if the profile lists it, as `Spring Boot` when only `Spring` is not confirmed. A name in `planned` works the same way in the `stack` of its project and in the skills of the CV, and there a related name also stays if a job or another project has it. The sentences are not changed.
 - **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
 - **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
@@ -159,9 +159,28 @@ The app reads the files when it starts and says in its log which version of the 
 
 In Docker the folder is mounted read-only, and the image never has the files.
 
+## Ask Gemini
+
+The AI is Gemini, from Google. It is off without `GEMINI_API_KEY` in your `.env` file or without the profile of the candidate, and everything else works. The setting `GEMINI_MODEL` changes the model. For now nothing asks it, so a key sends nothing and costs nothing yet.
+
+```ini
+GEMINI_API_KEY=the-key-of-your-project
+GEMINI_MODEL=gemini-3.5-flash-lite
+```
+
+Create the key in [Google AI Studio](https://aistudio.google.com/apikey) and restart the API. The key is a secret: whoever has it spends your credits. Use a project with billing, because on the free tier Google can use what it gets to improve its products, and set a monthly limit there.
+
+Each request has one opening:
+
+- **Sent:** the profile of the candidate, as explained above, and the title, company, place, remote mark and description of the opening.
+- **Not sent:** the `note`, `neverSend` and `url` of the private files, the address and dates of the opening, and any other opening.
+- **Not kept as history:** each request asks Google not to store it (`store: false`), which it does by default. The terms of its paid tier say what else it can keep.
+
+The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a technology that is not confirmed or only planned is always missing, and so is what has no evidence. The key, the profile and the answer are never in an error.
+
 ## How an opening is scored
 
-The rules of the score and the storage of the analyses are ready, but nothing creates an analysis yet: the reading of the openings by the AI comes next, and the alerts have no score for now.
+The rules of the score, the storage of the analyses and the reader that asks Gemini are ready, but nothing asks it yet: which openings it reads, and when, comes next. The alerts have no score for now.
 
 The AI will not give the score. It will read what a job asks for and say what the candidate meets, meets in part or misses. The code turns that into a number from 0 to 100, so the same reading always gives the same score.
 
@@ -260,19 +279,21 @@ curl http://127.0.0.1:3000/openings/1
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default              | Use                                                                                              |
-| -------------------- | -------------------- | ------------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`      | none, required       | Database user                                                                                    |
-| `POSTGRES_PASSWORD`  | none, required       | Database password. Keep the single quotes if it has symbols                                      |
-| `POSTGRES_DB`        | none, required       | Database name                                                                                    |
-| `POSTGRES_HOST`      | `127.0.0.1`          | Database address for `pnpm dev`                                                                  |
-| `POSTGRES_PORT`      | `5433`               | Database port on your computer                                                                   |
-| `HOST`               | `127.0.0.1`          | Interface the API listens on. Keep it local: there is no login                                   |
-| `PORT`               | `3000`               | API port                                                                                         |
-| `PROFILE_DIR`        | `config` in the root | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
-| `COLLECTION_ENABLED` | `true`               | `false` turns off the collection, on start and later. Other values stop the app                  |
-| `TELEGRAM_BOT_TOKEN` | none                 | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
-| `TELEGRAM_CHAT_ID`   | none                 | Chat that gets the alerts. Setting only one of the two stops the app                             |
+| Variable             | Default                 | Use                                                                                              |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `POSTGRES_USER`      | none, required          | Database user                                                                                    |
+| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                      |
+| `POSTGRES_DB`        | none, required          | Database name                                                                                    |
+| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                  |
+| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                   |
+| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login                                   |
+| `PORT`               | `3000`                  | API port                                                                                         |
+| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
+| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                   |
+| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                          |
+| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start and later. Other values stop the app                  |
+| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
+| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                             |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 
@@ -295,7 +316,7 @@ Stop `pnpm dev` first: both use port 3000.
 
 The API also applies pending migrations when it starts.
 
-`pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources nor writes to Telegram either.
+`pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources, writes to Telegram nor asks Gemini either.
 
 ## License
 
