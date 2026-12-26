@@ -73,6 +73,13 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'ypfbrefinacion.evaluar.com',
       'bagobolivia.evaluar.com',
       'proesa.evaluar.com',
+      'postulate.evaluar.com',
+      'bancosol.evaluar.com',
+      'bancobisa.evaluar.com',
+      'bancofie.evaluar.com',
+      'tiendas3b.evaluar.com',
+      'sofia.evaluar.com',
+      'unifranz.evaluar.com',
       'trabajito.com.bo',
     ]);
   });
@@ -92,6 +99,13 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'evaluar:ypfbrefinacion',
       'evaluar:bagobolivia',
       'evaluar:proesa',
+      'evaluar:postulate',
+      'evaluar:bancosol',
+      'evaluar:bancobisa',
+      'evaluar:bancofie',
+      'evaluar:tiendas3b',
+      'evaluar:sofia',
+      'evaluar:unifranz',
       'trabajito',
     ]);
   });
@@ -99,7 +113,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
   it('cannot reach any site even if a source is read by mistake', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
-    expect(sources).toHaveLength(12);
+    expect(sources).toHaveLength(19);
     for (const source of sources) {
       await expect(source.fetchOpenings()).rejects.toThrow(
         'The tests never use the network',
