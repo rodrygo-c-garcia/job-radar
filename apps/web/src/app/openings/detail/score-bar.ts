@@ -3,22 +3,32 @@ import {
   Component,
   computed,
   input,
+  output,
 } from '@angular/core';
-import { formatPoints, type ScoreBar as Bar } from '../domain/score-bar';
+import { Icon } from '../../shared/icon';
+import type { ScoreBar as Bar } from '../domain/score-bar';
+import { isKnownGroup } from '../domain/score-groups';
 
-/** The points of each group in a row, and where the brake cuts them. */
+/** How a score is made: its parts in a bar, and then each one in words. */
 @Component({
   selector: 'app-score-bar',
+  imports: [Icon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './score-bar.html',
   styleUrl: './score-bar.css',
 })
 export class ScoreBar {
   readonly bar = input.required<Bar>();
-  /** Whether a group is missing, so the others were taken to 100. */
-  readonly isScaled = input.required<boolean>();
+  /** After the brake. */
+  readonly score = input.required<number>();
+  readonly helped = output();
 
-  protected readonly format = formatPoints;
+  /** Each part with the tone that it has in every place. */
+  protected readonly tones = computed(() =>
+    this.bar().groups.map(({ name }) =>
+      isKnownGroup(name) ? `var(--tone-${name})` : 'var(--mute)',
+    ),
+  );
 
   /** On the side of the mark with more room for its text. */
   protected readonly isTextBefore = computed(

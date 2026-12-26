@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isInPlace, isRemote, placeText, readPlace, whereText } from './place';
+import { isInPlace, isRemote, placeText, readPlace } from './place';
 
 const at = (location: string, remote = false, acceptedPlace = true) => ({
   location,
@@ -51,15 +51,5 @@ describe('placeText', () => {
     [at('', false, false), ''],
   ])('%j reads "%s"', (opening, text) => {
     expect(placeText(opening)).toBe(text);
-  });
-});
-
-describe('whereText', () => {
-  it('joins the company with the place, when there is one', () => {
-    const company = 'Empresa Inventada';
-    expect(whereText({ ...at('COCHABAMBA'), company })).toBe(
-      'Empresa Inventada, Cochabamba',
-    );
-    expect(whereText({ ...at('', false, false), company })).toBe(company);
   });
 });

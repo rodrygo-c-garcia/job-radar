@@ -15,14 +15,15 @@ import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
-import { closingOf, hasClosed, postedText } from '../domain/dates';
+import { hasClosed } from '../domain/dates';
 import type { RequirementStatus } from '../domain/explanation';
 import { LEVEL_NAMES } from '../domain/groups';
 import { isLongTitle, toNormalCase } from '../domain/normal-case';
-import { whereText } from '../domain/place';
 import { caseName, mostMissingFirst, statusText } from '../domain/requirements';
 import { scoreBar } from '../domain/score-bar';
+import { JobFacts } from '../job-facts';
 import { MarkButtons } from '../marks/mark-buttons';
+import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
 import { ScoreBar } from './score-bar';
 
@@ -36,7 +37,16 @@ const STATUS_ICONS = {
 
 @Component({
   selector: 'app-opening-detail',
-  imports: [Icon, LoadError, MarkButtons, RouterLink, ScoreBar, ScoreRing],
+  imports: [
+    Icon,
+    JobFacts,
+    LoadError,
+    MarkButtons,
+    RouterLink,
+    ScoreBar,
+    ScoreHelp,
+    ScoreRing,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './opening-detail.html',
   styleUrl: './opening-detail.css',
@@ -82,9 +92,8 @@ export class OpeningDetail {
     const now = new Date();
     return {
       title: toNormalCase(opening.title),
-      where: whereText(opening),
-      posted: postedText(opening.postedAt, now),
-      closing: closingOf(opening, now),
+      opening,
+      now,
       hasClosed: hasClosed(opening, now),
       level: match?.level ?? 'pending',
       levelName: match ? LEVEL_NAMES[match.level] : 'Sin analizar',
@@ -103,16 +112,8 @@ export class OpeningDetail {
 
   protected readonly bar = computed(() => {
     const explanation = this.explanation();
-    return explanation && scoreBar(explanation.groups, explanation.brakes);
-  });
-
-  /** A group that the opening does not mention is left out of the 100. */
-  protected readonly isScaled = computed(() => {
-    const groups = this.explanation()?.groups ?? [];
-    return (
-      groups.length > 0 &&
-      groups.reduce((sum, { maximum }) => sum + maximum, 0) < 100
-    );
+    if (!explanation || explanation.groups.length === 0) return null;
+    return scoreBar(explanation.groups, explanation.brakes);
   });
 
   protected readonly requirements = computed(() =>

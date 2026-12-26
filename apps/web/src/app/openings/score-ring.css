@@ -39,8 +39,21 @@ circle {
   }
 }
 
-b {
+.text {
   position: relative;
+  display: grid;
+  justify-items: center;
+}
+
+small {
+  margin-top: calc(var(--size) * 0.03);
+  color: var(--ink-soft);
+  font-size: max(0.8125rem, var(--size) * 0.09);
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+b {
   font-family: var(--heading-font);
   font-size: calc(var(--size) * 0.33);
   font-weight: 700;

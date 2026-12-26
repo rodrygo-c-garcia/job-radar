@@ -19,7 +19,7 @@ import { radarDots } from '../domain/radar';
       [attr.aria-label]="description()"
       [dots]="dots()"
     />
-    <p>Más cerca del centro, más va con vos</p>
+    <p>En el centro, lo que mejor encaja con tu CV</p>
   `,
   styleUrl: './radar.css',
 })
@@ -32,6 +32,6 @@ export class Radar {
     const count = this.dots().length;
     if (count === 0) return 'Radar sin vacantes analizadas todavía';
     const what = count === 1 ? 'una vacante' : `${count} vacantes`;
-    return `Radar con ${what}: cuanto más cerca del centro, mejor puntaje`;
+    return `Radar con ${what}: cuanto más cerca del centro, mejor encaja con tu CV`;
   });
 }

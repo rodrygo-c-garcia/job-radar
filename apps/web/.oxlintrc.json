@@ -16,9 +16,10 @@
                   "!../../shared/domain/**",
                   "!../../../testing/openings",
                   "!../../../testing/profile",
-                  "!../../../testing/sources"
+                  "!../../../testing/sources",
+                  "!../../../../../api/src/analysis/domain/score-rules"
                 ],
-                "message": "The domain is plain TypeScript and imports only files of its own folder, of the shared domain and, in its tests, the examples."
+                "message": "The domain is plain TypeScript and imports only files of its own folder, of the shared domain and, in its tests, the examples and the rules of the API that it repeats."
               }
             ]
           }

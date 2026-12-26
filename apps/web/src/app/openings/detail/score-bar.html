@@ -1,4 +1,18 @@
+<div class="head">
+  <h2>Cómo se llega a {{ score() }}</h2>
+  <button class="help-button" type="button" (click)="helped.emit()">
+    <app-icon name="question" />
+    ¿Cómo se calcula?
+  </button>
+</div>
+
 @if (bar().brake; as brake) {
+  @if (bar().sum > score()) {
+    <p class="note">
+      Lo que cumplís suma {{ bar().sum }}, pero este aviso tiene un tope y queda
+      en {{ score() }}.
+    </p>
+  }
   <p
     class="limit"
     [class.before]="isTextBefore()"
@@ -12,8 +26,8 @@
   <div class="fill">
     @for (part of bar().parts; track part.start) {
       <i
-        [class.even]="part.group % 2 === 1"
         [class.over]="part.isOver"
+        [style.--tone]="tones()[part.group]"
         [style.left.%]="part.start"
         [style.width.%]="part.end - part.start"
       ></i>
@@ -28,18 +42,26 @@
   <p class="note">También: {{ brake.text }}</p>
 }
 
-@if (bar().groups.length > 0) {
-  <dl>
-    @for (group of bar().groups; track $index) {
-      <div>
-        <dt>{{ group.label }}</dt>
-        <dd>{{ format(group.points) }} de {{ format(group.maximum) }}</dd>
+<ul class="groups">
+  @for (group of bar().groups; track $index) {
+    <li [style.--tone]="tones()[$index]">
+      <div class="what">
+        <strong>{{ group.label }}</strong>
+        @if (group.meaning) {
+          <p>{{ group.meaning }}</p>
+        }
       </div>
-    }
-  </dl>
-}
-@if (isScaled()) {
-  <p class="note">
-    Lo que el aviso no menciona no cuenta, y el resto se lleva a 100.
-  </p>
+      <span class="meter" aria-hidden="true">
+        <i [style.width.%]="(group.points / group.maximum) * 100"></i>
+      </span>
+      <p class="result">
+        <strong>{{ group.result }}</strong>
+        {{ group.points }} de {{ group.maximum }} puntos
+      </p>
+    </li>
+  }
+</ul>
+
+@if (bar().leftOut; as text) {
+  <p class="note">{{ text }}</p>
 }

@@ -1,3 +1,4 @@
+import { SCORE_RULES } from '../../shared/domain/score-rules';
 import { brakeText } from './brakes';
 import { hasClosed } from './dates';
 import type { Job, MatchLevel } from './opening';
@@ -8,16 +9,26 @@ export const LEVEL_NAMES: Record<MatchLevel, string> = {
   low: 'Sin aviso',
 };
 
+const { apply: APPLY, try: TRY } = SCORE_RULES.minimums;
+
 /** In the order of the page. */
 const GROUPS = [
-  { name: 'apply', title: LEVEL_NAMES.apply, note: '75 puntos o más' },
-  { name: 'try', title: LEVEL_NAMES.try, note: 'De 50 a 74 puntos' },
+  { name: 'apply', title: LEVEL_NAMES.apply, note: `${APPLY} puntos o más` },
+  {
+    name: 'try',
+    title: LEVEL_NAMES.try,
+    note: `De ${TRY} a ${APPLY - 1} puntos`,
+  },
   {
     name: 'pending',
     title: 'Sin analizar',
     note: 'La IA las lee en unos minutos',
   },
-  { name: 'low', title: 'Guardadas sin avisarte', note: 'Menos de 50 puntos' },
+  {
+    name: 'low',
+    title: 'Guardadas sin avisarte',
+    note: `Menos de ${TRY} puntos`,
+  },
 ] as const;
 
 export interface JobGroup {

@@ -22,6 +22,10 @@ const aboveHim = { name: 'above-his-experience', limit: 60 };
 const partsOf = (bar: ReturnType<typeof scoreBar>) =>
   bar.parts.map(({ start, end, isOver }) => [start, end, isOver]);
 
+/** The whole points and maximum of each group. */
+const wholeOf = (bar: ReturnType<typeof scoreBar>) =>
+  bar.groups.map(({ points, maximum }) => [points, maximum]);
+
 describe('scoreBar', () => {
   it('puts one part per group, one after another', () => {
     const bar = scoreBar(all, []);
@@ -34,10 +38,14 @@ describe('scoreBar', () => {
     ]);
     expect(bar).toMatchObject({ sum: 95, brake: null, otherBrakes: [] });
     expect(bar.groups[0]).toEqual({
+      name: 'technologies',
       label: 'Tecnologías obligatorias',
+      meaning: 'Las que el aviso exige sí o sí',
+      result: 'Cumplís todo',
       points: 45,
       maximum: 45,
     });
+    expect(bar.leftOut).toBeNull();
   });
 
   it('scales to 100 when a group is missing', () => {
@@ -46,17 +54,18 @@ describe('scoreBar', () => {
       [0, 75, false],
       [75, 100, false],
     ]);
-    expect(bar.groups).toEqual([
-      { label: 'Tecnologías obligatorias', points: 75, maximum: 75 },
-      { label: 'Tipo de puesto', points: 25, maximum: 25 },
+    expect(wholeOf(bar)).toEqual([
+      [75, 75],
+      [25, 25],
     ]);
   });
 
   it('leaves out of the bar a group with 0 points, but not of the list', () => {
     const bar = scoreBar([technologies, { ...role, points: 0 }], []);
     expect(partsOf(bar)).toEqual([[0, 75, false]]);
-    expect(bar.groups[1]).toEqual({
+    expect(bar.groups[1]).toMatchObject({
       label: 'Tipo de puesto',
+      result: 'No cumplís',
       points: 0,
       maximum: 25,
     });
@@ -115,7 +124,14 @@ describe('scoreBar', () => {
   it('accepts a group that it does not know', () => {
     const bar = scoreBar([{ name: 'new', points: 5, maximum: 10 }], []);
     expect(bar.groups).toEqual([
-      { label: 'Otros puntos', points: 50, maximum: 100 },
+      {
+        name: 'new',
+        label: 'Otros puntos',
+        meaning: '',
+        result: 'Cumplís una parte',
+        points: 50,
+        maximum: 100,
+      },
     ]);
   });
 
@@ -134,8 +150,96 @@ describe('scoreBar', () => {
       [mainMissing],
     );
     expect(bar.description).toBe(
-      'Suma 94 de 100. Tecnologías obligatorias: 81,8 de 81,8. ' +
-        'Deseables: 12,1 de 18,2. Tope 45: te falta la tecnología principal.',
+      'Suma 94 de 100. Tecnologías obligatorias: 82 de 82 puntos. ' +
+        'Deseables: 12 de 18 puntos. ' +
+        'Tope 45: te falta la tecnología principal.',
     );
+  });
+
+  describe('result', () => {
+    it.each([
+      [10, 'Cumplís todo'],
+      [9.9, 'Cumplís la mayoría'],
+      [5.1, 'Cumplís la mayoría'],
+      [5, 'Cumplís una parte'],
+      [0.1, 'Cumplís una parte'],
+      [0, 'No cumplís'],
+    ])('%s of 10 is "%s"', (points, result) => {
+      const [group] = scoreBar([{ ...desirable, points }], []).groups;
+      expect(group?.result).toBe(result);
+    });
+  });
+
+  describe('whole points', () => {
+    it('add up to the score and to 100', () => {
+      // The posting of the user: it does not say years.
+      const bar = scoreBar(
+        [technologies, role, { ...desirable, points: 7 }, conditions],
+        [],
+      );
+      expect(bar.sum).toBe(96);
+      expect(wholeOf(bar)).toEqual([
+        [60, 60],
+        [20, 20],
+        [9, 13],
+        [7, 7],
+      ]);
+    });
+
+    it('share out what the rounding leaves', () => {
+      const thirds = [1, 2, 3].map((id) => ({
+        name: `${id}`,
+        points: 1,
+        maximum: 1,
+      }));
+      const maximums = wholeOf(scoreBar(thirds, [])).map(([, max]) => max);
+      expect(maximums.reduce<number>((sum, one) => sum + (one ?? 0), 0)).toBe(
+        100,
+      );
+    });
+
+    it('never contradict the result', () => {
+      const bar = scoreBar(
+        [
+          { ...technologies, points: 44.9 },
+          { ...desirable, points: 0.1 },
+          { ...conditions, points: 0 },
+        ],
+        [],
+      );
+      const [first, second, third] = wholeOf(bar);
+      expect(first![0]).toBeLessThan(first![1]!);
+      expect(second![0]).toBeGreaterThan(0);
+      expect(third![0]).toBe(0);
+    });
+  });
+
+  describe('leftOut', () => {
+    const without = (...names: string[]) =>
+      scoreBar(
+        all.filter(({ name }) => !names.includes(name)),
+        [],
+      ).leftOut;
+    const REST = ', así que esos puntos se repartieron entre los demás.';
+
+    it('names what the posting does not say', () => {
+      expect(without('experience')).toBe(
+        `Este aviso no dice cuántos años piden${REST}`,
+      );
+      expect(without('technologies')).toBe(
+        `Este aviso no exige ninguna tecnología${REST}`,
+      );
+      expect(without('experience', 'desirable')).toBe(
+        `Este aviso no dice cuántos años piden ni nombra cosas deseables${REST}`,
+      );
+      expect(without('experience', 'desirable', 'conditions')).toBe(
+        'Este aviso no dice cuántos años piden, no nombra cosas deseables ' +
+          `ni pide otras condiciones${REST}`,
+      );
+    });
+
+    it('says nothing without groups', () => {
+      expect(scoreBar([], []).leftOut).toBeNull();
+    });
   });
 });

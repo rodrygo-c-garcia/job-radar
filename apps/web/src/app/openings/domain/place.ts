@@ -1,6 +1,6 @@
 import { toNormalCase } from './normal-case';
 import type { Opening } from './opening';
-import { toPlain } from './plain-text';
+import { toPlain } from '../../shared/domain/plain-text';
 
 /** The values of `lugar` in the URL, with their names. */
 export const PLACES = [
@@ -42,11 +42,6 @@ export function placeText(opening: WithPlace): string {
   if (!isRemote(opening) || toPlain(location).includes('remoto'))
     return location;
   return location ? `${location}, Remoto` : 'Remoto';
-}
-
-/** The company and the place, for the line under a title. */
-export function whereText(opening: WithPlace & { company: string }): string {
-  return [opening.company, placeText(opening)].filter(Boolean).join(', ');
 }
 
 function namesCity(location: string, city: Exclude<Place, 'remoto'>): boolean {

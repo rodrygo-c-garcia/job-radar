@@ -1,0 +1,60 @@
+:host {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+/*
+ * Only the edges are one over the other, with a ring of the card between them:
+ * each logo is whole. Their height is the same in every card, so the titles of
+ * a row line up.
+ */
+.logos {
+  --sign-size: 44px;
+
+  display: flex;
+  min-height: var(--sign-size);
+
+  app-technology-sign {
+    box-shadow: 0 0 0 2px var(--card);
+
+    + app-technology-sign {
+      margin-left: -2px;
+    }
+  }
+}
+
+h3 {
+  margin-top: 18px;
+  font-family: inherit;
+  font-size: 1.3125rem;
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+/* Beside the year, and under the title, whatever its length. */
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 8px 0 12px;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}
+
+.stack {
+  margin-top: auto;
+  padding-top: 18px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.planned {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--edge);
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+}

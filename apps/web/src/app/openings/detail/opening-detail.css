@@ -36,6 +36,46 @@
   }
 }
 
+/* The ring is also a way to the help. */
+.ring {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+
+  .ask {
+    --icon-size: 22px;
+
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    background: var(--card);
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+
+  &:hover .ask {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--on-go);
+  }
+}
+
+app-job-facts {
+  --facts-align: center;
+
+  font-size: 1.0625rem;
+}
+
 .why {
   display: grid;
   gap: 26px;

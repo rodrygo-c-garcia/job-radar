@@ -27,10 +27,9 @@
   }
 }
 
-.where {
+app-job-facts {
   margin-top: 5px;
-  color: var(--ink-soft);
-  font-size: 1rem;
+  font-size: 1.0625rem;
 }
 
 .reason {

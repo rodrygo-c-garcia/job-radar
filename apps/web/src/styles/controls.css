@@ -132,6 +132,27 @@
   }
 }
 
+/* The way to the help, next to what it explains. */
+.help-button {
+  --icon-size: 18px;
+
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 5px;
+
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
 /* A row of options, as buttons or as labels with a hidden input. */
 .pills {
   display: flex;

@@ -23,26 +23,48 @@
     <div class="columns">
       @if (known.profile; as profile) {
         <section class="card enters">
-          <h2>Lo que sabés hacer</h2>
-          @for (list of profile.skillLists; track list.title) {
-            <h3>{{ list.title }}</h3>
-            <ul class="chips">
-              @for (name of list.names; track $index) {
-                <li>{{ name }}</li>
+          @if (profile.skills.main.length > 0) {
+            <h2>Lo que más usás</h2>
+            <ul class="main-skills">
+              @for (name of profile.skills.main; track $index) {
+                <li>
+                  <app-technology-sign [name]="name" />
+                  <span>{{ name }}</span>
+                </li>
               }
             </ul>
+          }
+          @for (list of profile.skills.others; track list.title) {
+            <h3>{{ list.title }}</h3>
+            <ul class="skills">
+              @for (name of list.names; track $index) {
+                <li>
+                  <app-technology-sign [name]="name" />
+                  <span>{{ name }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (profile.skills.practices.length > 0) {
+            <h3>Cómo trabajás</h3>
+            <p>{{ profile.skills.practices.join(', ') }}</p>
           }
           @if (profile.notConfirmed.length > 0) {
-            <h2 class="next">Todavía sin confirmar</h2>
-            <p class="note">Si un aviso pide esto, cuenta como que te falta.</p>
-            <ul class="chips unsure">
-              @for (name of profile.notConfirmed; track $index) {
-                <li>{{ name }}</li>
-              }
-            </ul>
+            <section class="unsure">
+              <h3>Todavía sin confirmar</h3>
+              <p>Si un aviso pide esto, cuenta como que te falta.</p>
+              <ul class="skills">
+                @for (name of profile.notConfirmed; track $index) {
+                  <li>
+                    <app-technology-sign [name]="name" />
+                    <span>{{ name }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
           }
           @if (profile.limits.length > 0) {
-            <h2 class="next">Límites que tiene en cuenta</h2>
+            <h3>Límites que tiene en cuenta</h3>
             <ul class="lines">
               @for (limit of profile.limits; track $index) {
                 <li>{{ limit }}</li>
@@ -57,7 +79,7 @@
             Sin él, la IA no lee los avisos y te llegan sin puntaje. Para
             agregarlo:
           </p>
-          <ol>
+          <ol class="steps">
             <li>
               En la carpeta <code>config</code>, copiá
               <code>profile.example.json</code>, <code>cv.example.json</code> y
@@ -78,9 +100,32 @@
       }
 
       <div class="side">
+        <section class="card enters" style="--step: 1">
+          <div class="analysis">
+            <h2>El análisis</h2>
+            <p class="status" [class.on]="known.analysis.isOn">
+              {{ known.analysis.isOn ? 'Activo' : 'Apagado' }}
+            </p>
+          </div>
+          @if (known.analysis.isOn) {
+            <p>
+              Lee cada aviso nuevo, lo compara con este perfil y le pone un
+              puntaje.
+            </p>
+            <p class="note">Modelo: {{ known.analysis.model }}</p>
+          } @else if (known.profile) {
+            <p>
+              Falta <code>GEMINI_API_KEY</code> en los ajustes de la API. Los
+              avisos te llegan sin puntaje.
+            </p>
+          } @else {
+            <p>Se prende cuando haya un perfil.</p>
+          }
+        </section>
+
         <section
           class="card cream enters"
-          style="--step: 1"
+          style="--step: 2"
           [style.--from.%]="known.minimumScore"
           [style.--apply.%]="applyScore"
         >
@@ -99,30 +144,16 @@
           </ul>
         </section>
 
-        <section class="card enters" style="--step: 2">
-          <h2>El análisis</h2>
-          @if (known.analysis.isOn) {
-            <p>
-              Está prendido. Lee los avisos con
-              <strong>{{ known.analysis.model }}</strong>.
-            </p>
-          } @else if (known.profile) {
-            <p>
-              Está apagado: falta <code>GEMINI_API_KEY</code> en los ajustes de
-              la API.
-            </p>
-          } @else {
-            <p>Está apagado hasta que haya un perfil.</p>
-          }
-        </section>
-
         @if (known.profile; as profile) {
           <section class="card enters" style="--step: 3">
             <h2>Qué buscás</h2>
             <dl>
               @for (fact of profile.facts; track fact.name) {
                 <div>
-                  <dt>{{ fact.name }}</dt>
+                  <dt>
+                    <app-icon [name]="factIcons[fact.kind]" />
+                    {{ fact.name }}
+                  </dt>
                   <dd>{{ fact.value }}</dd>
                 </div>
               }
@@ -131,14 +162,20 @@
           @if (profile.experience.length > 0) {
             <section class="card enters" style="--step: 4">
               <h2>Dónde trabajaste</h2>
-              <ul class="lines">
+              <ol class="timeline">
                 @for (job of profile.experience; track $index) {
-                  <li>
+                  <li [class.current]="isCurrent(job.dates)">
                     <strong>{{ job.role }}</strong>
-                    <span class="note">{{ job.company }}, {{ job.dates }}</span>
+                    <p>{{ job.company }}</p>
+                    <p class="note">{{ job.dates }}</p>
                   </li>
                 }
-              </ul>
+              </ol>
+              @if (profile.domain.length > 0) {
+                <p class="note">
+                  Rubros que conocés: {{ profile.domain.join(', ') }}
+                </p>
+              }
             </section>
           }
         }
@@ -152,15 +189,7 @@
           <ul class="cards">
             @for (project of cases; track project.id) {
               <li class="card enters" [style.--step]="$index + 3">
-                <h3 class="name">{{ project.name }}</h3>
-                <p class="note">{{ project.year }}. {{ project.status }}</p>
-                <p class="summary">{{ project.summary }}</p>
-                <p class="stack">{{ project.stack.join(', ') }}</p>
-                @if (project.planned.length > 0) {
-                  <p class="note">
-                    Planeado, no cuenta: {{ project.planned.join(', ') }}
-                  </p>
-                }
+                <app-project-card [project]="project" />
               </li>
             }
           </ul>

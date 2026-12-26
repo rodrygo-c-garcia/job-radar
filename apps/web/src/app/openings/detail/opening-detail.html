@@ -17,12 +17,11 @@
     <header class="page-head enters">
       <span class="tag" [class]="header.level">{{ header.levelName }}</span>
       <h1 [class.long]="isLongTitle(header.title)">{{ header.title }}</h1>
-      <p>
-        {{ header.where }}. {{ header.posted }}.
-        <span [class.urgent]="header.closing.isUrgent">{{
-          header.closing.text
-        }}</span>.
-      </p>
+      <app-job-facts
+        [opening]="header.opening"
+        [now]="header.now"
+        [parts]="['company', 'place', 'posted', 'closing']"
+      />
     </header>
 
     @if (hasFailed()) {
@@ -67,16 +66,32 @@
           style="--step: 1"
           aria-label="Puntaje"
         >
-          <app-score-ring [match]="explanation" [size]="168" />
+          <button
+            class="ring"
+            type="button"
+            [attr.aria-label]="
+              'Puntaje ' + explanation.score + ' de 100. Qué significa'
+            "
+            (click)="help.open()"
+          >
+            <app-score-ring [match]="explanation" [size]="168" />
+            <span class="ask"><app-icon name="question" /></span>
+          </button>
           <div class="why">
             @if (explanation.reason; as reason) {
               <p class="reason">{{ reason }}</p>
             }
             @if (bar(); as bar) {
-              <app-score-bar [bar]="bar" [isScaled]="isScaled()" />
+              <app-score-bar
+                [bar]="bar"
+                [score]="explanation.score"
+                (helped)="help.open()"
+              />
             }
           </div>
         </section>
+
+        <app-score-help #help />
 
         <div class="columns">
           @if (requirements().length > 0) {

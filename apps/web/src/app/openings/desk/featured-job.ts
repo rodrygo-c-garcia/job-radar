@@ -7,17 +7,18 @@ import {
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
 import { closingOf } from '../domain/dates';
+import type { FactPart } from '../domain/facts';
 import { LEVEL_NAMES } from '../domain/groups';
 import { isLongTitle, toNormalCase } from '../domain/normal-case';
 import type { Job } from '../domain/opening';
-import { whereText } from '../domain/place';
+import { JobFacts } from '../job-facts';
 import { MarkButtons } from '../marks/mark-buttons';
 import { ScoreRing } from '../score-ring';
 
 /** The job to look at first, with what the user can do with it. */
 @Component({
   selector: 'app-featured-job',
-  imports: [Icon, MarkButtons, RouterLink, ScoreRing],
+  imports: [Icon, JobFacts, MarkButtons, RouterLink, ScoreRing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'card cream enters' },
   templateUrl: './featured-job.html',
@@ -41,13 +42,10 @@ export class FeaturedJob {
       ? { kind: 'urgent', text: this.closing().text }
       : { kind: level, text: LEVEL_NAMES[level] };
   });
-  protected readonly where = computed(() => {
-    const where = whereText(this.job().opening);
-    return this.closing().isUrgent ? where : `${where}. ${this.closing().text}`;
-  });
-  protected readonly linkText = computed(() =>
-    this.job().match?.level === 'apply'
-      ? 'Ver por qué va con vos'
-      : 'Ver por qué intentar',
+  /** The tag already says a near closing. */
+  protected readonly parts = computed((): FactPart[] =>
+    this.closing().isUrgent
+      ? ['company', 'place']
+      : ['company', 'place', 'closing'],
   );
 }

@@ -9,12 +9,25 @@
       >{{ title() }}</a
     >
   </h4>
-  <p class="details">{{ details() }}</p>
+  <div class="about">
+    <app-job-facts
+      [opening]="job().opening"
+      [now]="now()"
+      [parts]="['company', 'place']"
+    />
+    @if (note(); as note) {
+      <p class="note">{{ note }}</p>
+    }
+  </div>
 </div>
-<p class="state">
-  <span [class.urgent]="closing().isUrgent">{{ closing().text }}</span>
+<div class="state">
+  <app-job-facts
+    [opening]="job().opening"
+    [now]="now()"
+    [parts]="['closing']"
+  />
   <span>{{ markName() }}</span>
-</p>
+</div>
 <span class="circle small" aria-hidden="true">
   <app-icon name="arrow-up-right" />
 </span>
