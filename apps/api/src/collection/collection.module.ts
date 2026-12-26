@@ -75,16 +75,19 @@ const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
         RegisterOpeningsUseCase,
         CountOpenOpeningsUseCase,
         SOURCE_RUN_REPOSITORY,
+        SOURCE_SETTING_REPOSITORY,
       ],
       useFactory: (
         registerOpenings: RegisterOpeningsUseCase,
         countOpenOpenings: CountOpenOpeningsUseCase,
         runs: SourceRunRepository,
+        settings: SourceSettingRepository,
       ) =>
         new CollectSourceUseCase(
           registerOpenings,
           countOpenOpenings,
           runs,
+          settings,
           () => new Date(),
         ),
     },

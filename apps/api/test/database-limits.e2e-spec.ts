@@ -118,6 +118,9 @@ describe('time limits of PostgreSQL', () => {
     const runs = new TypeOrmSourceRunRepository(
       limited.getRepository(SourceRunOrmEntity),
     );
+    const settings = new TypeOrmSourceSettingRepository(
+      limited.getRepository(SourceSettingOrmEntity),
+    );
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const reporter = new CollectionLogger(logger);
@@ -134,15 +137,14 @@ describe('time limits of PostgreSQL', () => {
           new RegisterOpeningsUseCase(openings),
           new CountOpenOpeningsUseCase(openings),
           runs,
+          settings,
           now,
         ),
         reporter,
         now,
       ),
       runs,
-      new TypeOrmSourceSettingRepository(
-        limited.getRepository(SourceSettingOrmEntity),
-      ),
+      settings,
       reporter,
       now,
     );

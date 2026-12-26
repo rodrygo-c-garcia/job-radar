@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ControlledSource } from '../../../../test/support/controlled-source.js';
+import { defer } from '../../../../test/support/deferred.js';
 import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
 import { InMemorySourceSettings } from '../../../../test/support/in-memory-source-settings.js';
@@ -44,6 +45,7 @@ describe('ReadSourceNowUseCase', () => {
         new RegisterOpeningsUseCase(openings),
         new CountOpenOpeningsUseCase(openings),
         runs,
+        settings,
         clock,
       ),
       reporter,
@@ -233,6 +235,25 @@ describe('ReadSourceNowUseCase', () => {
     expect(runs.saved).toHaveLength(1);
     expect(await readNow.execute('b')).toEqual({ status: 'running' });
     expect(b.reads).toBe(0);
+  });
+
+  it('lets the app stop cleanly when the checks fail meanwhile', async () => {
+    const error = new Error('connection lost');
+    const answer = defer<never>();
+    vi.spyOn(settings, 'findAll').mockReturnValueOnce(answer.promise);
+    const refused = expect(readNow.execute('a')).rejects.toBe(error);
+    let stopped = false;
+    const stopping = schedule.stop().then(() => {
+      stopped = true;
+    });
+    await new Promise(setImmediate);
+    expect(stopped).toBe(false);
+
+    answer.reject(error);
+    await expect(stopping).resolves.toBeUndefined();
+    await refused;
+    expect(reader.isRunning).toBe(false);
+    expect(a.reads).toBe(0);
   });
 
   it('does not start when the app stops during the checks', async () => {

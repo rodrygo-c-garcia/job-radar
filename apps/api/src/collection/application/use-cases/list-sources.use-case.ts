@@ -68,9 +68,9 @@ export class ListSourcesUseCase {
 
   private findNextRun(id: string, runs: readonly StoredRun[]): Date {
     const now = this.now();
-    // The read of now is the one that was due.
+    // A scheduled read is the one that was due. One by hand may not count.
     const isWaiting =
-      this.reader.readingId !== id && this.reader.isDue(id, runs);
+      this.reader.scheduledReadingId !== id && this.reader.isDue(id, runs);
     return isWaiting ? now : nextScheduledTime(now);
   }
 }

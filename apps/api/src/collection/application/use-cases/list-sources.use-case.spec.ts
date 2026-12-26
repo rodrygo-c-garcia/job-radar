@@ -32,6 +32,7 @@ describe('ListSourcesUseCase', () => {
         new RegisterOpeningsUseCase(openings),
         new CountOpenOpeningsUseCase(openings),
         runs,
+        settings,
         () => now,
       ),
       {
@@ -159,6 +160,18 @@ describe('ListSourcesUseCase', () => {
     a.finish();
     await reading;
     expect(await ofA()).toMatchObject({ isRunning: false });
+  });
+
+  it('is still due while it is read by hand', async () => {
+    const reading = reader.hold(() => reader.read(a, { isManual: true }));
+    expect(await ofA()).toMatchObject({ isRunning: true, nextRunAt: now });
+    await save('11:00', 'ok');
+    expect(await ofA()).toMatchObject({
+      isRunning: true,
+      nextRunAt: at('15:00'),
+    });
+    a.finish();
+    await reading;
   });
 
   it('counts the attempts that could not be saved', async () => {

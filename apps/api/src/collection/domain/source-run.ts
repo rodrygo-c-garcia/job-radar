@@ -49,6 +49,20 @@ export function countsForSchedule({
   return !isManual || status === 'ok';
 }
 
+/**
+ * Whether a run says how the source is now. One before `watchedSince` is too
+ * old: the source was off, and nobody knows what happened meanwhile.
+ */
+export function countsSince(
+  run: Pick<SourceRun, 'status' | 'isManual' | 'startedAt'>,
+  watchedSince: Date | null = null,
+): boolean {
+  return (
+    countsForSchedule(run) &&
+    (watchedSince === null || run.startedAt >= watchedSince)
+  );
+}
+
 /** About one day with four runs a day. */
 const EMPTY_ANSWERS_TO_BELIEVE = 4;
 
@@ -56,7 +70,10 @@ const EMPTY_ANSWERS_TO_BELIEVE = 4;
 // oldest first, only the ones that count for the schedule. They need the last
 // `ok` run and the ones after it.
 
-/** Whether a successful read can be registered, or is a suspicious zero. */
+/**
+ * Whether a successful read can be registered, or is a suspicious zero. Gets
+ * only the earlier runs since the source was turned on or off.
+ */
 export function statusOfRead(
   { found, open, isManual = false }: ReadCount,
   earlier: readonly RunStatus[],

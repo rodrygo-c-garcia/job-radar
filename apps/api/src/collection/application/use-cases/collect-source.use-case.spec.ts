@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { InMemorySourceSettings } from '../../../../test/support/in-memory-source-settings.js';
 import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
@@ -35,17 +36,20 @@ function collected(
 describe('CollectSourceUseCase', () => {
   let now: Date;
   let runs: InMemorySourceRuns;
+  let settings: InMemorySourceSettings;
   let openings: InMemoryOpenings;
   let collectSource: CollectSourceUseCase;
 
   beforeEach(() => {
     now = START;
     runs = new InMemorySourceRuns();
+    settings = new InMemorySourceSettings();
     openings = new InMemoryOpenings();
     collectSource = new CollectSourceUseCase(
       new RegisterOpeningsUseCase(openings),
       new CountOpenOpeningsUseCase(openings),
       runs,
+      settings,
       () => now,
     );
   });
@@ -237,6 +241,42 @@ describe('CollectSourceUseCase', () => {
     const fifth = await answersZero();
     expect(fifth.run).toMatchObject({ status: 'ok', closed: 0 });
     expect(fifth.incident).toBeNull();
+  });
+
+  describe('after the source was off', () => {
+    async function turnOffAndOn() {
+      await settings.save('source:a', { enabled: false, changedAt: now });
+      now = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      await settings.save('source:a', { enabled: true, changedAt: now });
+    }
+
+    it('counts the zeros again', async () => {
+      await answers('1');
+      for (let time = 0; time < 3; time++) await answersZero();
+      await turnOffAndOn();
+
+      for (let time = 0; time < 3; time++) {
+        expect((await answersZero()).run).toMatchObject({
+          status: 'empty',
+          closed: 0,
+        });
+      }
+      expect(openIds()).toEqual(['1']);
+      expect((await answersZero()).run).toMatchObject({
+        status: 'ok',
+        closed: 1,
+      });
+    });
+
+    it('still knows the first ok run and the incident of before', async () => {
+      await answers('1');
+      await breaks();
+      await turnOffAndOn();
+      expect(await answers('1')).toMatchObject({
+        firstOk: false,
+        incident: 'ended',
+      });
+    });
   });
 
   describe('by hand', () => {

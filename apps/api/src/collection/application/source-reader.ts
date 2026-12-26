@@ -18,7 +18,7 @@ import type {
  */
 export class SourceReader {
   private running: Promise<void> | null = null;
-  private reading: string | null = null;
+  private reading: ({ id: string } & CollectOptions) | null = null;
   private readonly stopRequest = new AbortController();
   /** When the schedule visited each source without being able to save its run. */
   private readonly unsavedVisits = new Map<string, Date[]>();
@@ -40,7 +40,12 @@ export class SourceReader {
 
   /** The source being read now. */
   get readingId(): string | null {
-    return this.reading;
+    return this.reading?.id ?? null;
+  }
+
+  /** The same, only when the schedule asked for it. */
+  get scheduledReadingId(): string | null {
+    return this.reading?.isManual === false ? this.reading.id : null;
   }
 
   /**
@@ -58,7 +63,7 @@ export class SourceReader {
 
   /** Reads a source inside `hold`. The reporter gets any problem. */
   async read(source: JobSource, { isManual }: CollectOptions): Promise<void> {
-    this.reading = source.id;
+    this.reading = { id: source.id, isManual };
     let unsavedVisit: Date | null = null;
     try {
       const collection = await this.collectSource.execute(
@@ -91,11 +96,12 @@ export class SourceReader {
 
   /**
    * Waits for the current source and skips the rest, for good. The source is
-   * told, so a long read ends early and leaves no run.
+   * told, so a long read ends early and leaves no run. Never rejects: whoever
+   * asked for the collection gets its error.
    */
   async stop(): Promise<void> {
     this.stopRequest.abort();
-    await this.running;
+    await this.running?.catch(() => undefined);
   }
 
   /**

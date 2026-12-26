@@ -38,10 +38,12 @@ describe('ScheduledCollection', () => {
 
   function create(enabled = true) {
     const openings = new InMemoryOpenings();
+    const settings = new InMemorySourceSettings();
     const collectSource = new CollectSourceUseCase(
       new RegisterOpeningsUseCase(openings),
       new CountOpenOpeningsUseCase(openings),
       runs,
+      settings,
       () => NOW,
     );
     return new ScheduledCollection(
@@ -49,7 +51,7 @@ describe('ScheduledCollection', () => {
         [source],
         new SourceReader(collectSource, reporter, () => NOW),
         runs,
-        new InMemorySourceSettings(),
+        settings,
         reporter,
         () => NOW,
       ),

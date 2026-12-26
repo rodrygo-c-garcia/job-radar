@@ -101,6 +101,7 @@ describe('CollectSourcesUseCase', () => {
           new RegisterOpeningsUseCase(openings),
           new CountOpenOpeningsUseCase(openings),
           runs,
+          settings,
           () => now,
         ),
         reporter,

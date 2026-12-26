@@ -459,7 +459,7 @@ curl -X PUT http://127.0.0.1:3000/sources/evaluar:bnb \
 - **It is not visited,** also after a restart, until you send `{"enabled": true}`. If it is being read, that read ends.
 - **Its openings stay as they are.** Nobody sees that one was removed, so they stay open. The ones that wait for their analysis or alert still get them.
 - **It sends no warnings,** and its `failingSince` is null.
-- **When it is on again,** it follows the schedule, so it is read within 5 minutes if it missed the last time. What failed before does not count any more: only new failures send a warning. If you were warned before, the recovery arrives after its first good read.
+- **When it is on again,** it follows the schedule, so it is read within 5 minutes if it missed the last time. What failed before does not count any more: only new failures send a warning, and the sudden zeros that close its openings are counted again from the first. If you were warned before, the recovery arrives after its first good read.
 
 Sending the value that it already has changes nothing. A wrong body answers 400.
 
