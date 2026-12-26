@@ -46,7 +46,8 @@ export class Marks {
     this.toaster.show(changeMessage(previous.status, mark.status), {
       name: 'Deshacer',
       run: () => {
-        this.change(job, previous, false);
+        // The API has the new mark now, and the job was read before it.
+        this.change({ ...job, mark }, previous, false);
         this.toaster.show('Listo, quedó como antes');
       },
     });

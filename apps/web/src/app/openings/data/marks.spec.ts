@@ -222,6 +222,15 @@ describe('Marks', () => {
       expect(marks.of(read).status).toBe('interested');
     });
 
+    it('keeps what the API has when an undo fails after another reading', async () => {
+      marks.decide(job, markOf('applied'));
+      await answer(markOf('applied'));
+      marks.forget(marks.startReading());
+      undo();
+      await fail();
+      expect(marks.of(read).status).toBe('applied');
+    });
+
     it('learns the mark of one job for the list that was read before', async () => {
       marks.learn(read, marks.startReading());
       expect(marks.of(job).status).toBe('applied');
