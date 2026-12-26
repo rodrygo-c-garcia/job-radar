@@ -18,6 +18,10 @@ describe('createJobSources', () => {
       'evaluar:bnb',
       'evaluar:embol',
       'evaluar:grupokantutani',
+      'evaluar:bcpbolivia',
+      'evaluar:ypfbrefinacion',
+      'evaluar:bagobolivia',
+      'evaluar:proesa',
       'trabajito',
     ]);
   });

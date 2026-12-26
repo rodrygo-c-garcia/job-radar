@@ -69,11 +69,15 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'bnb.evaluar.com',
       'embol.evaluar.com',
       'grupokantutani.evaluar.com',
+      'bcpbolivia.evaluar.com',
+      'ypfbrefinacion.evaluar.com',
+      'bagobolivia.evaluar.com',
+      'proesa.evaluar.com',
       'trabajito.com.bo',
     ]);
   });
 
-  it('has the seven companies of evaluar.com and Trabajito as sources', async () => {
+  it('has the companies of evaluar.com and Trabajito as sources', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
     expect(sources.map(({ id }) => id)).toEqual([
@@ -84,6 +88,10 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'evaluar:bnb',
       'evaluar:embol',
       'evaluar:grupokantutani',
+      'evaluar:bcpbolivia',
+      'evaluar:ypfbrefinacion',
+      'evaluar:bagobolivia',
+      'evaluar:proesa',
       'trabajito',
     ]);
   });
@@ -91,7 +99,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
   it('cannot reach any site even if a source is read by mistake', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
-    expect(sources).toHaveLength(8);
+    expect(sources).toHaveLength(12);
     for (const source of sources) {
       await expect(source.fetchOpenings()).rejects.toThrow(
         'The tests never use the network',
