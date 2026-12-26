@@ -1,0 +1,127 @@
+import type { CollectSources } from '../../collection/application/collect-sources.js';
+import type { FindFirstOkRuns } from '../../collection/application/find-first-ok-runs.js';
+import type { ListOpenings } from '../../openings/application/list-openings.js';
+import {
+  ALERT_TOPICS,
+  findOpeningAlerts,
+  type OpeningAlert,
+} from '../domain/opening-alerts.js';
+import type { AlertReporter } from './alert-reporter.js';
+import type {
+  NotificationHistory,
+  OpeningNotification,
+} from './notification-history.js';
+import type { Notifier } from './notifier.js';
+
+/** Telegram asks for no more than one message per second in a chat. */
+const PAUSE_MS = 1_000;
+
+export interface SendAlertsDependencies {
+  listOpenings: Pick<ListOpenings, 'execute'>;
+  findFirstOkRuns: Pick<FindFirstOkRuns, 'execute'>;
+  collection: Pick<CollectSources, 'isRunning'>;
+  notifier: Notifier;
+  history: NotificationHistory;
+  reporter: AlertReporter;
+  now: () => Date;
+  pause: (ms: number) => Promise<unknown>;
+}
+
+/** Tells the candidate about the openings that he was not told about yet. */
+export class SendAlerts {
+  private running: Promise<void> | null = null;
+  private stopping = false;
+  /** Of a message that was sent, while the history cannot save them. */
+  private unsaved: OpeningNotification[] = [];
+  private retryAt: Date | null = null;
+  private lastProblem: string | null = null;
+
+  constructor(private readonly dependencies: SendAlertsDependencies) {}
+
+  /**
+   * One round, so it can be called often. It sends what is pending according
+   * to what is stored, and leaves the rest for the next round when a message
+   * fails. Does nothing while another round or a collection runs, or after
+   * `stop`. Rejects only when the database fails.
+   */
+  async execute(): Promise<void> {
+    if (this.stopping || this.running) return;
+    this.running = this.sendPending();
+    try {
+      await this.running;
+    } finally {
+      this.running = null;
+    }
+  }
+
+  /** Waits for the message being sent and skips the rest, for good. */
+  async stop(): Promise<void> {
+    this.stopping = true;
+    // Whoever started the round gets its error.
+    await this.running?.catch(() => undefined);
+  }
+
+  private async sendPending(): Promise<void> {
+    const { collection, notifier, now, pause } = this.dependencies;
+    // First of all: without them, the same openings would be sent again.
+    await this.saveNotifications();
+    if (this.retryAt && now() < this.retryAt) return;
+    if (collection.isRunning) return;
+
+    const alerts = await this.findAlerts();
+    for (const [index, alert] of alerts.entries()) {
+      if (index > 0) await pause(PAUSE_MS);
+      // A collection may have started, and it can add openings to a summary.
+      if (this.stopping || collection.isRunning) return;
+
+      const delivery = await notifier.send(alert);
+      if (delivery.status === 'failed') {
+        this.postpone(delivery.reason, delivery.retryAfterMs);
+        return;
+      }
+      this.lastProblem = null;
+      this.unsaved = alert.openings.map(({ id }) => ({
+        openingId: id,
+        status: delivery.status,
+        createdAt: now(),
+      }));
+      if (delivery.status === 'accepted') {
+        this.dependencies.reporter.accepted(alert);
+      } else {
+        this.dependencies.reporter.rejected(alert, delivery.reason);
+      }
+      await this.saveNotifications();
+    }
+  }
+
+  private async findAlerts(): Promise<OpeningAlert[]> {
+    const { listOpenings, findFirstOkRuns, history } = this.dependencies;
+    const { items } = await listOpenings.execute({
+      status: 'open',
+      topics: ALERT_TOPICS,
+      acceptedPlace: true,
+    });
+    const notified = await history.findNotifiedOpenings();
+    const pending = items.filter(({ id }) => !notified.has(id));
+    if (pending.length === 0) return [];
+    return findOpeningAlerts({
+      pending,
+      firstOkRuns: await findFirstOkRuns.execute(),
+      anyNotified: notified.size > 0,
+    });
+  }
+
+  private async saveNotifications(): Promise<void> {
+    if (this.unsaved.length === 0) return;
+    await this.dependencies.history.saveOpenings(this.unsaved);
+    this.unsaved = [];
+  }
+
+  private postpone(reason: string, retryAfterMs?: number): void {
+    const now = this.dependencies.now().getTime();
+    this.retryAt = retryAfterMs ? new Date(now + retryAfterMs) : null;
+    // It can last for hours, and there is a round every minute.
+    if (reason !== this.lastProblem) this.dependencies.reporter.failed(reason);
+    this.lastProblem = reason;
+  }
+}
