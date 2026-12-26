@@ -1,5 +1,7 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { validateEnv } from './env.js';
+import { DEFAULT_PROFILE_DIR, validateEnv } from './env.js';
 
 const database = {
   POSTGRES_USER: 'radar',
@@ -14,11 +16,31 @@ describe('validateEnv', () => {
       COLLECTION_ENABLED: true,
       HOST: '127.0.0.1',
       PORT: 3000,
+      PROFILE_DIR: DEFAULT_PROFILE_DIR,
       POSTGRES_HOST: '127.0.0.1',
       POSTGRES_PORT: 5433,
       TELEGRAM_BOT_TOKEN: '',
       TELEGRAM_CHAT_ID: '',
     });
+  });
+
+  it('looks for the profile in the config folder of the repository', () => {
+    expect(existsSync(join(DEFAULT_PROFILE_DIR, 'cv.example.json'))).toBe(true);
+  });
+
+  it.each([
+    ['/app/config', '/app/config'],
+    ['', DEFAULT_PROFILE_DIR],
+    [' ', DEFAULT_PROFILE_DIR],
+  ])('reads PROFILE_DIR="%s"', (value, expected) => {
+    const env = validateEnv({ ...database, PROFILE_DIR: value });
+    expect(env.PROFILE_DIR).toBe(expected);
+  });
+
+  it('refuses a PROFILE_DIR that depends on where the app starts', () => {
+    expect(() => validateEnv({ ...database, PROFILE_DIR: './config' })).toThrow(
+      /PROFILE_DIR/,
+    );
   });
 
   it('reads the ports as numbers', () => {

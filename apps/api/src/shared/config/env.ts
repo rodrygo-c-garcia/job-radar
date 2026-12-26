@@ -1,4 +1,11 @@
+import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
+
+/** `config` in the root of the repository, from `src` and from `dist`. */
+export const DEFAULT_PROFILE_DIR = join(
+  import.meta.dirname,
+  '../../../../../config',
+);
 
 const port = z.coerce.number().int().min(1).max(65535);
 
@@ -8,10 +15,17 @@ const flag = z.enum(['true', 'false']).transform((value) => value === 'true');
 // Empty means not set, so a line can stay in the file without a value.
 const optionalText = z.string().trim().default('');
 
+// A relative one would depend on the folder where the app starts.
+const folder = optionalText.refine((value) => !value || isAbsolute(value), {
+  message: 'It must be an absolute path',
+});
+
 const settings = z.object({
   COLLECTION_ENABLED: flag.default(true),
   HOST: z.string().min(1).default('127.0.0.1'),
   PORT: port.default(3000),
+  /** Where the private files of the candidate are. */
+  PROFILE_DIR: folder.transform((value) => value || DEFAULT_PROFILE_DIR),
   POSTGRES_HOST: z.string().min(1).default('127.0.0.1'),
   POSTGRES_PORT: port.default(5433),
   POSTGRES_USER: z.string().min(1),
