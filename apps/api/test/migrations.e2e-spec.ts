@@ -5,6 +5,7 @@ import { startTestApp } from './support/start-test-app.js';
 
 const TABLES = [
   'discarded_title',
+  'job_analysis',
   'job_opening',
   'migrations',
   'notification',
