@@ -16,6 +16,8 @@ describe('validateEnv', () => {
       PORT: 3000,
       POSTGRES_HOST: '127.0.0.1',
       POSTGRES_PORT: 5433,
+      TELEGRAM_BOT_TOKEN: '',
+      TELEGRAM_CHAT_ID: '',
     });
   });
 
@@ -45,6 +47,38 @@ describe('validateEnv', () => {
       ).toThrow(/COLLECTION_ENABLED/);
     },
   );
+
+  it('reads both settings of Telegram', () => {
+    const telegram = {
+      TELEGRAM_BOT_TOKEN: '123456:invented-token',
+      TELEGRAM_CHAT_ID: '-1001',
+    };
+    expect(validateEnv({ ...database, ...telegram })).toMatchObject(telegram);
+  });
+
+  it.each(['', '  '])('takes "%s" as Telegram not set', (value) => {
+    const env = validateEnv({
+      ...database,
+      TELEGRAM_BOT_TOKEN: value,
+      TELEGRAM_CHAT_ID: value,
+    });
+    expect(env).toMatchObject({ TELEGRAM_BOT_TOKEN: '', TELEGRAM_CHAT_ID: '' });
+  });
+
+  it.each([
+    ['TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'],
+    ['TELEGRAM_CHAT_ID', 'TELEGRAM_BOT_TOKEN'],
+  ])('refuses %s without %s, and does not print it', (given, missing) => {
+    for (const empty of [undefined, '', ' ']) {
+      const run = () =>
+        validateEnv({ ...database, [given]: 'hunter2', [missing]: empty });
+      expect(run).toThrow(
+        'Set both TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID, or neither',
+      );
+      expect(run).toThrow(`at ${missing}`);
+      expect(run).not.toThrow(/hunter2/);
+    }
+  });
 
   it.each(['POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_DB'])(
     'requires %s',
