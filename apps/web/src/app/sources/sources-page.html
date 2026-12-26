@@ -14,17 +14,7 @@
             ><strong>{{ summary.on }}</strong> sitios prendidos</span
           >
         </p>
-        @if (summary.next; as next) {
-          <p class="next">
-            <app-icon name="clock" />
-            <span
-              >Próxima lectura <strong>{{ next.when }}</strong></span
-            >
-            @if (next.left) {
-              <span class="left">{{ next.left }}</span>
-            }
-          </p>
-        }
+        <app-next-read />
       }
     </div>
   </header>

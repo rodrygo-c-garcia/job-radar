@@ -2,28 +2,25 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  DestroyRef,
   DOCUMENT,
   effect,
   inject,
   signal,
 } from '@angular/core';
+import { injectNow } from '../core/now';
 import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import { Sources } from './data/sources';
-import { findNextRead } from './domain/read-times';
 import { summaryText } from './domain/source-state';
+import { NextRead } from './next-read';
 import { SourceCard } from './source-card';
 
 /** Between two questions to the API while it reads a site. */
 const POLL_MS = 2000;
-/** The page says how many minutes are left to read a site again. */
-const CLOCK_MS = 10_000;
-
 /** The sites where the openings come from. */
 @Component({
   selector: 'app-sources-page',
-  imports: [Icon, LoadError, SourceCard],
+  imports: [Icon, LoadError, NextRead, SourceCard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'followVisibility()' },
   templateUrl: './sources-page.html',
@@ -34,7 +31,8 @@ export class SourcesPage {
 
   private readonly document = inject(DOCUMENT);
   private readonly isVisible = signal(!this.document.hidden);
-  protected readonly now = signal(new Date());
+  /** It says how many minutes are left to read a site again. */
+  protected readonly now = injectNow();
 
   protected readonly summary = computed(() => {
     const all = this.sources.all();
@@ -43,7 +41,6 @@ export class SourcesPage {
     return {
       ...summaryText(all),
       on: `${on} de ${all.length}`,
-      next: findNextRead(all, this.now()),
     };
   });
 
@@ -67,8 +64,6 @@ export class SourcesPage {
       this.sources.all();
       this.now.set(new Date());
     });
-    const clock = setInterval(() => this.now.set(new Date()), CLOCK_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(clock));
   }
 
   protected followVisibility(): void {
