@@ -57,11 +57,15 @@ describe('openings API', () => {
     await database.query('DELETE FROM job_opening');
   });
 
-  /** Stores the complete list of the only source, as a collection does. */
-  function register(openings: PublishedOpening[], now = FIRST) {
+  /** Stores the complete list of a source, as a collection does. */
+  function register(
+    openings: PublishedOpening[],
+    now = FIRST,
+    sourceId = 'source:a',
+  ) {
     return app
       .get(RegisterOpeningsUseCase, { strict: false })
-      .execute({ sourceId: 'source:a', openings, now });
+      .execute({ sourceId, openings, now });
   }
 
   async function idOf(externalId: string): Promise<number> {
@@ -125,6 +129,8 @@ describe('openings API', () => {
             status: 'open',
             firstSeenAt: '2026-03-10T11:00:00.000Z',
             closedAt: null,
+            mark: { status: 'new', reason: null, changedAt: null },
+            sameJob: [],
           },
         ],
         total: 1,
@@ -471,6 +477,90 @@ describe('openings API', () => {
         });
       },
     );
+  });
+
+  describe('sameJob', () => {
+    const linkTo = async (externalId: string, sourceId: string) => ({
+      openingId: await idOf(externalId),
+      sourceId,
+      url: `https://example.com/${externalId}`,
+    });
+
+    /** The external ids of the twins of each opening of a list. */
+    async function twinsOf(query = '') {
+      const { body } = await get(`/openings${query}`);
+      const { items, total } = body as {
+        items: { externalId: string; sameJob: { url: string }[] }[];
+        total: number;
+      };
+      const twins = items.map(({ externalId, sameJob }) => [
+        externalId,
+        sameJob.map(({ url }) => url.split('/').at(-1)),
+      ]);
+      return { twins: Object.fromEntries(twins) as unknown, total };
+    }
+
+    it('links the postings of one job, and the list has all of them', async () => {
+      await register([publish('a'), publish('alone', { title: TITLES.qa })]);
+      await register([publish('b')], FIRST, 'source:b');
+      const { body } = await get('/openings');
+      expect(body).toMatchObject({
+        items: [
+          { externalId: 'b', sameJob: [await linkTo('a', 'source:a')] },
+          { externalId: 'alone', sameJob: [] },
+          { externalId: 'a', sameJob: [await linkTo('b', 'source:b')] },
+        ],
+        total: 3,
+      });
+      for (const [id, twin, source] of [
+        ['a', 'b', 'source:b'],
+        ['b', 'a', 'source:a'],
+      ] as const) {
+        const detail = await get(`/openings/${await idOf(id)}`);
+        expect(detail.body).toMatchObject({
+          externalId: id,
+          sameJob: [await linkTo(twin, source)],
+        });
+      }
+    });
+
+    it('does not depend on the page nor on the other filters', async () => {
+      await register([publish('a')]);
+      await register(
+        [publish('b', { postedAt: new Date('2026-03-05T12:00:00Z') })],
+        FIRST,
+        'source:b',
+      );
+      expect(await twinsOf('?limit=1')).toEqual({
+        twins: { b: ['a'] },
+        total: 2,
+      });
+      expect(await twinsOf('?to=2026-03-02')).toEqual({
+        twins: { a: ['b'] },
+        total: 1,
+      });
+    });
+
+    it('links open postings only with open ones, and closed with closed', async () => {
+      await register([publish('a')]);
+      await register([publish('b')], FIRST, 'source:b');
+      await register([publish('c')], FIRST, 'source:c');
+      await register([], SECOND, 'source:c');
+      expect(await twinsOf('?status=all')).toEqual({
+        twins: { a: ['b'], b: ['a'], c: [] },
+        total: 3,
+      });
+
+      await register([], SECOND, 'source:b');
+      expect(await twinsOf()).toEqual({ twins: { a: [] }, total: 1 });
+      expect(await twinsOf('?status=closed')).toEqual({
+        twins: { b: ['c'], c: ['b'] },
+        total: 2,
+      });
+      expect((await get(`/openings/${await idOf('b')}`)).body).toMatchObject({
+        sameJob: [await linkTo('c', 'source:c')],
+      });
+    });
   });
 
   it('has no way to change an opening', async () => {

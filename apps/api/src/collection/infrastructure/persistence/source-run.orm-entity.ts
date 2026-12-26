@@ -41,4 +41,7 @@ export class SourceRunOrmEntity {
 
   @Column({ type: 'text', nullable: true })
   error: string | null;
+
+  @Column({ name: 'is_manual', type: 'boolean', default: false })
+  isManual: boolean;
 }

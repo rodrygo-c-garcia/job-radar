@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 3 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and gives it a score, which the alerts do not have yet. The web panel shows the openings by their score and explains each one.
+**Status:** phase 3 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
 
 ## Structure
 
@@ -25,7 +25,7 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 - Do not store recruiter names or emails.
 - Always link to the original posting.
 
-The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API.
+The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API. You can also [read one now, or turn it off](#see-and-control-the-sources).
 
 ### evaluar.com
 
@@ -90,25 +90,47 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in Santa Cruz, Cochabamba or remote:
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, and the rest go by topic. Each title is a link:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link, with its score before it:
 
   ```text
   📋 3 vacantes abiertas para vos
 
   ⏰ CIERRAN PRONTO
-  • Desarrollador(a) Full Stack Semi Senior
+  • 60 · Desarrollador(a) Full Stack Semi Senior
      Conecta Redes · Santa Cruz · cierra HOY
 
-  💻 DESARROLLO
-  • Programador Full Stack
-     BATEBOL S.A. · Santa Cruz · cierra 22/12
+  🟢 APLICÁ YA
+  • 95 · Ingeniero de Software
+     Glow · Santa Cruz · cierra 02/01
 
-  📊 DATOS E IA
+  🤖 SIN PUNTAJE TODAVÍA
   • Data Engineer
      Empresa Inventada · Cochabamba
   ```
 
-- **One message for each new opening** after that. The closing date is there only if it is known, and a date has its year only when it is not the current one:
+  The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
+
+- **One message for each new opening** after that, with its score and why. The closing date is there only if it is known, and a date has its year only when it is more than half a year away:
+
+  ```text
+  🟡 60 · Podés intentar
+  Desarrollador Backend Senior
+  🏢 Empresa Inventada
+  📍 Cochabamba
+  📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)
+
+  ✅ Cumplís: Java, Spring Boot, PostgreSQL
+  ⚠️ Te falta: Kafka, Redis (deseable)
+  ✋ Piden 5 años y tenés 3
+  👀 Tené en cuenta: Pide viajar una vez al mes
+  💬 Tenés las tecnologías principales, pero piden más experiencia.
+
+  🔗 Ver en trabajito.com.bo
+  ```
+
+  It starts with 🟢 and "Aplicá ya" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. Each line is there only if it has something to say.
+
+- **One message without a score** when the analysis is off, or could not read the opening in time:
 
   ```text
   🆕 Programador Full Stack
@@ -116,9 +138,18 @@ What arrives about open development, data or AI openings in Santa Cruz, Cochabam
   📍 Santa Cruz
   💻 Desarrollo
   📅 Publicada el 25/11 · ⏳ Cierra el 22/12 (faltan 27 días)
+  🤖 Sin puntaje todavía
 
   🔗 Ver en trabajito.com.bo
   ```
+
+How the score decides what arrives:
+
+- **A low score, under 50, sends nothing.** The opening is stored, and `GET /analyses?level=low` lists it. If its score rises later, for example with a new profile, it arrives then.
+- **An opening waits for its score up to 30 minutes** since it was first seen, and then it goes out without one, so a failure of the AI never hides a job. An older one gets 30 minutes since the app finds that it needs an analysis: when you turn the analysis on, change the profile or restart, or when its posting is edited. So the stored ones do not go out all at once while they are being read.
+- **A summary waits until none of its openings is waiting,** so it arrives in one piece.
+- **Without the analysis nothing waits,** and the ones that already had a low score stay silent.
+- **Each job arrives once.** A score that arrives or changes after its message sends nothing.
 
 QA openings do not send alerts. They are stored, and `GET /openings?topic=qa` lists them.
 
@@ -139,6 +170,8 @@ What arrives about the sources, such as `bnb.evaluar.com`:
 
 - **A warning** (⚠️) when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
 - **A recovery** (✅) when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
+
+A source that is turned off sends neither, and a read that you ask for only can send the recovery. [See and control the sources](#see-and-control-the-sources) explains both.
 
 Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
@@ -163,9 +196,69 @@ done
 - **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
 - **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
 
-The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change.
+The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change. [`GET /profile`](#see-the-profile) shows what it loaded.
 
 In Docker the folder is mounted read-only, and the image never has the files.
+
+### Refresh the CV and the projects
+
+`cv.local.json` and `portfolio.local.json` are copies of what the portfolio of the candidate says, which is another repository. After a change there, look at what is different and then write it:
+
+```bash
+pnpm profile:refresh
+pnpm profile:refresh --write
+```
+
+The first one writes nothing. Both print only the names of the fields, such as `experience[1].bullets`, never their texts. The portfolio is in `../my_portafolio`, from the root of this repository. For another folder: `pnpm profile:refresh ../another --write`.
+
+| Copy                   | From the portfolio                                                                                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `cv.local.json`        | `cv/data/es.json`: `lang`, `headline`, `experience`, `education`, `skills` and `languages`                     |
+| `portfolio.local.json` | The Spanish texts of `src/data/cases.ts`, without the `**` that highlight them. `planned` is its `stackFuture` |
+
+- **Nothing else is copied,** such as the name and the contact, or a field that the script does not know. What a copy has and the portfolio does not is removed, except its `note`. The `url` of a project is its page in the portfolio, with the `site` of `astro.config.mjs`.
+- **`profile.local.json` never changes:** you write it by hand.
+- **It checks before it writes,** with the rules of the API above. If the analysis would be off, it writes nothing, says which file and field, and ends with code 1, as with any other problem.
+- **The previous version** stays in `config` as `cv.previous.local.json` or `portfolio.previous.local.json`, which git and the app ignore. Each write replaces it. To go back, copy it over the current one.
+- **Then restart the API.** If something that is sent to the AI changed, every open opening is analyzed again, which has a small cost.
+
+It runs the code of `cases.ts`, so use it only with a portfolio that you trust. It does not read the `.env` file: with another `PROFILE_DIR`, write it before the command, as in `PROFILE_DIR=/my/folder pnpm profile:refresh`.
+
+### See the profile
+
+`GET /profile` shows the profile that the app is using, read only:
+
+```bash
+curl http://127.0.0.1:3000/profile
+```
+
+For the invented person of the examples, with the version and the profile shortened here:
+
+```json
+{
+  "version": "3f9a1c…",
+  "loadedAt": "2026-03-10T11:00:00.000Z",
+  "profile": {
+    "target": "Desarrolladora backend semi senior",
+    "yearsOfExperience": 3,
+    "strong": ["Java", "Spring Boot", "PostgreSQL", "Git"],
+    "notConfirmed": ["Kubernetes", "AWS"],
+    "cases": [{ "id": "inventario-simple", "name": "Inventario Simple" }]
+  },
+  "analysis": { "isOn": true, "model": "gemini-3.5-flash-lite" },
+  "minimumAlertScore": 50
+}
+```
+
+| Field               | Content                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `version`           | The one in the log and in the stored analyses                                                                                                    |
+| `loadedAt`          | When the app read the files, which is when it started. It is not when they were edited: a change is not here, nor sent, until a restart          |
+| `profile`           | Exactly what is sent to the AI, with all its fields. It never has a `note`, `neverSend`, the `url` of a project, nor the fields it does not know |
+| `analysis`          | `isOn` says whether there is a usable profile and a key, so the openings are read. `model` is the one of the settings, also when it is off       |
+| `minimumAlertScore` | The lowest [score](#how-an-opening-is-scored) that sends an alert                                                                                |
+
+Without a profile, or when one of its files is wrong, `version`, `loadedAt` and `profile` are null and the answer is still 200. The log says which of the two it is.
 
 ## Ask Gemini
 
@@ -194,7 +287,7 @@ The API looks every minute for open development, data or AI openings in Santa Cr
 
 - **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
 - **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
-- **Without the score in the alerts.** They go out as before, and do not wait for the analysis. For now the score is only in `GET /analyses`.
+- **The alerts wait for it,** up to 30 minutes. [What arrives](#get-the-alerts-on-telegram) explains it.
 
 ### Its limits
 
@@ -250,7 +343,7 @@ The AI does not give the score. It reads what a job asks for and says what the c
 | 2 or more years short, or senior or lead when no years are given        | 60      |
 | The job names no technology, so there is nothing to compare             | 70      |
 
-**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored.
+**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert.
 
 **An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
 
@@ -278,21 +371,36 @@ It only reads. Without a login, it answers only on this computer and only to the
 
 ## Read the analyses
 
-Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings, and an opening that two sources publish is there twice, with the same analysis.
+Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
 
-- `GET /analyses`: a page of analyses, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, and a summary of its opening.
-- `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the brakes, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
+- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening.
+- `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
 
-| Parameter | Default | Use                                              |
-| --------- | ------- | ------------------------------------------------ |
-| `level`   | all     | `apply`, `try` or `low`. Several with commas     |
-| `status`  | `open`  | Status of the opening: `open`, `closed` or `all` |
-| `limit`   | `50`    | Analyses in the page, from 1 to 100              |
-| `offset`  | `0`     | Analyses to skip before the page                 |
+| Parameter | Default | Use                                                                          |
+| --------- | ------- | ---------------------------------------------------------------------------- |
+| `level`   | all     | `apply`, `try` or `low`. Several with commas                                 |
+| `mark`    | all     | What you said of the job: [its marks](#mark-an-opening). Several with commas |
+| `status`  | `open`  | Status of the opening: `open`, `closed` or `all`                             |
+| `limit`   | `50`    | Jobs in the page, from 1 to 100                                              |
+| `offset`  | `0`     | Jobs to skip before the page                                                 |
+
+Both have these fields to compare and group the jobs:
+
+| Field               | Content                                                                                              |
+| ------------------- | ---------------------------------------------------------------------------------------------------- |
+| `brakes`            | The [brakes](#how-an-opening-is-scored) that lowered the score, as `{name, limit}`, the lowest first |
+| `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                              |
+| `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)        |
+| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one         |
+
+- **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
+- **A job in several sources is one item:** its newest posting, with the others in `sameJob`. The `total` and the pages count jobs. The detail works with the id of any of them, and answers with the posting that was asked for.
+- **Its analysis** is the one of that posting. If it has none, it is the one of another posting of the job.
+- **Open and closed postings are never joined,** as in the alerts, so a closed one does not hide an open one. With `status=all`, a job that closed in one source and is open in another is two items, and `sameJob` has only postings with the same status.
 
 An opening has one analysis for each version of the profile and of the posting, and the endpoints use the latest. `isProfileOutdated` says that the profile is not the one it was made with, or is null without a profile, and `isContentOutdated` says that the posting changed since then.
 
-If a stored reading is damaged, the log says which one and the endpoints leave it out, although `total` counts it.
+If a stored reading is damaged, the log says which one. The endpoints use the one of another posting of the job, or leave the job out, although `total` counts it.
 
 The ones worth applying to:
 
@@ -302,16 +410,19 @@ curl 'http://127.0.0.1:3000/analyses?level=apply,try'
 
 ## Read the openings
 
-Two read-only endpoints answer in JSON. There is no login, so keep the API on your computer.
+Two endpoints answer in JSON. There is no login, so keep the API on your computer. It only answers to [its own names](#which-hosts-it-answers-to).
 
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
+
+Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
 
 Every parameter of the list is optional, and an opening must pass all the ones given:
 
 | Parameter    | Default | Use                                                                                          |
 | ------------ | ------- | -------------------------------------------------------------------------------------------- |
 | `topic`      | all     | `development`, `qa`, `data` (data and AI) or `other`. Several with commas, such as `qa,data` |
+| `mark`       | all     | `new`, `seen`, `interested`, `discarded` or `applied`. Several with commas                   |
 | `city`       | all     | Part of the published place, whatever its case and accents                                   |
 | `status`     | `open`  | `open`, `closed` or `all`                                                                    |
 | `from`, `to` | none    | First and last posting day as `YYYY-MM-DD`, both included, in Bolivian time                  |
@@ -332,26 +443,154 @@ One opening, with an `id` from the list:
 curl http://127.0.0.1:3000/openings/1
 ```
 
+## Mark an opening
+
+`PUT /openings/:id/mark` saves what you think of an opening and answers its new mark:
+
+```bash
+curl -X PUT http://127.0.0.1:3000/openings/1/mark \
+  -H 'X-Job-Radar: panel' -H 'Content-Type: application/json' \
+  -d '{"status": "discarded", "reason": "Queda lejos"}'
+```
+
+```json
+{
+  "status": "discarded",
+  "reason": "Queda lejos",
+  "changedAt": "2026-03-10T15:00:00.000Z"
+}
+```
+
+| Status       | Use                                                                          |
+| ------------ | ---------------------------------------------------------------------------- |
+| `new`        | Nobody touched it. Its `reason` and `changedAt` are null                     |
+| `seen`       | You read it                                                                  |
+| `interested` | You want to apply                                                            |
+| `discarded`  | It is not for you. Only this one accepts a `reason`, of up to 500 characters |
+| `applied`    | You sent your application                                                    |
+
+- **To undo,** send the previous `status` and `reason`. With `new` it is as if you never marked it.
+- **It is yours, not of the site.** It stays when the posting changes, closes or opens again. It does not change the score, the analysis nor the alerts, and it is not the `status` of the opening, which says whether it is open.
+- **It is of the job.** The postings in `sameJob` always have the same mark: marking one, or undoing it, does it in all. One that arrives later has it too, and keeps it if the first one closes. When two jobs with different marks become one, the most recent change wins.
+- **Open and closed postings are not the same job,** as in the rest of the API, so each side keeps its mark and changes alone. If the closed one opens again, the most recent change is the one of both. When both are closed they are one job again, and an older mark does not come back. A job published again after it closed starts as `new`.
+
+A wrong body answers 400, an unknown opening 404, and neither changes anything.
+
+The jobs that you have not decided yet:
+
+```bash
+curl 'http://127.0.0.1:3000/analyses?mark=new,seen'
+```
+
+### The header `X-Job-Radar`
+
+Every request that changes something needs the header `X-Job-Radar: panel`, or it answers 403 and does nothing. Only `GET`, `HEAD` and `OPTIONS` go without it.
+
+There is no login, so without it any page open in your browser could send a `PUT` or a `POST` to the API. A browser lets another site send a header like this one only if the API allows it with CORS, which is off. It is not a password: a program on your computer can send it.
+
+### Which hosts it answers to
+
+Every request, also a `GET`, needs one of these names in its `Host` header, with any port. Any other one, or none, gets 403 before anything is read:
+
+| Host                              | Who uses it                                                        |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `localhost`, `127.0.0.1`, `[::1]` | You, from this computer                                            |
+| `api`                             | The other containers of Docker Compose, where it is the API's name |
+
+A page can point the name of its own site to your computer, which is called DNS rebinding. Your browser then believes that the API is part of that site, so CORS and the header above do not stop it, and it could read everything. But the request still has the name of that site, and it is refused.
+
+So the API does not answer to the address of your computer in your network, such as `192.168.0.10`, even if you change `HOST`.
+
+## See and control the sources
+
+`GET /sources` has every source, in the order it is read:
+
+```bash
+curl http://127.0.0.1:3000/sources
+```
+
+```json
+[
+  {
+    "id": "evaluar:bnb",
+    "name": "bnb.evaluar.com",
+    "enabled": true,
+    "lastRun": {
+      "status": "ok",
+      "startedAt": "2026-03-10T15:00:04.000Z",
+      "finishedAt": "2026-03-10T15:00:06.000Z",
+      "found": 12,
+      "added": 1,
+      "closed": 0
+    },
+    "failingSince": null,
+    "isRunning": false,
+    "nextRunAt": "2026-03-10T19:00:00.000Z"
+  }
+]
+```
+
+| Field          | Content                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lastRun`      | The last read, also one by hand, or null. `ok`, `failed`, or `empty` when it suddenly showed no openings, which closes none. The reason of a failure is only in the log                                |
+| `failingSince` | Since when it is down, as in [the warnings](#get-the-alerts-on-telegram): the 3 attempts of a scheduled time failed, or a scheduled read was `empty`, and no good read came later. Null when it is not |
+| `isRunning`    | Whether it is being read now                                                                                                                                                                           |
+| `nextRunAt`    | Its next visit: the next scheduled time, or now when it is due, which happens within 5 minutes or after the current read. Null when it is off or when the collection is. A read by hand is not in it   |
+
+Both of these need [the header](#the-header-x-job-radar) and answer the source as above. An unknown source answers 404.
+
+### Turn a source off
+
+```bash
+curl -X PUT http://127.0.0.1:3000/sources/evaluar:bnb \
+  -H 'X-Job-Radar: panel' -H 'Content-Type: application/json' \
+  -d '{"enabled": false}'
+```
+
+- **It is not visited,** also after a restart, until you send `{"enabled": true}`. If it is being read, that read ends.
+- **Its openings stay as they are.** Nobody sees that one was removed, so they stay open. The ones that wait for their analysis or alert still get them.
+- **It sends no warnings,** and its `failingSince` is null.
+- **When it is on again,** it follows the schedule, so it is read within 5 minutes if it missed the last time. What failed before does not count any more: only new failures send a warning, and the sudden zeros that close its openings are counted again from the first. If you were warned before, the recovery arrives after its first good read.
+
+Sending the value that it already has changes nothing. A wrong body answers 400.
+
+### Read a source now
+
+```bash
+curl -X POST http://127.0.0.1:3000/sources/evaluar:bnb/runs -H 'X-Job-Radar: panel'
+```
+
+It answers 202 when the read starts, without waiting for its end. `GET /sources` tells how it goes. It can also refuse:
+
+| Answer | When                                                                                                                                      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 409    | Another collection is running, by the schedule or by hand, the source is off, or `COLLECTION_ENABLED` is `false`                          |
+| 429    | Its last read, whatever its result, ended less than 15 minutes ago, to respect the site. The header `Retry-After` has the seconds to wait |
+
+- **A good read is like any other:** its new openings are analyzed and alerted, it ends a warning, and the schedule does not repeat it for the same time.
+- **A bad one does not count for the schedule:** it is not one of the 3 attempts, it sends no warning, and the scheduled visit still happens.
+- **A sudden zero by hand never closes the openings.** Only 4 scheduled ones in a row do, about one day.
+
 ## Settings
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default                 | Use                                                                                              |
-| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`      | none, required          | Database user                                                                                    |
-| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                      |
-| `POSTGRES_DB`        | none, required          | Database name                                                                                    |
-| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                  |
-| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                   |
-| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login                                   |
-| `PORT`               | `3000`                  | API port                                                                                         |
-| `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                      |
-| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
-| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                   |
-| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                          |
-| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start and later. Other values stop the app                  |
-| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
-| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                             |
+| Variable             | Default                 | Use                                                                                                                                |
+| -------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`      | none, required          | Database user                                                                                                                      |
+| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                                                        |
+| `POSTGRES_DB`        | none, required          | Database name                                                                                                                      |
+| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                                                    |
+| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                                                     |
+| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login, and it only answers to [its own names](#which-hosts-it-answers-to) |
+| `PORT`               | `3000`                  | API port                                                                                                                           |
+| `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                                                        |
+| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                                                         |
+| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                                                     |
+| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                                                            |
+| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app                                           |
+| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off                                   |
+| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                                                               |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 
@@ -365,12 +604,13 @@ Stop `pnpm dev` first: both use port 3000. The panel is at `http://127.0.0.1:808
 
 ## Commands
 
-| Command                                      | What it does                              |
-| -------------------------------------------- | ----------------------------------------- |
-| `pnpm check`                                 | Format check, lint, build and unit tests  |
-| `pnpm test`                                  | Unit tests, no database needed            |
-| `pnpm test:e2e`                              | Tests that need the database running      |
-| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build |
+| Command                                      | What it does                                                                            |
+| -------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `pnpm check`                                 | Format check, lint, build and unit tests                                                |
+| `pnpm test`                                  | Unit tests, no database needed                                                          |
+| `pnpm test:e2e`                              | Tests that need the database running                                                    |
+| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects) |
+| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                               |
 
 The API also applies pending migrations when it starts.
 

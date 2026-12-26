@@ -14,6 +14,7 @@ const NONE = {
   withoutEvidence: 0,
   unknownCase: 0,
   impossibleYears: 0,
+  contradictoryText: 0,
 };
 
 describe('AnalysisLogger', () => {
@@ -55,11 +56,12 @@ describe('AnalysisLogger', () => {
         withoutEvidence: 2,
         unknownCase: 3,
         impossibleYears: 4,
+        contradictoryText: 5,
       },
       null,
     );
     expect(log.mock.calls[0]?.[0]).toMatch(
-      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years$/,
+      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years, 5 contradictory text$/,
     );
   });
 

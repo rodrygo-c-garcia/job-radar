@@ -19,6 +19,7 @@ const ALERT: OpeningAlert = {
       topic: 'development',
       url: 'https://example.com/1',
       twins: [],
+      match: null,
     },
   ],
 };

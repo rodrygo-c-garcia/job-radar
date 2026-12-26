@@ -1,6 +1,7 @@
 import { findOpeningChanges } from '../../domain/opening-changes.js';
 import type { Opening, PublishedOpening } from '../../domain/opening.js';
 import type { OpeningRepository } from '../ports/opening-repository.port.js';
+import type { SettleMarksUseCase } from './settle-marks.use-case.js';
 
 export type { Opening, PublishedOpening } from '../../domain/opening.js';
 
@@ -23,10 +24,19 @@ export interface RegisteredOpenings {
 }
 
 export class RegisterOpeningsUseCase {
-  constructor(private readonly repository: OpeningRepository) {}
+  constructor(
+    private readonly repository: OpeningRepository,
+    /** Null only where nobody marks the openings, as in most unit tests. */
+    private readonly settleMarks: Pick<
+      SettleMarksUseCase,
+      'execute'
+    > | null = null,
+  ) {}
 
   async execute(input: RegisterOpeningsInput): Promise<RegisteredOpenings> {
     const { sourceId, openings, now } = input;
+    // Before the change, which can take a posting away from its job.
+    await this.settleMarks?.execute();
     const changes = await this.repository.update(sourceId, (stored) =>
       findOpeningChanges({ sourceId, stored, read: openings, now }),
     );

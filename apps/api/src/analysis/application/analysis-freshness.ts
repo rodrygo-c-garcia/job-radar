@@ -16,7 +16,7 @@ export interface AnalysisFreshness {
 export function freshnessOf(
   analysis: Analysis,
   opening: OpeningContent,
-  profile: CurrentProfile | null,
+  profile: Pick<CurrentProfile, 'version'> | null,
 ): AnalysisFreshness {
   return {
     isProfileOutdated: profile && profile.version !== analysis.profileVersion,

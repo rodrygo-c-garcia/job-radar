@@ -12,6 +12,7 @@ const opening = (id: number): AlertedOpening => ({
   topic: 'development',
   url: 'https://example.com/',
   twins: [],
+  match: null,
 });
 
 function setup() {

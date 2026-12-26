@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { MARK_STATUSES } from '../../openings/application/opening-mark.js';
 import { MATCH_LEVELS } from '../domain/match-score.js';
 
 // Everything in a URL is text. A repeated parameter arrives as a list.
@@ -15,9 +16,16 @@ const levels = z.preprocess(
   z.array(z.enum(MATCH_LEVELS)),
 );
 
+/** As `level`. */
+const marks = z.preprocess(
+  (value) => (typeof value === 'string' ? value.split(',') : value),
+  z.array(z.enum(MARK_STATUSES)),
+);
+
 /** Query of `GET /analyses`. Rejects the parameters it does not know. */
 export const analysesQuerySchema = z.strictObject({
   level: levels.optional(),
+  mark: marks.optional(),
   /** Of the opening. */
   status: z.enum(['open', 'closed', 'all']).default('open'),
   limit: wholeNumber.pipe(z.number().min(1).max(100)).default(50),

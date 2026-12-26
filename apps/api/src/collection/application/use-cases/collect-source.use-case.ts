@@ -6,6 +6,8 @@ import type {
   RegisterOpeningsUseCase,
 } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
+  countsForSchedule,
+  countsSince,
   findIncidentChange,
   type IncidentChange,
   isFirstOkRun,
@@ -19,6 +21,7 @@ import {
   ReadStoppedError,
 } from '../ports/job-source.port.js';
 import type { SourceRunRepository } from '../ports/source-run-repository.port.js';
+import type { SourceSettingRepository } from '../ports/source-setting-repository.port.js';
 
 export type { IncidentChange, SourceRun } from '../../domain/source-run.js';
 
@@ -34,27 +37,40 @@ export interface SourceCollection {
   cause: unknown;
 }
 
+export interface CollectOptions {
+  /** The candidate asked for it, instead of the schedule. */
+  isManual: boolean;
+}
+
 /** Reads one source, registers its openings and saves how it went. */
 export class CollectSourceUseCase {
   constructor(
     private readonly registerOpenings: RegisterOpeningsUseCase,
     private readonly countOpenOpenings: CountOpenOpeningsUseCase,
     private readonly runs: SourceRunRepository,
+    private readonly settings: SourceSettingRepository,
     private readonly now: () => Date,
   ) {}
 
   /**
    * A problem of the source or of the registration does not reject: the run
-   * tells it. Rejects only when the run history cannot be read or saved, or
-   * when the read was stopped: that is not a run.
+   * tells it. Rejects only when the run history or the setting of the source
+   * cannot be read, when the run cannot be saved, or when the read was stopped:
+   * that is not a run.
    */
   async execute(
     source: Pick<JobSource, 'id' | 'fetchOpenings'>,
+    { isManual }: CollectOptions = { isManual: false },
   ): Promise<SourceCollection> {
     const startedAt = this.now();
-    const earlier = (await this.runs.findRunsSinceLastOk(source.id)).map(
-      (earlierRun) => earlierRun.status,
-    );
+    const history = await this.runs.findRunsSinceLastOk(source.id);
+    const earlier = history
+      .filter(countsForSchedule)
+      .map((earlierRun) => earlierRun.status);
+    const setting = (await this.settings.findAll()).get(source.id);
+    const sinceSwitch = history
+      .filter((earlierRun) => countsSince(earlierRun, setting?.changedAt))
+      .map((earlierRun) => earlierRun.status);
 
     let status: RunStatus;
     let found = 0;
@@ -70,7 +86,7 @@ export class CollectSourceUseCase {
       const openings = await source.fetchOpenings();
       found = openings.length;
       const open = await this.countOpenOpenings.execute(source.id);
-      status = statusOfRead({ found, open }, earlier);
+      status = statusOfRead({ found, open, isManual }, sinceSwitch);
       if (status === 'ok') {
         registered = await this.registerOpenings.execute({
           sourceId: source.id,
@@ -96,12 +112,15 @@ export class CollectSourceUseCase {
       closed: registered.closed,
       reopened: registered.reopened,
       error,
+      isManual,
     };
     await this.runs.save(run);
     return {
       run,
       firstOk: isFirstOkRun(status, earlier),
-      incident: findIncidentChange(status, earlier),
+      incident: countsForSchedule(run)
+        ? findIncidentChange(status, earlier)
+        : null,
       added: registered.added,
       cause,
     };

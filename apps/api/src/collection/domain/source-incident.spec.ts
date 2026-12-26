@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { findIncident, type PastRun } from './source-incident.js';
 import type { RunStatus } from './source-run.js';
 
-/** Runs of 10 March 2026 in La Paz, as `07:00 ok`. Their ids start at 1. */
+/**
+ * Runs of 10 March 2026 in La Paz, as `07:00 ok` or `07:00 ok by hand`. Their
+ * ids start at 1.
+ */
 function runs(...texts: string[]): PastRun[] {
   return texts.map((text, index) => {
-    const [time, status] = text.split(' ') as [string, RunStatus];
+    const [time, status, by] = text.split(' ') as [string, RunStatus, 'by'?];
     return {
       id: index + 1,
       startedAt: new Date(`2026-03-10T${time}:00-04:00`),
       status,
+      isManual: by !== undefined,
     };
   });
 }
@@ -77,5 +81,35 @@ describe('findIncident', () => {
     expect(problemOf(...failures, '15:00 empty')).toBe('empty');
     expect(problemOf('07:00 empty', ...failures)).toBe('failed');
     expect(problemOf('07:00 empty', '11:00 failed')).toBe('empty');
+  });
+
+  it('does not start, date nor worsen with the reads by hand that go wrong', () => {
+    expect(problemOf('07:00 ok', '08:00 empty by hand')).toBeNull();
+    expect(
+      problemOf(
+        '07:00 ok',
+        '11:00 failed',
+        '11:05 failed',
+        '11:20 failed by hand',
+      ),
+    ).toBeNull();
+    expect(
+      findIncident(
+        runs('07:00 ok', '08:00 empty by hand', '11:00 empty', '12:00 failed'),
+      ),
+    ).toEqual({ id: 3, startedAt: at('11:00'), problem: 'empty' });
+  });
+
+  it('ends with a good read by hand', () => {
+    expect(problemOf('07:00 empty', '08:00 ok by hand')).toBeNull();
+  });
+
+  it('leaves out what happened before the source was turned on', () => {
+    const history = runs('07:00 ok', '11:00 empty', '15:00 empty');
+    expect(findIncident(history, at('15:01'))).toBeNull();
+    expect(findIncident(history, at('15:00'))).toMatchObject({ id: 3 });
+    expect(findIncident(history, at('06:00'))).toMatchObject({ id: 2 });
+    const failures = ['11:00 failed', '11:05 failed', '11:10 failed'];
+    expect(findIncident(runs(...failures), at('11:05'))).toBeNull();
   });
 });

@@ -2,6 +2,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { Logger, Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AnalysisModule } from '../analysis/analysis.module.js';
+import { FindMatchesUseCase } from '../analysis/application/use-cases/find-matches.use-case.js';
 import { CollectSourcesUseCase } from '../collection/application/use-cases/collect-sources.use-case.js';
 import { FindFirstOkRunsUseCase } from '../collection/application/use-cases/find-first-ok-runs.use-case.js';
 import { FindSourceStatesUseCase } from '../collection/application/use-cases/find-source-states.use-case.js';
@@ -29,6 +31,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
     TypeOrmModule.forFeature([NotificationOrmEntity]),
     OpeningsModule,
     CollectionModule,
+    AnalysisModule,
   ],
   providers: [
     { provide: NOTIFICATION_HISTORY, useClass: TypeOrmNotificationHistory },
@@ -57,6 +60,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         ListOpeningsUseCase,
         FindFirstOkRunsUseCase,
         FindSourceStatesUseCase,
+        FindMatchesUseCase,
         CollectSourcesUseCase,
         NOTIFICATION_HISTORY,
       ],
@@ -66,6 +70,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         listOpenings: ListOpeningsUseCase,
         findFirstOkRuns: FindFirstOkRunsUseCase,
         findSourceStates: FindSourceStatesUseCase,
+        findMatches: FindMatchesUseCase,
         collection: CollectSourcesUseCase,
         history: NotificationHistory,
       ): SendAlertsUseCase | null => {
@@ -74,6 +79,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
           listOpenings,
           findFirstOkRuns,
           findSourceStates,
+          findMatches,
           collection,
           notifier,
           history,

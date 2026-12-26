@@ -20,6 +20,7 @@ function collection(
       closed: 1,
       reopened: 1,
       error: null,
+      isManual: false,
       ...run,
     },
     firstOk: false,

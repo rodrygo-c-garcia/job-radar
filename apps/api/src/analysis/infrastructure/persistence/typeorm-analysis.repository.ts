@@ -8,9 +8,8 @@ import {
   type SelectQueryBuilder,
 } from 'typeorm';
 import type {
-  AnalysisFilters,
   AnalysisRepository,
-  FoundAnalyses,
+  CurrentAnalysis,
   RescoredAnalyses,
 } from '../../application/ports/analysis-repository.port.js';
 import type { Analysis } from '../../domain/analysis.js';
@@ -79,34 +78,21 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
     );
   }
 
-  async findCurrent(openingId: number): Promise<Analysis | null> {
-    const entity = await this.current()
-      .andWhere('analysis.openingId = :openingId', { openingId })
-      .getOne();
-    return entity && this.read(entity);
+  async findCurrentOf(openingIds: readonly number[]): Promise<Analysis[]> {
+    const entities = await this.currentOf(openingIds).getMany();
+    return entities
+      .filter(({ reading }) => jobReadingSchema.safeParse(reading).success)
+      .map(toAnalysis);
   }
 
-  async listCurrent(
-    { openingIds, levels }: AnalysisFilters,
-    { limit, offset }: { limit: number; offset: number },
-  ): Promise<FoundAnalyses> {
-    // One array is one parameter, so any number of ids fits.
-    const query = this.current().andWhere(
-      'analysis.openingId = ANY(CAST(:openingIds AS integer[]))',
-      { openingIds },
-    );
-    if (levels) query.andWhere('analysis.level IN (:...levels)', { levels });
-
-    const [entities, total] = await query
-      .orderBy('analysis.score', 'DESC')
-      .addOrderBy('analysis.openingId', 'DESC')
-      .take(limit)
-      .skip(offset)
-      .getManyAndCount();
-    return {
-      items: entities.flatMap((entity) => this.read(entity) ?? []),
-      total,
-    };
+  async listCurrent(openingIds: readonly number[]): Promise<CurrentAnalysis[]> {
+    const entities = await this.currentOf(openingIds).getMany();
+    return entities.map((entity) => ({
+      openingId: entity.openingId,
+      score: entity.score,
+      level: entity.level,
+      analysis: this.read(entity),
+    }));
   }
 
   async rescore(
@@ -154,6 +140,16 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
          WHERE newer.opening_id = analysis.opening_id
            AND (newer.analyzed_at, newer.id) > (analysis.analyzed_at, analysis.id)
        )`,
+    );
+  }
+
+  private currentOf(
+    openingIds: readonly number[],
+  ): SelectQueryBuilder<AnalysisOrmEntity> {
+    // One array is one parameter, so any number of ids fits.
+    return this.current().andWhere(
+      'analysis.openingId = ANY(CAST(:openingIds AS integer[]))',
+      { openingIds },
     );
   }
 

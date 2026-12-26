@@ -48,12 +48,23 @@ export function groupSameJobs<T extends ComparableOpening>(
   openings: readonly T[],
 ): [T, ...T[]][] {
   const jobs: [T, ...T[]][] = [];
+  // The twins have the same title, so an opening is compared only with those
+  // jobs, and not with every stored one.
+  const jobsByTitle = new Map<string, [T, ...T[]][]>();
   for (const opening of openings) {
-    const job = jobs.find((one) =>
+    const title = titleOf(opening);
+    const candidates = jobsByTitle.get(title) ?? [];
+    jobsByTitle.set(title, candidates);
+    const job = candidates.find((one) =>
       one.every((twin) => isSameJob(twin, opening)),
     );
-    if (job) job.push(opening);
-    else jobs.push([opening]);
+    if (job) {
+      job.push(opening);
+      continue;
+    }
+    const newJob: [T, ...T[]] = [opening];
+    candidates.push(newJob);
+    jobs.push(newJob);
   }
   return jobs;
 }

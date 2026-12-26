@@ -1,14 +1,17 @@
+import type { FindMatchesUseCase } from '../../../analysis/application/use-cases/find-matches.use-case.js';
 import type { CollectSourcesUseCase } from '../../../collection/application/use-cases/collect-sources.use-case.js';
 import type { FindFirstOkRunsUseCase } from '../../../collection/application/use-cases/find-first-ok-runs.use-case.js';
 import type { FindSourceStatesUseCase } from '../../../collection/application/use-cases/find-source-states.use-case.js';
 import { groupSameJobs } from '../../../openings/application/same-job.js';
 import type { ListOpeningsUseCase } from '../../../openings/application/use-cases/list-openings.use-case.js';
 import type { Alert } from '../../domain/alert.js';
+import type { AnalyzedOpening } from '../../domain/alert-decision.js';
 import {
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
-  type PendingJob,
+  type PendingAlerts,
+  type PendingOpening,
   toldOpeningIds,
 } from '../../domain/opening-alerts.js';
 import {
@@ -29,10 +32,21 @@ interface SentAlert {
   createdAt: Date;
 }
 
+type UntoldOpening = Omit<PendingOpening, 'match' | 'unreadSince'>;
+
+type UntoldJob = readonly [UntoldOpening, ...UntoldOpening[]];
+
+/** What a round has to tell about the openings, without their scores. */
+interface UntoldJobs extends Omit<PendingAlerts, 'pending' | 'now'> {
+  /** Newest posting first. */
+  jobs: readonly UntoldJob[];
+}
+
 export interface SendAlertsDependencies {
   listOpenings: Pick<ListOpeningsUseCase, 'execute'>;
   findFirstOkRuns: Pick<FindFirstOkRunsUseCase, 'execute'>;
   findSourceStates: Pick<FindSourceStatesUseCase, 'execute'>;
+  findMatches: Pick<FindMatchesUseCase, 'execute'>;
   collection: Pick<CollectSourcesUseCase, 'isRunning'>;
   notifier: Notifier;
   history: NotificationHistory;
@@ -49,6 +63,12 @@ export class SendAlertsUseCase {
   private unsaved: SentAlert | null = null;
   private retryAt: Date | null = null;
   private lastProblem: string | null = null;
+  /**
+   * When each pending opening was first found without an up to date analysis,
+   * by its id. Only here: after a restart, one that the AI was never asked for
+   * has its time again.
+   */
+  private unreadSince: ReadonlyMap<number, Date> = new Map();
 
   constructor(private readonly dependencies: SendAlertsDependencies) {}
 
@@ -84,10 +104,18 @@ export class SendAlertsUseCase {
     if (this.retryAt && now() < this.retryAt) return;
     if (collection.isRunning) return;
 
+    let untold = await this.findUntold();
+    let next = await this.findNext(untold);
     let isFirst = true;
-    for await (const alert of this.findAlerts()) {
-      if (!isFirst) await pause(PAUSE_MS);
+    while (next) {
+      if (!isFirst) {
+        await pause(PAUSE_MS);
+        // Again: a score can arrive or change while the others are sent.
+        next = await this.findNext(untold);
+        if (!next) return;
+      }
       isFirst = false;
+      const alert = next;
       // A collection may have started, and it can add openings to a summary.
       if (this.stopping || collection.isRunning) return;
 
@@ -104,25 +132,40 @@ export class SendAlertsUseCase {
         this.dependencies.reporter.rejected(alert, delivery.reason);
       }
       await this.saveSent();
+      if (alert.kind === 'opening' || alert.kind === 'summary') {
+        const told = new Set(toldOpeningIds(alert));
+        const jobs = untold.jobs.filter(([first]) => !told.has(first.id));
+        untold = { ...untold, jobs };
+      }
+      next = await this.findNext(untold);
     }
   }
 
-  /** The sources are checked when the openings are sent, as they are then. */
-  private async *findAlerts(): AsyncGenerator<Alert> {
-    yield* await this.findOpeningAlerts();
-    yield* await this.findSourceAlerts();
+  /** With the scores and the sources of now. The sources go last. */
+  private async findNext(untold: UntoldJobs): Promise<Alert | null> {
+    const [opening] = await this.findOpeningAlerts(untold);
+    if (opening) return opening;
+    const [source] = await this.findSourceAlerts();
+    return source ?? null;
   }
 
-  private async findOpeningAlerts(): Promise<OpeningAlert[]> {
-    const { listOpenings, findFirstOkRuns, history, now } = this.dependencies;
+  /**
+   * The jobs of one round, decided at its start. Otherwise a message of the
+   * round could take the twin of another job that is still to be sent.
+   */
+  private async findUntold(): Promise<UntoldJobs> {
+    const { listOpenings, findFirstOkRuns, history } = this.dependencies;
     const { items } = await listOpenings.execute({
       status: 'open',
       topics: ALERT_TOPICS,
       acceptedPlace: true,
     });
     const notified = await history.findNotifiedOpenings();
+    const anyNotified = notified.size > 0;
     const pending = items.filter(({ id }) => !notified.has(id));
-    if (pending.length === 0) return [];
+    if (pending.length === 0) {
+      return { jobs: [], firstOkRuns: new Map(), anyNotified };
+    }
 
     // A twin counts while it is open, even if today it would not be alerted.
     // Nobody saw a rejected one.
@@ -134,8 +177,6 @@ export class SendAlertsUseCase {
     const jobs = groupSameJobs([...seen, ...pending]);
     type Job = (typeof jobs)[number];
     const isNotified = ([first]: Job) => notified.has(first.id);
-    // It only has pending openings, and the search gave those of ALERT_TOPICS.
-    const isPending = (job: Job): job is Job & PendingJob => !isNotified(job);
     await this.saveRepeated(
       jobs
         .filter(isNotified)
@@ -145,12 +186,64 @@ export class SendAlertsUseCase {
             .map(({ id }) => ({ id, notifiedId: first.id })),
         ),
     );
-    return findOpeningAlerts({
-      pending: jobs.filter(isPending),
+    // They only have pending openings, and the search gave those of ALERT_TOPICS.
+    const isUntold = (job: Job): job is Job & UntoldJob => !isNotified(job);
+    return {
+      jobs: jobs.filter(isUntold),
       firstOkRuns: await findFirstOkRuns.execute(),
-      anyNotified: notified.size > 0,
-      now: now(),
+      anyNotified,
+    };
+  }
+
+  private async findOpeningAlerts({
+    jobs,
+    ...round
+  }: UntoldJobs): Promise<OpeningAlert[]> {
+    if (jobs.length === 0) {
+      this.unreadSince = new Map();
+      return [];
+    }
+    const analyzed = await this.findAnalyzed(jobs.flat());
+    return findOpeningAlerts({
+      ...round,
+      pending: jobs.map(([first, ...twins]) => [
+        { ...first, ...analyzed(first) },
+        ...twins.map((twin) => ({ ...twin, ...analyzed(twin) })),
+      ]),
+      now: this.dependencies.now(),
     });
+  }
+
+  /** Gives what the analysis knows now of each one of these openings. */
+  private async findAnalyzed(
+    openings: readonly UntoldOpening[],
+  ): Promise<(opening: UntoldOpening) => AnalyzedOpening> {
+    const { findMatches, now } = this.dependencies;
+    const { isOn, openings: found } = await findMatches.execute(
+      openings.map(({ id }) => id),
+    );
+    const byId = new Map(found.map((one) => [one.openingId, one]));
+    const time = now();
+    const unread = openings.filter(({ id }) => !byId.get(id)?.isUpToDate);
+    this.unreadSince = new Map(
+      unread.map(({ id }) => [id, this.unreadSince.get(id) ?? time]),
+    );
+
+    return ({ id, firstSeenAt }) => {
+      const analysis = byId.get(id);
+      if (analysis?.isUpToDate) {
+        return { firstSeenAt, match: analysis.match, unreadSince: null };
+      }
+      if (!isOn) return { firstSeenAt, match: null, unreadSince: null };
+      const noticedAt = this.unreadSince.get(id) ?? time;
+      const triedAt = analysis?.triedAt ?? noticedAt;
+      return {
+        firstSeenAt,
+        match: null,
+        // The requests are stored, so a restart does not lose that time.
+        unreadSince: triedAt < noticedAt ? triedAt : noticedAt,
+      };
+    };
   }
 
   /** Openings of jobs that the candidate already knows from another source. */

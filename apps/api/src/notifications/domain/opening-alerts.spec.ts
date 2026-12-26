@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { JobMatch } from './job-match.js';
 import {
   findOpeningAlerts,
   type OpeningAlert,
@@ -25,9 +26,30 @@ function pending(
     url: `https://example.com/${id}`,
     topic: 'development',
     firstSeenAt: LATER,
+    // As when the analysis is off.
+    match: null,
+    unreadSince: null,
     ...changes,
   };
 }
+
+function matchOf(score: number, level: JobMatch['level']): JobMatch {
+  return {
+    score,
+    level,
+    brakes: [],
+    requirements: [],
+    jobLevel: 'unknown',
+    yearsRequired: null,
+    yearsOfExperience: 3,
+    reason: 'Texto de la IA.',
+    warnings: [],
+  };
+}
+
+const APPLY = { match: matchOf(95, 'apply') };
+const LOW = { match: matchOf(45, 'low') };
+const WAITING = { unreadSince: NOW };
 
 /** Each message as its kind and the ids of its openings, without the twins. */
 function idsOf(alerts: OpeningAlert[]) {
@@ -134,6 +156,7 @@ describe('findOpeningAlerts', () => {
           closes: { on: '01/04', daysLeft: 22 },
           url: 'https://example.com/7',
           twins: [],
+          match: null,
         },
       ],
     });
@@ -155,6 +178,68 @@ describe('findOpeningAlerts', () => {
       city: 'Santa Cruz de la Sierra',
     });
     expect(opening.title).toBe('ANALISTA BI');
+  });
+
+  describe('with the analysis', () => {
+    it('has the score of the ones that alert, and skips the rest', () => {
+      const alerts = find([
+        pending(4),
+        pending(3, WAITING),
+        pending(2, LOW),
+        pending(1, APPLY),
+      ]);
+      expect(idsOf(alerts)).toEqual([
+        ['opening', 1],
+        ['opening', 4],
+      ]);
+      expect(alerts[0]?.openings[0]?.match).toMatchObject({
+        score: 95,
+        level: 'apply',
+        reason: 'Texto de la IA.',
+      });
+      expect(alerts[1]?.openings[0]?.match).toBeNull();
+    });
+
+    it('keeps the summary whole until none of its openings waits', () => {
+      const old = { firstSeenAt: FIRST_OK };
+      const openings = [
+        pending(4, APPLY),
+        pending(3, { ...old, ...WAITING }),
+        pending(2, { ...old, ...LOW }),
+        pending(1, { ...old, ...APPLY }),
+      ];
+      // What is news does not wait for it.
+      expect(idsOf(find(openings))).toEqual([['opening', 4]]);
+      expect(idsOf(find(openings, false))).toEqual([]);
+      openings[1] = pending(3, old);
+      expect(idsOf(find(openings))).toEqual([
+        ['summary', 3, 1],
+        ['opening', 4],
+      ]);
+      expect(idsOf(find(openings, false))).toEqual([['summary', 4, 3, 1]]);
+    });
+
+    it('does not keep the summary for one whose last day passed', () => {
+      const closesAt = new Date('2026-03-09T23:59:59-04:00');
+      const openings = [
+        pending(2, { ...WAITING, closesAt }),
+        pending(1, APPLY),
+      ];
+      expect(idsOf(find(openings, false))).toEqual([['summary', 1]]);
+    });
+
+    it('has no summary when every opening is low', () => {
+      expect(find([pending(1, LOW)], false)).toEqual([]);
+    });
+
+    it('uses the score of the twin that has one', () => {
+      const twin = pending(2, { sourceId: 'source:b', ...APPLY });
+      const [alert] = findJobs([[pending(1, WAITING), twin]]);
+      expect(alert?.openings[0]).toMatchObject({
+        id: 1,
+        match: { score: 95 },
+      });
+    });
   });
 
   describe('of a job in two sources', () => {

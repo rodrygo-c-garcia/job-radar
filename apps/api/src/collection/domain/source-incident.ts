@@ -2,7 +2,7 @@ import {
   COLLECTION_SCHEDULE,
   lastScheduledTime,
 } from './collection-schedule.js';
-import type { RunStatus } from './source-run.js';
+import { countsSince, type RunStatus } from './source-run.js';
 
 /** What an incident needs to know about a run of the history. */
 export interface PastRun {
@@ -10,6 +10,7 @@ export interface PastRun {
   id: number;
   startedAt: Date;
   status: RunStatus;
+  isManual: boolean;
 }
 
 /** `failed`: it cannot be collected. `empty`: it suddenly has no openings. */
@@ -30,11 +31,15 @@ export interface SourceIncident {
  * can be a computer that wakes up without network, so it is not one yet.
  *
  * Gets the last `ok` run of the source and the ones after it, oldest first.
+ * The ones before `watchedSince` do not count.
  */
-export function findIncident(runs: readonly PastRun[]): SourceIncident | null {
-  const sinceOk = runs.slice(
-    runs.findLastIndex(({ status }) => status === 'ok') + 1,
-  );
+export function findIncident(
+  runs: readonly PastRun[],
+  watchedSince: Date | null = null,
+): SourceIncident | null {
+  const sinceOk = runs
+    .slice(runs.findLastIndex(({ status }) => status === 'ok') + 1)
+    .filter((run) => countsSince(run, watchedSince));
   let problem: SourceProblem | null = null;
   let scheduled: number | null = null;
   let failures = 0;

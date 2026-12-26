@@ -7,18 +7,14 @@ import type {
 
 export const ANALYSIS_REPOSITORY = Symbol('ANALYSIS_REPOSITORY');
 
-/** An analysis must pass every filter given. */
-export interface AnalysisFilters {
-  openingIds: readonly number[];
-  /** Any of these. */
-  levels?: readonly MatchLevel[];
-}
-
-export interface FoundAnalyses {
-  /** One page, best score first. With equal scores, highest opening id first. */
-  items: Analysis[];
-  /** How many analyses pass the filters, in every page. */
-  total: number;
+/** The current analysis of an opening, also when its reading does not fit. */
+export interface CurrentAnalysis {
+  openingId: number;
+  /** The stored ones, which can still be of the rules before a change. */
+  score: number;
+  level: MatchLevel;
+  /** Null when the stored reading does not fit. */
+  analysis: Analysis | null;
 }
 
 export interface RescoredAnalyses {
@@ -31,7 +27,7 @@ export interface RescoredAnalyses {
 /**
  * The current analysis of an opening is the latest one, whatever its versions.
  * A stored reading that does not fit is reported and left out, as if it was not
- * there, but the total of a list still counts it.
+ * there, except in `listCurrent`.
  */
 export interface AnalysisRepository {
   /** Replaces the one with the same opening, profile and content. */
@@ -45,13 +41,17 @@ export interface AnalysisRepository {
    */
   findVersions(openingIds: readonly number[]): Promise<StoredVersions[]>;
 
-  findCurrent(openingId: number): Promise<Analysis | null>;
+  /**
+   * The current one of each of these openings, in any order. It is asked every
+   * minute, so a reading that does not fit is left out without a report.
+   */
+  findCurrentOf(openingIds: readonly number[]): Promise<Analysis[]>;
 
-  /** Only the current analysis of each opening. */
-  listCurrent(
-    filters: AnalysisFilters,
-    page: { limit: number; offset: number },
-  ): Promise<FoundAnalyses>;
+  /**
+   * The current one of each of these openings, in any order. One with a reading
+   * that does not fit is reported and comes without it, so a list counts it.
+   */
+  listCurrent(openingIds: readonly number[]): Promise<CurrentAnalysis[]>;
 
   /** Scores again the analyses made with other rules, current or not. */
   rescore(

@@ -35,10 +35,10 @@ export class AnalysesController {
   @Get()
   async list(
     @Query({ schema: analysesQuerySchema, pipes: [validation] })
-    { level, status, limit, offset }: AnalysesQuery,
+    { level, mark, status, limit, offset }: AnalysesQuery,
   ): Promise<AnalysesPage> {
     const { items, total } = await this.listAnalyses.execute(
-      { status, levels: level },
+      { status, levels: level, marks: mark },
       { limit, offset },
     );
     return { items: items.map(toItem), total, limit, offset };

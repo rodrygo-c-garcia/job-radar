@@ -9,6 +9,9 @@ import { SCORE_RULES } from './score-rules.js';
  */
 export const MATCH_LEVELS = ['apply', 'try', 'low'] as const;
 
+/** The lowest score that is not `low`, so the lowest one that is alerted. */
+export const MINIMUM_ALERT_SCORE = SCORE_RULES.minimums.try;
+
 export type MatchLevel = (typeof MATCH_LEVELS)[number];
 
 export type BrakeName = keyof typeof SCORE_RULES.brakes;
@@ -23,6 +26,8 @@ export interface Brake {
 export interface MatchScore {
   /** From 0 to 100. */
   score: number;
+  /** What the groups give, from 0 to 100, without the limit of the brakes. */
+  scoreBeforeBrakes: number;
   level: MatchLevel;
   groups: ScoreGroup[];
   /** The ones that alone would lower the score, the lowest limit first. */
@@ -35,15 +40,16 @@ export function scoreJob(
   { yearsOfExperience }: Pick<CandidateProfile, 'yearsOfExperience'>,
 ): MatchScore {
   const groups = groupPoints(reading, yearsOfExperience);
-  const scoreOfGroups = scoreOf(groups);
+  const scoreBeforeBrakes = scoreOf(groups);
   const brakes = findBrakes(reading, yearsOfExperience)
     .map((name) => ({ name, limit: SCORE_RULES.brakes[name] }))
-    .filter(({ limit }) => limit < scoreOfGroups)
+    .filter(({ limit }) => limit < scoreBeforeBrakes)
     .toSorted((one, other) => one.limit - other.limit);
-  const score = brakes[0]?.limit ?? scoreOfGroups;
+  const score = brakes[0]?.limit ?? scoreBeforeBrakes;
 
   return {
     score,
+    scoreBeforeBrakes,
     level: levelOf(score),
     groups,
     brakes,
