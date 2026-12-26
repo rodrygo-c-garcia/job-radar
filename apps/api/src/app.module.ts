@@ -4,6 +4,7 @@ import { ConfigModule } from '@nestjs/config';
 import { validateEnv } from './shared/config/env.js';
 import { DatabaseModule } from './shared/database/database.module.js';
 import { HealthModule } from './health/health.module.js';
+import { OpeningsModule } from './openings/openings.module.js';
 
 /** Loads and checks the settings. The end-to-end tests load them the same way. */
 export const settingsModule = ConfigModule.forRoot({
@@ -13,6 +14,6 @@ export const settingsModule = ConfigModule.forRoot({
 });
 
 @Module({
-  imports: [settingsModule, DatabaseModule, HealthModule],
+  imports: [settingsModule, DatabaseModule, HealthModule, OpeningsModule],
 })
 export class AppModule {}
