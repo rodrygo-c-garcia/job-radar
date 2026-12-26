@@ -9,6 +9,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
 import {
   type PublishedOpening,
   RegisterOpenings,
@@ -138,6 +139,17 @@ describe('RegisterOpenings with PostgreSQL', () => {
     const third = await register('source:a', [publish('1')], THIRD);
     expect(third).toEqual({ added: [], updated: 0, closed: 0, reopened: 1 });
     expect(await storedOpenings('source:a')).toEqual(added);
+  });
+
+  it('counts the open openings of a source', async () => {
+    const countOpenOpenings = app.get(CountOpenOpenings, { strict: false });
+    await register('source:a', [publish('1'), publish('2')], FIRST);
+    await register('source:b', [publish('1')], FIRST);
+    expect(await countOpenOpenings.execute('source:a')).toBe(2);
+
+    await register('source:a', [publish('1')], SECOND);
+    expect(await countOpenOpenings.execute('source:a')).toBe(1);
+    expect(await countOpenOpenings.execute('source:c')).toBe(0);
   });
 
   it('stores once an opening that the read repeats', async () => {
