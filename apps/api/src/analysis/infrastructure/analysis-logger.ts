@@ -12,6 +12,7 @@ const CORRECTION_NAMES: Record<keyof ReadingCorrections, string> = {
   withoutEvidence: 'without evidence',
   unknownCase: 'unknown case',
   impossibleYears: 'impossible years',
+  contradictoryText: 'contradictory text',
 };
 
 /**

@@ -1,6 +1,7 @@
 import type { CandidateProfile } from './candidate-profile.js';
 import type { JobReading, JobRequirement } from './job-reading.js';
 import {
+  isNamedIn,
   isOneOf,
   isSameTechnology,
   readNames,
@@ -26,6 +27,8 @@ export interface ReadingCorrections {
   unknownCase: number;
   /** Years under 0 or over 50. */
   impossibleYears: number;
+  /** A reason, warning or highlight that the requirements do not support. */
+  contradictoryText: number;
 }
 
 export interface CorrectedReading {
@@ -46,15 +49,18 @@ export function correctReading(
     withoutEvidence: 0,
     unknownCase: 0,
     impossibleYears: 0,
+    contradictoryText: 0,
   };
   const confirmed = confirmedNames(profile);
-  const lacking = lackingNames(profile, confirmed);
+  const names = lackingNames(profile, confirmed);
+  const allLacking = readNames(names);
+  const lacking = names.map((name) => readNames([name]));
 
   const requirements = reading.requirements.map((requirement) => {
     if (requirement.status === 'missing') return missing(requirement);
     const unmet =
       requirement.kind === 'technology'
-        ? unmetRequest(requirement.text, lacking, confirmed)
+        ? unmetRequest(requirement.text, allLacking, confirmed)
         : 'nothing';
     if (unmet === 'all') {
       corrections.notConfirmed++;
@@ -83,8 +89,34 @@ export function correctReading(
     corrections.impossibleYears++;
     yearsRequired = null;
   }
+
+  const unmetNames = lacking.filter((name) =>
+    requirements.some(
+      ({ text, status }) =>
+        status !== 'met' && isNamedIn(text, name, confirmed),
+    ),
+  );
+  /** Whether a text names something he lacks that is not one of these. */
+  const isFalse = (text: string, allowed: readonly SkillNames[]): boolean =>
+    lacking.some(
+      (name) => !allowed.includes(name) && isNamedIn(text, name, confirmed),
+    );
+  const keep = (text: string, allowed: readonly SkillNames[]): boolean => {
+    if (!isFalse(text, allowed)) return true;
+    corrections.contradictoryText++;
+    return false;
+  };
   return {
-    reading: { ...reading, requirements, bestCase, yearsRequired },
+    reading: {
+      ...reading,
+      requirements,
+      bestCase,
+      yearsRequired,
+      reason: keep(reading.reason, unmetNames) ? reading.reason : '',
+      warnings: reading.warnings.filter((text) => keep(text, unmetNames)),
+      // He cannot highlight what he does not have, even if the job asks for it.
+      cvHighlights: reading.cvHighlights.filter((text) => keep(text, [])),
+    },
     corrections,
   };
 }
@@ -100,16 +132,16 @@ function missing(requirement: JobRequirement): JobRequirement {
 function lackingNames(
   { notConfirmed, cases }: CandidateProfile,
   confirmed: SkillNames,
-): SkillNames {
+): string[] {
   const planned = cases.flatMap((item) => item.planned);
-  return readNames([
+  return [
     ...notConfirmed
       .flatMap(technologiesOf)
       .filter((name) => !isOneOf(name, confirmed)),
     ...planned
       .flatMap(technologiesOf)
       .filter((name) => !isSameTechnology(name, confirmed)),
-  ]);
+  ];
 }
 
 function hasEvidence({ evidence }: JobRequirement): boolean {
