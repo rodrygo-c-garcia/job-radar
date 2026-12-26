@@ -1,9 +1,11 @@
 import { Logger, Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountOpenOpeningsUseCase } from '../openings/application/use-cases/count-open-openings.use-case.js';
 import { FindStoredOpeningsUseCase } from '../openings/application/use-cases/find-stored-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../openings/application/use-cases/register-openings.use-case.js';
 import { OpeningsModule } from '../openings/openings.module.js';
+import type { Env } from '../shared/config/env.js';
 import type { CollectionReporter } from './application/ports/collection-reporter.port.js';
 import {
   DISCARDED_TITLE_REPOSITORY,
@@ -26,6 +28,9 @@ import { CollectSourceUseCase } from './application/use-cases/collect-source.use
 import { CollectSourcesUseCase } from './application/use-cases/collect-sources.use-case.js';
 import { FindFirstOkRunsUseCase } from './application/use-cases/find-first-ok-runs.use-case.js';
 import { FindSourceStatesUseCase } from './application/use-cases/find-source-states.use-case.js';
+import { ListSourcesUseCase } from './application/use-cases/list-sources.use-case.js';
+import { ReadSourceNowUseCase } from './application/use-cases/read-source-now.use-case.js';
+import { SwitchSourceUseCase } from './application/use-cases/switch-source.use-case.js';
 import { createJobSources } from './infrastructure/job-sources.js';
 import { DiscardedTitleOrmEntity } from './infrastructure/persistence/discarded-title.orm-entity.js';
 import { SourceRunOrmEntity } from './infrastructure/persistence/source-run.orm-entity.js';
@@ -36,6 +41,7 @@ import { TypeOrmSourceSettingRepository } from './infrastructure/persistence/typ
 import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
 import { CollectionLogger } from './infrastructure/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
+import { SourcesController } from './presentation/sources.controller.js';
 
 const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
 
@@ -48,6 +54,7 @@ const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
     ]),
     OpeningsModule,
   ],
+  controllers: [SourcesController],
   providers: [
     { provide: SOURCE_RUN_REPOSITORY, useClass: TypeOrmSourceRunRepository },
     {
@@ -142,6 +149,62 @@ const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
           reporter,
           () => new Date(),
         ),
+    },
+    {
+      provide: ListSourcesUseCase,
+      inject: [
+        JOB_SOURCES,
+        SourceReader,
+        SOURCE_RUN_REPOSITORY,
+        SOURCE_SETTING_REPOSITORY,
+        ConfigService,
+      ],
+      useFactory: (
+        sources: JobSource[],
+        reader: SourceReader,
+        runs: SourceRunRepository,
+        settings: SourceSettingRepository,
+        config: ConfigService<Env, true>,
+      ) =>
+        new ListSourcesUseCase(
+          sources,
+          reader,
+          runs,
+          settings,
+          config.get('COLLECTION_ENABLED', { infer: true }),
+          () => new Date(),
+        ),
+    },
+    {
+      provide: ReadSourceNowUseCase,
+      inject: [
+        JOB_SOURCES,
+        SourceReader,
+        SOURCE_RUN_REPOSITORY,
+        SOURCE_SETTING_REPOSITORY,
+        ConfigService,
+      ],
+      useFactory: (
+        sources: JobSource[],
+        reader: SourceReader,
+        runs: SourceRunRepository,
+        settings: SourceSettingRepository,
+        config: ConfigService<Env, true>,
+      ) =>
+        new ReadSourceNowUseCase(
+          sources,
+          reader,
+          runs,
+          settings,
+          config.get('COLLECTION_ENABLED', { infer: true }),
+          () => new Date(),
+        ),
+    },
+    {
+      provide: SwitchSourceUseCase,
+      inject: [JOB_SOURCES, SOURCE_SETTING_REPOSITORY],
+      useFactory: (sources: JobSource[], settings: SourceSettingRepository) =>
+        new SwitchSourceUseCase(sources, settings, () => new Date()),
     },
     ScheduledCollection,
   ],
