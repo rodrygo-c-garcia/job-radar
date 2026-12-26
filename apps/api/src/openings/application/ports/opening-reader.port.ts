@@ -1,5 +1,5 @@
-import type { OpeningTopic } from '../domain/opening-topic.js';
-import type { Opening } from '../domain/opening.js';
+import type { OpeningTopic } from '../../domain/opening-topic.js';
+import type { Opening } from '../../domain/opening.js';
 
 /** The days of the filters start and end at midnight in this zone. */
 export const OPENINGS_TIME_ZONE = 'America/La_Paz';
@@ -38,6 +38,8 @@ export interface FoundOpenings {
   /** How many openings pass the filters, in every page. */
   total: number;
 }
+
+export const OPENING_READER = Symbol('OPENING_READER');
 
 /** Only reads. `OpeningRepository` is the one that changes the openings. */
 export interface OpeningReader {

@@ -1,4 +1,7 @@
-import type { OpeningReader, StoredOpening } from './opening-reader.js';
+import type {
+  OpeningReader,
+  StoredOpening,
+} from './ports/opening-reader.port.js';
 
 /** One stored opening, or null when no opening has that id. */
 export class GetOpening {

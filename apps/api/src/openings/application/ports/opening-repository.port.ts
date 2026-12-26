@@ -1,5 +1,7 @@
-import type { OpeningChanges } from '../domain/opening-changes.js';
-import type { Opening } from '../domain/opening.js';
+import type { OpeningChanges } from '../../domain/opening-changes.js';
+import type { Opening } from '../../domain/opening.js';
+
+export const OPENING_REPOSITORY = Symbol('OPENING_REPOSITORY');
 
 export interface OpeningRepository {
   /**

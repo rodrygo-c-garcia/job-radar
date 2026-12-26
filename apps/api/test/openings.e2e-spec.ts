@@ -9,6 +9,10 @@ import {
   it,
   vi,
 } from 'vitest';
+import {
+  OPENING_REPOSITORY,
+  type OpeningRepository,
+} from '../src/openings/application/ports/opening-repository.port.js';
 import { CountOpenOpenings } from '../src/openings/application/count-open-openings.js';
 import { FindStoredOpenings } from '../src/openings/application/find-stored-openings.js';
 import {
@@ -17,7 +21,6 @@ import {
 } from '../src/openings/application/register-openings.js';
 import { OpeningEntity } from '../src/openings/infrastructure/opening.entity.js';
 import { toOpening } from '../src/openings/infrastructure/opening.mapper.js';
-import { TypeOrmOpeningRepository } from '../src/openings/infrastructure/typeorm-opening-repository.js';
 import { startTestApp } from './support/start-test-app.js';
 
 const FIRST = new Date('2026-03-10T07:00:00-04:00');
@@ -47,13 +50,15 @@ describe('RegisterOpenings with PostgreSQL', () => {
   let app: INestApplication;
   let database: DataSource;
   let registerOpenings: RegisterOpenings;
-  let repository: TypeOrmOpeningRepository;
+  let repository: OpeningRepository;
 
   beforeAll(async () => {
     app = await startTestApp();
     database = app.get(DataSource);
     registerOpenings = app.get(RegisterOpenings, { strict: false });
-    repository = app.get(TypeOrmOpeningRepository, { strict: false });
+    repository = app.get<OpeningRepository>(OPENING_REPOSITORY, {
+      strict: false,
+    });
   });
 
   afterAll(async () => {

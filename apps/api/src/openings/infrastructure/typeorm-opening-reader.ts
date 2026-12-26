@@ -8,7 +8,7 @@ import {
   OPENINGS_TIME_ZONE,
   type PageRequest,
   type StoredOpening,
-} from '../application/opening-reader.js';
+} from '../application/ports/opening-reader.port.js';
 import { OpeningEntity } from './opening.entity.js';
 import { toListedOpening, toStoredOpening } from './opening.mapper.js';
 

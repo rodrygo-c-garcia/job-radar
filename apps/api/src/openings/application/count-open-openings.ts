@@ -1,4 +1,4 @@
-import type { OpeningRepository } from './opening-repository.js';
+import type { OpeningRepository } from './ports/opening-repository.port.js';
 
 /** How many openings of a source are stored as open. */
 export class CountOpenOpenings {

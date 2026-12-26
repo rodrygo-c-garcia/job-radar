@@ -6,7 +6,7 @@ import type {
   OpeningFilters,
   OpeningReader,
   StoredOpening,
-} from '../../openings/application/opening-reader.js';
+} from '../../openings/application/ports/opening-reader.port.js';
 import type { SourceState } from '../../collection/application/find-source-states.js';
 import type { Alert } from '../domain/alert.js';
 import type { AlertReporter } from './alert-reporter.js';

@@ -3,7 +3,7 @@ import type {
   OpeningFilters,
   OpeningReader,
   PageRequest,
-} from './opening-reader.js';
+} from './ports/opening-reader.port.js';
 
 /** The stored openings that pass the filters, or only one page of them. */
 export class ListOpenings {

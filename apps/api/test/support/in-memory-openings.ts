@@ -1,6 +1,6 @@
 import type { OpeningChanges } from '../../src/openings/domain/opening-changes.js';
 import type { Opening } from '../../src/openings/domain/opening.js';
-import type { OpeningRepository } from '../../src/openings/application/opening-repository.js';
+import type { OpeningRepository } from '../../src/openings/application/ports/opening-repository.port.js';
 
 /** Stands for the database in the unit tests of `openings` and `collection`. */
 export class InMemoryOpenings implements OpeningRepository {

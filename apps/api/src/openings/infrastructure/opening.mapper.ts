@@ -1,7 +1,7 @@
 import type {
   ListedOpening,
   StoredOpening,
-} from '../application/opening-reader.js';
+} from '../application/ports/opening-reader.port.js';
 import type { Opening } from '../domain/opening.js';
 import type { OpeningEntity } from './opening.entity.js';
 

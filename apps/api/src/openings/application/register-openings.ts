@@ -1,6 +1,6 @@
 import { findOpeningChanges } from '../domain/opening-changes.js';
 import type { Opening, PublishedOpening } from '../domain/opening.js';
-import type { OpeningRepository } from './opening-repository.js';
+import type { OpeningRepository } from './ports/opening-repository.port.js';
 
 export type { Opening, PublishedOpening } from '../domain/opening.js';
 

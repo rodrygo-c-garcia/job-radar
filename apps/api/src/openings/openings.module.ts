@@ -4,8 +4,14 @@ import { CountOpenOpenings } from './application/count-open-openings.js';
 import { FindStoredOpenings } from './application/find-stored-openings.js';
 import { GetOpening } from './application/get-opening.js';
 import { ListOpenings } from './application/list-openings.js';
-import type { OpeningReader } from './application/opening-reader.js';
-import type { OpeningRepository } from './application/opening-repository.js';
+import {
+  OPENING_READER,
+  type OpeningReader,
+} from './application/ports/opening-reader.port.js';
+import {
+  OPENING_REPOSITORY,
+  type OpeningRepository,
+} from './application/ports/opening-repository.port.js';
 import { RegisterOpenings } from './application/register-openings.js';
 import { OpeningEntity } from './infrastructure/opening.entity.js';
 import { TypeOrmOpeningReader } from './infrastructure/typeorm-opening-reader.js';
@@ -16,34 +22,34 @@ import { OpeningsController } from './presentation/openings.controller.js';
   imports: [TypeOrmModule.forFeature([OpeningEntity])],
   controllers: [OpeningsController],
   providers: [
-    TypeOrmOpeningRepository,
-    TypeOrmOpeningReader,
+    { provide: OPENING_REPOSITORY, useClass: TypeOrmOpeningRepository },
+    { provide: OPENING_READER, useClass: TypeOrmOpeningReader },
     {
       provide: RegisterOpenings,
-      inject: [TypeOrmOpeningRepository],
+      inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
         new RegisterOpenings(repository),
     },
     {
       provide: CountOpenOpenings,
-      inject: [TypeOrmOpeningRepository],
+      inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
         new CountOpenOpenings(repository),
     },
     {
       provide: FindStoredOpenings,
-      inject: [TypeOrmOpeningRepository],
+      inject: [OPENING_REPOSITORY],
       useFactory: (repository: OpeningRepository) =>
         new FindStoredOpenings(repository),
     },
     {
       provide: ListOpenings,
-      inject: [TypeOrmOpeningReader],
+      inject: [OPENING_READER],
       useFactory: (reader: OpeningReader) => new ListOpenings(reader),
     },
     {
       provide: GetOpening,
-      inject: [TypeOrmOpeningReader],
+      inject: [OPENING_READER],
       useFactory: (reader: OpeningReader) => new GetOpening(reader),
     },
   ],

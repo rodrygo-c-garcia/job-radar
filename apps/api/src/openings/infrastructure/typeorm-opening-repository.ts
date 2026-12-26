@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { type EntityManager, IsNull, Repository } from 'typeorm';
-import type { OpeningRepository } from '../application/opening-repository.js';
+import type { OpeningRepository } from '../application/ports/opening-repository.port.js';
 import type { OpeningChanges } from '../domain/opening-changes.js';
 import type { Opening } from '../domain/opening.js';
 import { OpeningEntity } from './opening.entity.js';
