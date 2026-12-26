@@ -1,6 +1,7 @@
 import { join } from 'node:path';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { CollectionModule } from './collection/collection.module.js';
 import { validateEnv } from './shared/config/env.js';
 import { DatabaseModule } from './shared/database/database.module.js';
@@ -17,6 +18,7 @@ export const settingsModule = ConfigModule.forRoot({
 @Module({
   imports: [
     settingsModule,
+    ScheduleModule.forRoot(),
     DatabaseModule,
     HealthModule,
     OpeningsModule,
