@@ -19,6 +19,14 @@ describe('findContactData', () => {
     '700 00 001',
     '70 00 00 01',
     '3 300 0001',
+    '700/00000',
+    '700·00·000',
+    '700—00000',
+    '700\t00000',
+    '700\u202f00\u2009000',
+    '700\u200b00000',
+    '70 000 000',
+    '７0000000',
   ])('finds a phone number in "%s"', (text) => {
     expect(findContactData(text)).toBe('a phone number');
   });
@@ -38,11 +46,33 @@ describe('findContactData', () => {
     expect(findContactData(text)).toBe('a web address');
   });
 
-  it('finds the given addresses, even when they look like a product', () => {
-    expect(findContactData('Hecho en anaperez.io')).toBeNull();
-    expect(findContactData('Hecho en AnaPerez.io', ['anaperez.io'])).toBe(
-      'a web address',
-    );
+  it.each([
+    'Github.Com/ana',
+    'ANAPEREZ.DEV',
+    'Hecho en anaperez.studio',
+    'Hecho en anaperez.io',
+    'anaperez.photography/obra',
+    'blog.anaperez.xn--p1ai',
+    'anaperez.md',
+    'Terminó.Me gustó',
+  ])('refuses what looks like a host, as "%s"', (text) => {
+    expect(findContactData(text)).toBe('a web address');
+  });
+
+  it.each([
+    '@anaperez',
+    'Sígueme en (@ana_perez)',
+    '@AnaPerez',
+    '@anaperez/tienda',
+    'linkedin: ana-perez',
+    'LinkedIn: Ana',
+    'GitHub: ana-perez',
+    'GitHub: anaperez',
+    'github/ana-perez',
+    'linkedin ana-perez',
+    '/in/ana-perez',
+  ])('finds a user name in "%s"', (text) => {
+    expect(findContactData(text)).toBe('a user name');
   });
 
   it.each([
@@ -56,7 +86,16 @@ describe('findContactData', () => {
     'ISO 27001:2013 y RFC 7231',
     '1 000 000 de filas, 2.500.000 filas o 10,000,000 filas',
     '99.95 % de 1500 pedidos en 24 h',
-    'Terminó.Me gustó',
+    'Hotel: sistema de reservas',
+    'Hotel:reservas',
+    'D3.js, Three.js, Vue.js/Nuxt.js y .NET 3.5',
+    'Java 1.8, versión 2.x, S.A., S.R.L., EE.UU. y p.ej. esto',
+    'docker-compose.yml, index.html, README.md y styles.css.',
+    '@Injectable, @RestController, @Override y @media',
+    'GitHub, GitLab CI y GitHub Actions: despliegue automático',
+    'GitHub/GitLab',
+    'Telegram: avisos por mensaje',
+    'check-in/check-out',
   ])('finds nothing in "%s"', (text) => {
     expect(findContactData(text)).toBeNull();
   });

@@ -1,9 +1,15 @@
-import { findContactData } from './contact-data.js';
+import { findContactData, wordsOf } from './contact-data.js';
 import {
   ProfileFileError,
   type ProfileSourceName,
 } from './profile-file-error.js';
-import { hasName, nameKey, nameKeys, splitNames } from './skill-names.js';
+import {
+  isOneOf,
+  isRelatedTo,
+  readNames,
+  splitNames,
+  withoutNames,
+} from './skill-names.js';
 
 /** What the profile file says. It wins over the other two. */
 export interface ProfileSource {
@@ -19,6 +25,11 @@ export interface ProfileSource {
   /** Never a skill, whatever the CV or the portfolio say. */
   notConfirmed: string[];
   limits: string[];
+  /**
+   * Texts such as the name of the candidate. They are never sent: one of them
+   * in what would be sent is an error.
+   */
+  neverSend?: string[];
   languages: { spanish: string; english: string };
 }
 
@@ -79,7 +90,7 @@ export interface PortfolioCase extends Omit<PortfolioCaseSource, 'url'> {
 }
 
 /** All that the analysis knows about the candidate, and all that is sent. */
-export interface CandidateProfile extends ProfileSource {
+export interface CandidateProfile extends Omit<ProfileSource, 'neverSend'> {
   experience: Job[];
   education: Education[];
   skills: { label: string; names: string[] }[];
@@ -91,6 +102,8 @@ export interface BuiltProfile {
   /** The address of each case, by its id. It stays here. */
   caseUrls: ReadonlyMap<string, string>;
 }
+
+const NO_NAMES = readNames([]);
 
 /**
  * Joins the three sources. What is not confirmed, or only planned, stays under
@@ -106,10 +119,15 @@ export function buildCandidateProfile({
   const ids = caseIds(portfolio.cases);
   refuseContactData({ profile, cv, portfolio });
 
-  const { isConfirmed, isOnlyPlanned } = skillRules({ profile, cv, portfolio });
+  const { neverSend: _, ...sentProfile } = profile;
+  const { isConfirmed, isOnlyPlanned, isDoneIn } = skillRules({
+    profile,
+    cv,
+    portfolio,
+  });
   return {
     profile: {
-      ...profile,
+      ...sentProfile,
       strong: profile.strong.filter(isConfirmed),
       domain: profile.domain.filter(isConfirmed),
       alsoUsed: profile.alsoUsed.filter(isConfirmed),
@@ -130,7 +148,9 @@ export function buildCandidateProfile({
       cases: portfolio.cases.map((item, index) => ({
         id: ids[index]!,
         ...withoutUrl(item),
-        stack: stackDone(item).filter(isConfirmed),
+        stack: item.stack.filter(
+          (name) => isConfirmed(name) && isDoneIn(item, name),
+        ),
       })),
     },
     caseUrls: new Map(
@@ -154,38 +174,38 @@ export function serializeProfile(profile: CandidateProfile): string {
 }
 
 function skillRules({ profile, cv, portfolio }: ProfileSources) {
-  const notConfirmed = nameKeys(profile.notConfirmed);
-  const listed = nameKeys([
+  const notConfirmed = readNames(profile.notConfirmed);
+  const lists = [
     ...profile.strong,
     ...profile.domain,
     ...profile.alsoUsed,
     ...profile.familiarOnly,
-  ]);
-  const planned = nameKeys(portfolio.cases.flatMap((item) => item.planned));
-  const used = nameKeys([
+  ];
+  const listed = withoutNames(readNames(lists), notConfirmed);
+  const planned = readNames(portfolio.cases.flatMap((item) => item.planned));
+  const used = [
     ...cv.experience.flatMap(({ stack }) => splitNames(stack)),
-    ...portfolio.cases.flatMap(stackDone),
-  ]);
+    ...portfolio.cases.flatMap((item) => {
+      const pending = readNames(item.planned);
+      return item.stack.filter(
+        (name) =>
+          !isOneOf(name, pending) && !isRelatedTo(name, pending, NO_NAMES),
+      );
+    }),
+  ];
+  const proven = withoutNames(readNames([...lists, ...used]), notConfirmed);
   return {
-    /** A longer name, as "Spring Boot" for "Spring", needs the profile. */
-    isConfirmed: (name: string): boolean => {
-      const key = nameKey(name);
-      if (notConfirmed.has(key)) return false;
-      return listed.has(key) || !hasName(name, notConfirmed);
-    },
-    isOnlyPlanned: (name: string): boolean => {
-      const key = nameKey(name);
-      return planned.has(key) && !listed.has(key) && !used.has(key);
+    /** A related name, as "Spring Boot" for "Spring", needs the profile. */
+    isConfirmed: (name: string): boolean =>
+      !isOneOf(name, notConfirmed) && !isRelatedTo(name, notConfirmed, listed),
+    isOnlyPlanned: (name: string): boolean =>
+      isRelatedTo(name, planned, proven),
+    /** What the case itself plans is not done in it, even if proven elsewhere. */
+    isDoneIn: (item: PortfolioCaseSource, name: string): boolean => {
+      const pending = readNames(item.planned);
+      return !isOneOf(name, pending) && !isRelatedTo(name, pending, proven);
     },
   };
-}
-
-function stackDone({
-  stack,
-  planned,
-}: Pick<PortfolioCaseSource, 'stack' | 'planned'>): string[] {
-  const pending = nameKeys(planned);
-  return stack.filter((name) => !pending.has(nameKey(name)));
 }
 
 /** From the names, so an id is the same when the cases change their order. */
@@ -216,17 +236,23 @@ function withoutUrl(item: PortfolioCaseSource): Omit<PortfolioCase, 'id'> {
 }
 
 function refuseContactData({ profile, cv, portfolio }: ProfileSources): void {
-  const ownHosts = portfolio.cases.map(({ url }) =>
-    new URL(url).hostname.replace(/^www\./, ''),
-  );
+  const { neverSend = [], ...sentProfile } = profile;
+  const forbidden = neverSend.map(wordsOf);
+  const useless = forbidden.indexOf('');
+  if (useless >= 0) {
+    throw new ProfileFileError(
+      'profile',
+      `neverSend.${useless} needs letters or numbers`,
+    );
+  }
   const sent: Record<ProfileSourceName, unknown> = {
-    profile,
+    profile: sentProfile,
     cv,
     portfolio: { cases: portfolio.cases.map(withoutUrl) },
   };
   for (const source of ['profile', 'cv', 'portfolio'] as const) {
     for (const [field, text] of textsOf(sent[source])) {
-      const found = findContactData(text, ownHosts);
+      const found = findContactData(text) ?? findForbidden(text, forbidden);
       if (found) {
         throw new ProfileFileError(
           source,
@@ -235,6 +261,16 @@ function refuseContactData({ profile, cv, portfolio }: ProfileSources): void {
       }
     }
   }
+}
+
+function findForbidden(
+  text: string,
+  forbidden: readonly string[],
+): string | null {
+  const words = wordsOf(text);
+  return forbidden.some((entry) => words.includes(entry))
+    ? 'a text of neverSend'
+    : null;
 }
 
 /** Every text inside a value, with its field, as cases.0.summary. */

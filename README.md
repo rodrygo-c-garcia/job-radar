@@ -150,9 +150,10 @@ done
 | `cv.local.json`        | Jobs, studies and skills. Each `stack` and `value` is a list of names separated by commas       |
 | `portfolio.local.json` | Projects, each with what is done (`stack`) and what is only planned (`planned`)                 |
 
-- **What can be sent to the AI:** the fields of the examples, except `note` and the `url` of a project. The AI will know each project by an id made from its name. Any other field is ignored.
-- **What is not a skill:** a name in `notConfirmed` leaves the lists of skills of the three files, also as part of a longer name unless the profile confirms that one. A name in `planned` leaves the `stack` of its project, and the skills of the CV unless the profile, a job or another project has it. The sentences are not changed.
-- **No contact data:** never write the name of the candidate. An email, a phone number or a web address in a text that would be sent turns the analysis off.
+- **What can be sent to the AI:** the fields of the examples, except `note`, `neverSend` and the `url` of a project. The AI will know each project by an id made from its name. Any other field is ignored.
+- **What is not a skill:** a name in `notConfirmed` leaves the lists of skills of the three files, however it is written: `C#/.NET` also takes away `ASP.NET Core`, and `AWS (S3, SQS)` takes away `S3`. A related name stays if the profile lists it, as `Spring Boot` when only `Spring` is not confirmed. A name in `planned` works the same way in the `stack` of its project and in the skills of the CV, and there a related name also stays if a job or another project has it. The sentences are not changed.
+- **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
+- **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
 
 The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change.
 

@@ -11,6 +11,7 @@
   "familiarOnly": ["Python"],
   "notConfirmed": ["Kubernetes", "AWS"],
   "limits": ["Sin experiencia liderando equipos"],
+  "neverSend": ["Ana Inventada", "anainventada"],
   "languages": {
     "spanish": "Nativo",
     "english": "Lectura técnica"

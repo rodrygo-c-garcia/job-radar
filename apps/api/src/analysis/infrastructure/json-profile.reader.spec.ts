@@ -66,6 +66,21 @@ describe('JsonProfileReader', () => {
     expect(profile.experience.length).toBeGreaterThan(0);
   });
 
+  it('reads neverSend, which is optional', async () => {
+    await copyExamples();
+    expect((await read())?.profile.neverSend?.length).toBeGreaterThan(0);
+    await copyExamples('profile', (content) => delete content.neverSend);
+    expect((await read())?.profile).not.toHaveProperty('neverSend');
+  });
+
+  it('accepts a whole working life', async () => {
+    await copyExamples(
+      'profile',
+      (content) => (content.yearsOfExperience = 60),
+    );
+    expect((await read())?.profile.yearsOfExperience).toBe(60);
+  });
+
   it('drops every field that is not used', async () => {
     await copyExamples();
     const expected = await read();
@@ -116,6 +131,8 @@ describe('JsonProfileReader', () => {
       'languages.english',
       (c) => (c.languages.english = ['hunter2']),
     ],
+    ['profile', 'yearsOfExperience', (c) => (c.yearsOfExperience = 2022)],
+    ['profile', 'neverSend.0', (c) => (c.neverSend = [22])],
     ['profile', 'strong', (c) => (c.strong = 'hunter2')],
     ['profile', 'notConfirmed', (c) => delete c.notConfirmed],
     ['cv', 'experience.0.stack', (c) => (c.experience[0].stack = ['hunter2'])],

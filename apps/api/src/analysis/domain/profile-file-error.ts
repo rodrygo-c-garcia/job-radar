@@ -1,6 +1,6 @@
 export type ProfileSourceName = 'profile' | 'cv' | 'portfolio';
 
-/** The private files of the candidate. They stop the app when they are wrong. */
+/** The private files of the candidate. A wrong one turns off only the analysis. */
 export class ProfileFileError extends Error {
   override readonly name = 'ProfileFileError';
 

@@ -13,7 +13,7 @@ const texts = z.array(text);
 
 export const profileSchema: z.ZodType<ProfileSource> = z.object({
   target: text,
-  yearsOfExperience: z.number().min(0),
+  yearsOfExperience: z.number().min(0).max(60),
   degree: text,
   cities: texts,
   modalities: texts,
@@ -23,6 +23,7 @@ export const profileSchema: z.ZodType<ProfileSource> = z.object({
   familiarOnly: texts,
   notConfirmed: texts,
   limits: texts,
+  neverSend: texts.optional(),
   languages: z.object({ spanish: text, english: text }),
 });
 
