@@ -1,4 +1,7 @@
-import type { SourceRunRepository } from '../../src/collection/application/source-run-repository.js';
+import type {
+  SourceRunRepository,
+  StoredRun,
+} from '../../src/collection/application/source-run-repository.js';
 import type {
   RunStatus,
   SourceRun,
@@ -8,11 +11,12 @@ import type {
 export class InMemorySourceRuns implements SourceRunRepository {
   readonly saved: SourceRun[] = [];
 
-  findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]> {
-    const statuses = this.ofSource(sourceId).map(({ status }) => status);
-    return Promise.resolve(
-      statuses.slice(Math.max(statuses.lastIndexOf('ok'), 0)),
-    );
+  findRunsSinceLastOk(sourceId: string): Promise<StoredRun[]> {
+    const runs = this.saved
+      .map((run, index) => ({ ...run, id: index + 1 }))
+      .filter((run) => run.sourceId === sourceId);
+    const lastOk = runs.findLastIndex(({ status }) => status === 'ok');
+    return Promise.resolve(runs.slice(Math.max(lastOk, 0)));
   }
 
   findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]> {

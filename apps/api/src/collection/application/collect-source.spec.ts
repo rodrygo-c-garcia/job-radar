@@ -4,11 +4,7 @@ import { InMemorySourceRuns } from '../../../test/support/in-memory-source-runs.
 import { CountOpenOpenings } from '../../openings/application/count-open-openings.js';
 import { RegisterOpenings } from '../../openings/application/register-openings.js';
 import { CollectSource } from './collect-source.js';
-import {
-  type CollectedOpening,
-  type JobSource,
-  SourceReadError,
-} from './job-source.js';
+import { type CollectedOpening, SourceReadError } from './job-source.js';
 
 const START = new Date('2026-03-10T11:00:00Z');
 const READ_MS = 5_000;
@@ -55,7 +51,7 @@ describe('CollectSource', () => {
     answer: () => CollectedOpening[] | Promise<CollectedOpening[]>,
     id = 'source:a',
   ) {
-    const source: JobSource = {
+    const source = {
       id,
       fetchOpenings: async () => {
         now = new Date(now.getTime() + READ_MS);

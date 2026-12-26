@@ -324,7 +324,7 @@ describe('CollectSources', () => {
 
     // The first one decides whether the source is due. The second one is read
     // by CollectSource, before it visits the site.
-    it.each(['findStatusesSince', 'findStatusesSinceLastOk'] as const)(
+    it.each(['findStatusesSince', 'findRunsSinceLastOk'] as const)(
       'tries again when %s could not read the history',
       async (method) => {
         const error = new Error('connection lost');
