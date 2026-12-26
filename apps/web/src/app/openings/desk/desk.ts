@@ -72,10 +72,7 @@ export class Desk {
     const reading = this.list.last();
     if (!reading) return null;
     const now = reading.at;
-    const jobs = reading.value.map((job) => {
-      const mark = this.marks.of(job);
-      return mark === job.mark ? job : { ...job, mark };
-    });
+    const jobs = this.marks.apply(reading.value);
     const featured = pickFeatured(jobs, now);
     return {
       now,
