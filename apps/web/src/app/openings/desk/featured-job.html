@@ -5,7 +5,7 @@
 <h2 [class.long]="isLong()">{{ title() }}</h2>
 <app-job-facts [opening]="job().opening" [now]="now()" [parts]="parts()" />
 @if (job().match?.reason; as reason) {
-  <p class="reason">{{ reason }}</p>
+  <p class="reason"><app-technology-text [text]="reason" /></p>
 }
 <div class="actions">
   <a

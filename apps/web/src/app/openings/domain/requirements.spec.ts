@@ -5,7 +5,13 @@ import { caseName, mostMissingFirst, statusText } from './requirements';
 const requirement = (
   text: string,
   status: Requirement['status'],
-): Requirement => ({ text, status, importance: 'required', evidence: '' });
+): Requirement => ({
+  text,
+  kind: 'technology',
+  status,
+  importance: 'required',
+  evidence: '',
+});
 
 describe('mostMissingFirst', () => {
   it('goes from missing to met and keeps the order inside each', () => {
