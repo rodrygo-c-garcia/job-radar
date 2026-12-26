@@ -1,6 +1,7 @@
 import type { Logger } from '@nestjs/common';
 import type { AlertReporter } from '../application/alert-reporter.js';
-import type { OpeningAlert } from '../domain/opening-alerts.js';
+import type { Alert } from '../domain/alert.js';
+import type { SourceAlert } from '../domain/source-alerts.js';
 
 /** Writes the alerts to the log, one line per message. */
 export class AlertLogger implements AlertReporter {
@@ -8,11 +9,11 @@ export class AlertLogger implements AlertReporter {
     private readonly logger: Pick<Logger, 'log' | 'warn' | 'error'>,
   ) {}
 
-  accepted(alert: OpeningAlert): void {
+  accepted(alert: Alert): void {
     this.logger.log(`Alert sent: ${describe(alert)}`);
   }
 
-  rejected(alert: OpeningAlert, reason: string): void {
+  rejected(alert: Alert, reason: string): void {
     this.logger.error(
       `Alert rejected and not sent again: ${describe(alert)}. ${oneLine(reason)}`,
     );
@@ -26,11 +27,23 @@ export class AlertLogger implements AlertReporter {
 }
 
 /** With the ids, to find the openings with `GET /openings/:id`. */
-function describe({ kind, openings }: OpeningAlert): string {
-  const ids = openings.map(({ id }) => id).join(', ');
-  return kind === 'opening'
-    ? `opening ${ids}`
-    : `summary of ${openings.length} openings (${ids})`;
+function describe(alert: Alert): string {
+  switch (alert.kind) {
+    case 'opening':
+      return `opening ${alert.openings[0].id}`;
+    case 'summary': {
+      const ids = alert.openings.map(({ id }) => id).join(', ');
+      return `summary of ${alert.openings.length} openings (${ids})`;
+    }
+    case 'source-down':
+      return `sources down (${sourceIds(alert)})`;
+    case 'source-recovered':
+      return `sources recovered (${sourceIds(alert)})`;
+  }
+}
+
+function sourceIds({ sources }: SourceAlert): string {
+  return sources.map(({ sourceId }) => sourceId).join(', ');
 }
 
 function oneLine(text: string): string {

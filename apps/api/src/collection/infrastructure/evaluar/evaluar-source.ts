@@ -31,6 +31,7 @@ interface ListingsPage {
 /** Reads the openings of one company from its evaluar.com WordPress API. */
 export class EvaluarSource implements JobSource {
   readonly id: string;
+  readonly name: string;
   private readonly fetch: typeof fetch;
   private readonly pause: (ms: number) => Promise<unknown>;
   private readonly timeoutMs: number;
@@ -40,6 +41,7 @@ export class EvaluarSource implements JobSource {
     options: EvaluarSourceOptions = {},
   ) {
     this.id = `evaluar:${company}`;
+    this.name = `${company}.evaluar.com`;
     this.fetch = options.fetch ?? fetch;
     this.pause = options.pause ?? wait;
     this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;

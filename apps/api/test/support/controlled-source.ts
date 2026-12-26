@@ -9,6 +9,10 @@ export class ControlledSource implements JobSource {
 
   constructor(readonly id: string) {}
 
+  get name(): string {
+    return `${this.id}.example.com`;
+  }
+
   /** Resolves when the source is read for the first time. */
   get started(): Promise<void> {
     return this.start.promise;

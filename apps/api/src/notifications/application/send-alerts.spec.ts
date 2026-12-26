@@ -7,11 +7,13 @@ import type {
   OpeningReader,
   StoredOpening,
 } from '../../openings/application/opening-reader.js';
-import type { OpeningAlert } from '../domain/opening-alerts.js';
+import type { SourceState } from '../../collection/application/find-source-states.js';
+import type { Alert } from '../domain/alert.js';
 import type { AlertReporter } from './alert-reporter.js';
 import type {
   NotificationHistory,
   OpeningNotification,
+  SourceNotification,
 } from './notification-history.js';
 import type { Delivery, Notifier } from './notifier.js';
 import { SendAlerts } from './send-alerts.js';
@@ -69,6 +71,7 @@ class InMemoryReader implements OpeningReader {
 
 class InMemoryHistory implements NotificationHistory {
   saved: OpeningNotification[] = [];
+  savedSources: SourceNotification[] = [];
   /** Rejects the next saves with this error. */
   error: Error | null = null;
 
@@ -81,17 +84,32 @@ class InMemoryHistory implements NotificationHistory {
     this.saved.push(...notifications);
     return Promise.resolve();
   }
+
+  findSourceNotifications(): Promise<SourceNotification[]> {
+    return Promise.resolve([...this.savedSources]);
+  }
+
+  saveSources(notifications: SourceNotification[]): Promise<void> {
+    if (this.error) return Promise.reject(this.error);
+    this.savedSources.push(...notifications);
+    return Promise.resolve();
+  }
 }
 
-const textOf = ({ kind, openings }: OpeningAlert) =>
-  `${kind} ${openings.map(({ id }) => id).join(',')}`;
+const textOf = (alert: Alert) => {
+  const about =
+    'openings' in alert
+      ? alert.openings.map(({ id }) => id)
+      : alert.sources.map(({ sourceId }) => sourceId);
+  return `${alert.kind} ${about.join(',')}`;
+};
 
 /** Answers in order what the test wants, and then accepts everything. */
 class FakeNotifier implements Notifier {
   readonly sent: string[] = [];
   answers: (Delivery | Promise<Delivery>)[] = [];
 
-  send(alert: OpeningAlert): Promise<Delivery> {
+  send(alert: Alert): Promise<Delivery> {
     this.sent.push(textOf(alert));
     return Promise.resolve(this.answers.shift() ?? { status: 'accepted' });
   }
@@ -100,11 +118,11 @@ class FakeNotifier implements Notifier {
 class RecordingReporter implements AlertReporter {
   readonly events: string[] = [];
 
-  accepted(alert: OpeningAlert): void {
+  accepted(alert: Alert): void {
     this.events.push(`accepted ${textOf(alert)}`);
   }
 
-  rejected(alert: OpeningAlert, reason: string): void {
+  rejected(alert: Alert, reason: string): void {
     this.events.push(`rejected ${textOf(alert)}: ${reason}`);
   }
 
@@ -122,6 +140,7 @@ describe('SendAlerts', () => {
   let collection: { isRunning: boolean };
   let pauses: number[];
   let duringPause: () => void;
+  let sources: SourceState[];
   let sendAlerts: SendAlerts;
 
   beforeEach(() => {
@@ -133,6 +152,7 @@ describe('SendAlerts', () => {
     collection = { isRunning: false };
     pauses = [];
     duringPause = () => undefined;
+    sources = [];
     sendAlerts = create();
   });
 
@@ -143,6 +163,7 @@ describe('SendAlerts', () => {
       findFirstOkRuns: {
         execute: () => Promise.resolve(new Map([['source:a', FIRST_OK]])),
       },
+      findSourceStates: { execute: () => Promise.resolve(sources) },
       collection,
       notifier,
       history,
@@ -356,6 +377,142 @@ describe('SendAlerts', () => {
       await sendAlerts.execute();
       expect(notifier.sent).toEqual(['opening 1', 'opening 2', 'opening 3']);
       expect(savedNow()).toEqual(['1 accepted', '2 accepted', '3 accepted']);
+    });
+  });
+
+  describe('sources', () => {
+    const working = (sourceId: string, lastOkId: number): SourceState => ({
+      sourceId,
+      name: `${sourceId}.example.com`,
+      incident: null,
+      lastOk: { id: lastOkId, found: 1 },
+    });
+    const down = (sourceId: string, incidentId: number): SourceState => ({
+      ...working(sourceId, incidentId - 1),
+      incident: { id: incidentId, startedAt: LATER, problem: 'failed' },
+    });
+    const savedSources = () =>
+      history.savedSources.map(
+        ({ kind, sourceId, incidentId, status }) =>
+          `${kind} ${sourceId} ${incidentId} ${status}`,
+      );
+
+    it('warns once and tells the recovery once, also after a restart', async () => {
+      sources = [down('a', 2), working('b', 3)];
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['source-down a']);
+      expect(history.savedSources).toEqual([
+        {
+          kind: 'source-down',
+          sourceId: 'a',
+          incidentId: 2,
+          status: 'accepted',
+          createdAt: NOW,
+        },
+      ]);
+
+      sources = [working('a', 9), working('b', 3)];
+      await create().execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['source-down a', 'source-recovered a']);
+      expect(savedSources()).toEqual([
+        'source-down a 2 accepted',
+        'source-recovered a 2 accepted',
+      ]);
+    });
+
+    it('go after the openings, with the same pause', async () => {
+      notifyBefore();
+      reader.openings = [stored(2), stored(1)];
+      sources = [down('a', 2)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([
+        'opening 1',
+        'opening 2',
+        'source-down a',
+      ]);
+      expect(pauses).toEqual([1000, 1000]);
+    });
+
+    it('are checked after the openings went out', async () => {
+      notifyBefore();
+      reader.openings = [stored(2), stored(1)];
+      sources = [down('a', 2)];
+      duringPause = () => (sources = [working('a', 9)]);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2']);
+    });
+
+    it('do not turn the first openings into separate messages', async () => {
+      sources = [down('a', 2)];
+      await sendAlerts.execute();
+      reader.openings = [stored(2), stored(1)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['source-down a', 'summary 2,1']);
+    });
+
+    it('wait while a collection runs', async () => {
+      sources = [down('a', 2)];
+      collection.isRunning = true;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+
+      collection.isRunning = false;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['source-down a']);
+    });
+
+    it('are tried again when Telegram fails, and only if still down', async () => {
+      sources = [down('a', 2), down('b', 3)];
+      notifier.answers = [{ status: 'failed', reason: 'no network' }];
+      await sendAlerts.execute();
+      expect(savedSources()).toEqual([]);
+
+      sources = [working('a', 9), down('b', 3)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['source-down a,b', 'source-down b']);
+      expect(savedSources()).toEqual(['source-down b 3 accepted']);
+    });
+
+    it('are not repeated when the message could not be saved', async () => {
+      sources = [down('a', 2), down('b', 3)];
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      history.error = null;
+      // The source recovers before the warning is saved.
+      sources = [working('a', 9), down('b', 3)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['source-down a,b', 'source-recovered a']);
+      expect(savedSources()).toEqual([
+        'source-down a 2 accepted',
+        'source-down b 3 accepted',
+        'source-recovered a 2 accepted',
+      ]);
+    });
+
+    it('repeat at most one message after a crash before saving it', async () => {
+      sources = [down('a', 2)];
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      history.error = null;
+      // Without `stop`: the first one never had another chance to save.
+      await create().execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['source-down a', 'source-down a']);
+      expect(savedSources()).toEqual(['source-down a 2 accepted']);
+    });
+
+    it('are not repeated when Telegram rejects the text', async () => {
+      sources = [down('a', 2)];
+      notifier.answers = [{ status: 'rejected', reason: 'bad text' }];
+      await sendAlerts.execute();
+      sources = [working('a', 9)];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['source-down a']);
+      expect(savedSources()).toEqual(['source-down a 2 rejected']);
+      expect(reporter.events).toEqual(['rejected source-down a: bad text']);
     });
   });
 

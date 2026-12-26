@@ -1,24 +1,32 @@
 import type { CollectSources } from '../../collection/application/collect-sources.js';
 import type { FindFirstOkRuns } from '../../collection/application/find-first-ok-runs.js';
+import type { FindSourceStates } from '../../collection/application/find-source-states.js';
 import type { ListOpenings } from '../../openings/application/list-openings.js';
+import type { Alert } from '../domain/alert.js';
 import {
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
 } from '../domain/opening-alerts.js';
+import { findSourceAlerts, type SourceAlert } from '../domain/source-alerts.js';
 import type { AlertReporter } from './alert-reporter.js';
-import type {
-  NotificationHistory,
-  OpeningNotification,
-} from './notification-history.js';
+import type { NotificationHistory } from './notification-history.js';
 import type { Notifier } from './notifier.js';
 
 /** Telegram asks for no more than one message per second in a chat. */
 const PAUSE_MS = 1_000;
 
+/** A message that will not be sent again. */
+interface SentAlert {
+  alert: Alert;
+  status: 'accepted' | 'rejected';
+  createdAt: Date;
+}
+
 export interface SendAlertsDependencies {
   listOpenings: Pick<ListOpenings, 'execute'>;
   findFirstOkRuns: Pick<FindFirstOkRuns, 'execute'>;
+  findSourceStates: Pick<FindSourceStates, 'execute'>;
   collection: Pick<CollectSources, 'isRunning'>;
   notifier: Notifier;
   history: NotificationHistory;
@@ -27,12 +35,12 @@ export interface SendAlertsDependencies {
   pause: (ms: number) => Promise<unknown>;
 }
 
-/** Tells the candidate about the openings that he was not told about yet. */
+/** Tells the candidate the news of the openings and the sources, once each. */
 export class SendAlerts {
   private running: Promise<void> | null = null;
   private stopping = false;
-  /** Of a message that was sent, while the history cannot save them. */
-  private unsaved: OpeningNotification[] = [];
+  /** The last message, while the history cannot save it. */
+  private unsaved: SentAlert | null = null;
   private retryAt: Date | null = null;
   private lastProblem: string | null = null;
 
@@ -60,19 +68,20 @@ export class SendAlerts {
     // Whoever started the round gets its error.
     await this.running?.catch(() => undefined);
     // The last chance: after a restart it would send them again.
-    await this.saveNotifications().catch(() => undefined);
+    await this.saveSent().catch(() => undefined);
   }
 
   private async sendPending(): Promise<void> {
     const { collection, notifier, now, pause } = this.dependencies;
-    // First of all: without them, the same openings would be sent again.
-    await this.saveNotifications();
+    // First of all: without it, the same message would be sent again.
+    await this.saveSent();
     if (this.retryAt && now() < this.retryAt) return;
     if (collection.isRunning) return;
 
-    const alerts = await this.findAlerts();
-    for (const [index, alert] of alerts.entries()) {
-      if (index > 0) await pause(PAUSE_MS);
+    let isFirst = true;
+    for await (const alert of this.findAlerts()) {
+      if (!isFirst) await pause(PAUSE_MS);
+      isFirst = false;
       // A collection may have started, and it can add openings to a summary.
       if (this.stopping || collection.isRunning) return;
 
@@ -82,21 +91,23 @@ export class SendAlerts {
         return;
       }
       this.lastProblem = null;
-      this.unsaved = alert.openings.map(({ id }) => ({
-        openingId: id,
-        status: delivery.status,
-        createdAt: now(),
-      }));
+      this.unsaved = { alert, status: delivery.status, createdAt: now() };
       if (delivery.status === 'accepted') {
         this.dependencies.reporter.accepted(alert);
       } else {
         this.dependencies.reporter.rejected(alert, delivery.reason);
       }
-      await this.saveNotifications();
+      await this.saveSent();
     }
   }
 
-  private async findAlerts(): Promise<OpeningAlert[]> {
+  /** The sources are checked when the openings are sent, as they are then. */
+  private async *findAlerts(): AsyncGenerator<Alert> {
+    yield* await this.findOpeningAlerts();
+    yield* await this.findSourceAlerts();
+  }
+
+  private async findOpeningAlerts(): Promise<OpeningAlert[]> {
     const { listOpenings, findFirstOkRuns, history } = this.dependencies;
     const { items } = await listOpenings.execute({
       status: 'open',
@@ -113,10 +124,35 @@ export class SendAlerts {
     });
   }
 
-  private async saveNotifications(): Promise<void> {
-    if (this.unsaved.length === 0) return;
-    await this.dependencies.history.saveOpenings(this.unsaved);
-    this.unsaved = [];
+  private async findSourceAlerts(): Promise<SourceAlert[]> {
+    const { findSourceStates, history } = this.dependencies;
+    return findSourceAlerts(
+      await findSourceStates.execute(),
+      await history.findSourceNotifications(),
+    );
+  }
+
+  private async saveSent(): Promise<void> {
+    if (!this.unsaved) return;
+    const { history } = this.dependencies;
+    const { alert, status, createdAt } = this.unsaved;
+    if (alert.kind === 'source-down' || alert.kind === 'source-recovered') {
+      const { kind } = alert;
+      await history.saveSources(
+        alert.sources.map(({ sourceId, incidentId }) => ({
+          kind,
+          sourceId,
+          incidentId,
+          status,
+          createdAt,
+        })),
+      );
+    } else {
+      await history.saveOpenings(
+        alert.openings.map(({ id }) => ({ openingId: id, status, createdAt })),
+      );
+    }
+    this.unsaved = null;
   }
 
   private postpone(reason: string, retryAfterMs?: number): void {

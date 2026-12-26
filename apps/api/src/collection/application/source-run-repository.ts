@@ -1,11 +1,14 @@
+import type { PastRun } from '../domain/source-incident.js';
 import type { RunStatus, SourceRun } from '../domain/source-run.js';
+
+export type StoredRun = PastRun & Pick<SourceRun, 'found'>;
 
 export interface SourceRunRepository {
   /**
-   * Status of the last `ok` run of the source and of every run after it,
-   * oldest first. Of all its runs when none was `ok`.
+   * The last `ok` run of the source and every run after it, oldest first. All
+   * its runs when none was `ok`.
    */
-  findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]>;
+  findRunsSinceLastOk(sourceId: string): Promise<StoredRun[]>;
 
   /** Status of the runs of the source that started at `since` or later. */
   findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]>;

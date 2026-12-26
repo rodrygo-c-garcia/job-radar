@@ -61,6 +61,8 @@ describe('alerts with PostgreSQL', () => {
   let database: DataSource;
   let app: INestApplication | undefined;
   let source: ControlledSource;
+  /** The list of the app, from its next start. */
+  let sources: ControlledSource[];
   const telegram = vi.fn<typeof fetch>();
   let logged: string[];
 
@@ -88,6 +90,7 @@ describe('alerts with PostgreSQL', () => {
       );
     }
     source = new ControlledSource('source:a');
+    sources = [source];
     await start();
   });
 
@@ -106,18 +109,24 @@ describe('alerts with PostgreSQL', () => {
   /** Again, it is a restart. The checks happen only when the test says it. */
   async function start() {
     await app?.close();
-    app = await startTestApp({ sources: [source], telegram });
+    app = await startTestApp({ sources, telegram });
     await job().stop();
   }
 
   const job = () => running().get(SchedulerRegistry).getCronJob(ALERTS_JOB);
 
-  function collect(...openings: CollectedOpening[]) {
+  const collect = (...openings: CollectedOpening[]) =>
+    collectFrom('source:a', openings);
+
+  function collectFrom(id: string, answer: CollectedOpening[] | Error) {
     return running()
       .get(CollectSource, { strict: false })
       .execute({
-        id: 'source:a',
-        fetchOpenings: () => Promise.resolve(openings),
+        id,
+        fetchOpenings: () =>
+          answer instanceof Error
+            ? Promise.reject(answer)
+            : Promise.resolve(answer),
       });
   }
 
@@ -327,5 +336,190 @@ describe('alerts with PostgreSQL', () => {
     await Promise.all([checking, closing]);
     app = undefined;
     expect(await saved()).toEqual(['opening 1 accepted']);
+  });
+
+  describe('of sources', () => {
+    const HTTP_503 = new Error('source: page 1 answered HTTP 503');
+    // Of a topic without alerts, so only the sources have something to say.
+    const cashier = collected('cashier', { title: 'CAJERO' });
+
+    beforeEach(async () => {
+      sources = ['source:a', 'source:b'].map((id) => new ControlledSource(id));
+      await start();
+      for (const { id } of sources) await collectFrom(id, [cashier]);
+    });
+
+    /** Failed reads at 07:00 in La Paz, whatever the time of the test. */
+    async function fail(id: string, times = 3) {
+      for (let time = 0; time < times; time++) await collectFrom(id, HTTP_503);
+      await database.query(
+        `UPDATE source_run SET started_at = '2026-03-10T07:00:00-04:00'
+         WHERE source_id = $1 AND status = 'failed'`,
+        [id],
+      );
+    }
+
+    /** Kind, source and status, with the number of the incident left out. */
+    async function savedSources() {
+      const rows: { row: string }[] = await database.query(
+        `SELECT concat_ws(' ', kind, split_part(subject, ' ', 1), status) AS row
+         FROM notification ORDER BY id`,
+      );
+      return rows.map(({ row }) => row);
+    }
+
+    const titles = () => messages().map((text) => text.split('\n')[0]);
+    const DOWN = '<b>Una fuente de vacantes tiene problemas</b>';
+    const RECOVERED = '<b>Una fuente de vacantes ya no tiene problemas</b>';
+
+    it('warns once about the sources that went down, and once when they recover', async () => {
+      await fail('source:a');
+      await collectFrom('source:b', []);
+      await database.query(
+        `UPDATE source_run SET started_at = '2026-03-10T11:05:00-04:00'
+         WHERE status = 'empty'`,
+      );
+      await check();
+      expect(messages()).toEqual([
+        [
+          '<b>2 fuentes de vacantes tienen problemas</b>',
+          '',
+          '• source:a.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
+          '• source:b.example.com: de pronto no muestra ninguna vacante (desde el 10/03/2026 11:05)',
+          '',
+          'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
+        ].join('\n'),
+      ]);
+      const warned = [
+        'source-down source:a accepted',
+        'source-down source:b accepted',
+      ];
+      expect(await savedSources()).toEqual(warned);
+
+      // The incidents go on, also through a restart.
+      await fail('source:a', 1);
+      await collectFrom('source:b', []);
+      await check();
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+
+      await collectFrom('source:a', [cashier]);
+      await collectFrom('source:b', [cashier]);
+      await check();
+      await start();
+      await check();
+      expect(messages().slice(1)).toEqual([
+        [
+          '<b>2 fuentes de vacantes ya no tienen problemas</b>',
+          '',
+          '• source:a.example.com: volvió a funcionar',
+          '• source:b.example.com: volvió a funcionar',
+        ].join('\n'),
+      ]);
+      expect(await savedSources()).toEqual([
+        ...warned,
+        'source-recovered source:a accepted',
+        'source-recovered source:b accepted',
+      ]);
+    });
+
+    it('says nothing about a source that fails twice and then works', async () => {
+      await fail('source:a', 2);
+      await check();
+      await collectFrom('source:a', [cashier]);
+      await check();
+      expect(telegram).not.toHaveBeenCalled();
+    });
+
+    it('says nothing about a source that recovered before the warning', async () => {
+      await fail('source:a');
+      telegram.mockRejectedValueOnce(new TypeError('fetch failed'));
+      await check();
+      await collectFrom('source:a', [cashier]);
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+      expect(await savedSources()).toEqual([]);
+    });
+
+    it('warns about another source later, and again about a new incident', async () => {
+      await fail('source:a');
+      await check();
+      await collectFrom('source:b', []);
+      await check();
+      expect(titles()).toEqual([DOWN, DOWN]);
+      expect(messages()[1]).toContain('source:b');
+      expect(messages()[1]).not.toContain('source:a');
+
+      await collectFrom('source:a', [cashier]);
+      await check();
+      await collectFrom('source:a', []);
+      await check();
+      expect(titles().slice(2)).toEqual([RECOVERED, DOWN]);
+    });
+
+    it('tells the truth when the zero openings are accepted', async () => {
+      for (let time = 0; time < 3; time++) await collectFrom('source:a', []);
+      await check();
+      const { run } = await collectFrom('source:a', []);
+      expect(run).toMatchObject({ status: 'ok', closed: 1 });
+      await check();
+      expect(messages()[1]).toBe(
+        [
+          RECOVERED,
+          '',
+          '• source:a.example.com: responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
+        ].join('\n'),
+      );
+    });
+
+    it('says nothing more about a source that was removed while down', async () => {
+      await fail('source:a');
+      await check();
+      await fail('source:b');
+      sources = [];
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+
+      // Back in the list, its incident goes on until it works.
+      sources = [new ControlledSource('source:a')];
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+      await collectFrom('source:a', [cashier]);
+      await check();
+      expect(titles()).toEqual([DOWN, RECOVERED]);
+    });
+
+    it('can save the same warning twice, and keeps the first one', async () => {
+      const history = running().get(TypeOrmNotificationHistory, {
+        strict: false,
+      });
+      const warning = {
+        kind: 'source-down' as const,
+        sourceId: 'source:a',
+        incidentId: 12,
+        status: 'accepted' as const,
+      };
+      const createdAt = new Date('2026-03-10T11:00:00Z');
+      await history.saveSources([{ ...warning, createdAt }]);
+      await history.saveSources([
+        { ...warning, status: 'rejected', createdAt: new Date() },
+        { ...warning, kind: 'source-recovered', createdAt },
+      ]);
+      const found = await history.findSourceNotifications();
+      expect(found).toHaveLength(2);
+      expect(found).toEqual(
+        expect.arrayContaining([
+          warning,
+          { ...warning, kind: 'source-recovered' },
+        ]),
+      );
+      expect(await history.findNotifiedOpenings()).toEqual(new Set());
+      expect(
+        await database.query('SELECT DISTINCT subject FROM notification'),
+      ).toEqual([{ subject: 'source:a 12' }]);
+    });
   });
 });

@@ -43,9 +43,13 @@ export class CollectSource {
    * A problem of the source or of the registration does not reject: the run
    * tells it. Rejects only when the run history cannot be read or saved.
    */
-  async execute(source: JobSource): Promise<SourceCollection> {
+  async execute(
+    source: Pick<JobSource, 'id' | 'fetchOpenings'>,
+  ): Promise<SourceCollection> {
     const startedAt = this.now();
-    const earlier = await this.runs.findStatusesSinceLastOk(source.id);
+    const earlier = (await this.runs.findRunsSinceLastOk(source.id)).map(
+      (earlierRun) => earlierRun.status,
+    );
 
     let status: RunStatus;
     let found = 0;

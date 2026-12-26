@@ -118,7 +118,13 @@ describe('time limits of PostgreSQL', () => {
     const now = () => new Date();
     const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() };
     const collectSources = new CollectSources(
-      [{ id: 'source:a', fetchOpenings: () => Promise.resolve([OPENING]) }],
+      [
+        {
+          id: 'source:a',
+          name: 'a.example.com',
+          fetchOpenings: () => Promise.resolve([OPENING]),
+        },
+      ],
       new CollectSource(
         new RegisterOpenings(openings),
         new CountOpenOpenings(openings),

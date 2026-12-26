@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Delivery, Notifier } from '../../application/notifier.js';
-import type { OpeningAlert } from '../../domain/opening-alerts.js';
+import type { Alert } from '../../domain/alert.js';
 import { toTelegramMessage } from './telegram-message.js';
 
 const TIMEOUT_MS = 10_000;
@@ -42,7 +42,7 @@ export class TelegramNotifier implements Notifier {
     this.timeoutMs = options.timeoutMs ?? TIMEOUT_MS;
   }
 
-  async send(alert: OpeningAlert): Promise<Delivery> {
+  async send(alert: Alert): Promise<Delivery> {
     const { token, chatId } = this.settings;
     const body = JSON.stringify({
       chat_id: chatId,

@@ -4,6 +4,7 @@ import { ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CollectSources } from '../collection/application/collect-sources.js';
 import { FindFirstOkRuns } from '../collection/application/find-first-ok-runs.js';
+import { FindSourceStates } from '../collection/application/find-source-states.js';
 import { CollectionModule } from '../collection/collection.module.js';
 import { ListOpenings } from '../openings/application/list-openings.js';
 import { OpeningsModule } from '../openings/openings.module.js';
@@ -35,6 +36,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         TELEGRAM_FETCH,
         ListOpenings,
         FindFirstOkRuns,
+        FindSourceStates,
         CollectSources,
         TypeOrmNotificationHistory,
       ],
@@ -44,6 +46,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         telegramFetch: typeof fetch,
         listOpenings: ListOpenings,
         findFirstOkRuns: FindFirstOkRuns,
+        findSourceStates: FindSourceStates,
         collection: CollectSources,
         history: NotificationHistory,
       ): SendAlerts | null => {
@@ -53,6 +56,7 @@ export const TELEGRAM_FETCH = Symbol('TELEGRAM_FETCH');
         return new SendAlerts({
           listOpenings,
           findFirstOkRuns,
+          findSourceStates,
           collection,
           notifier: new TelegramNotifier(
             { token, chatId },

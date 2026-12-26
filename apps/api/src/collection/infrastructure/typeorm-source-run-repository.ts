@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { MoreThanOrEqual, Repository } from 'typeorm';
-import type { SourceRunRepository } from '../application/source-run-repository.js';
+import type {
+  SourceRunRepository,
+  StoredRun,
+} from '../application/source-run-repository.js';
 import type { RunStatus, SourceRun } from '../domain/source-run.js';
 import { SourceRunEntity } from './source-run.entity.js';
 import { toRow } from './source-run.mapper.js';
@@ -13,18 +16,17 @@ export class TypeOrmSourceRunRepository implements SourceRunRepository {
     private readonly runs: Repository<SourceRunEntity>,
   ) {}
 
-  async findStatusesSinceLastOk(sourceId: string): Promise<RunStatus[]> {
+  async findRunsSinceLastOk(sourceId: string): Promise<StoredRun[]> {
     const lastOk = await this.runs.findOne({
       select: { id: true },
       where: { sourceId, status: 'ok' },
       order: { id: 'DESC' },
     });
-    const runs = await this.runs.find({
-      select: { id: true, status: true },
+    return this.runs.find({
+      select: { id: true, startedAt: true, status: true, found: true },
       where: { sourceId, ...(lastOk && { id: MoreThanOrEqual(lastOk.id) }) },
       order: { id: 'ASC' },
     });
-    return runs.map(({ status }) => status);
   }
 
   async findStatusesSince(sourceId: string, since: Date): Promise<RunStatus[]> {
