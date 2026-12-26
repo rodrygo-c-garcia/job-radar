@@ -6,18 +6,17 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { Icon } from '../../shared/icon';
-import { closingOf } from '../domain/dates';
 import { noteOf } from '../domain/groups';
 import { MARK_NAMES } from '../domain/mark';
 import { toNormalCase } from '../domain/normal-case';
 import type { Job } from '../domain/opening';
-import { whereText } from '../domain/place';
+import { JobFacts } from '../job-facts';
 import { ScoreRing } from '../score-ring';
 
 @Component({
   // An attribute, so that the list has its items as children.
   selector: 'li[app-job-row]',
-  imports: [Icon, RouterLink, ScoreRing],
+  imports: [Icon, JobFacts, RouterLink, ScoreRing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'hoverable' },
   templateUrl: './job-row.html',
@@ -30,16 +29,7 @@ export class JobRow {
   protected readonly title = computed(() =>
     toNormalCase(this.job().opening.title),
   );
-  /** Each part ends as a sentence. */
-  protected readonly details = computed(() =>
-    [whereText(this.job().opening), noteOf(this.job(), this.now())]
-      .filter(Boolean)
-      .map((part) => (part.endsWith('.') ? part : `${part}.`))
-      .join(' '),
-  );
-  protected readonly closing = computed(() =>
-    closingOf(this.job().opening, this.now()),
-  );
+  protected readonly note = computed(() => noteOf(this.job(), this.now()));
   protected readonly markName = computed(
     () => MARK_NAMES[this.job().mark.status],
   );

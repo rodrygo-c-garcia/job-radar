@@ -21,8 +21,11 @@ import type { Match } from './domain/opening';
       }
     </svg>
     @if (match(); as match) {
-      <span class="visually-hidden">Puntaje </span>
-      <b>{{ match.score }}</b>
+      <span class="text">
+        <span class="visually-hidden">Puntaje </span>
+        <b>{{ match.score }}</b>
+        <small [class.visually-hidden]="size() < 100">de 100</small>
+      </span>
     } @else {
       <span class="visually-hidden">Sin puntaje</span>
       <b aria-hidden="true">…</b>

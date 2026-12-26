@@ -30,7 +30,7 @@ describe('Cover', () => {
       [aJob(1, 90), aJob(2, 80)],
       [aJob(3, null, closesToday())],
     );
-    expect(texts('.button')).toEqual(['Ver las 2 que van con vos']);
+    expect(texts('.button')).toEqual(['Ver las 2 para aplicar ya']);
     expect(page.querySelector('.button')?.getAttribute('href')).toBe(
       '/vacantes',
     );

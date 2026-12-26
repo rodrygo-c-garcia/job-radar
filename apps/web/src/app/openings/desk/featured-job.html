@@ -3,7 +3,7 @@
   <span class="tag" [class]="tag().kind">{{ tag().text }}</span>
 </div>
 <h2 [class.long]="isLong()">{{ title() }}</h2>
-<p class="where">{{ where() }}</p>
+<app-job-facts [opening]="job().opening" [now]="now()" [parts]="parts()" />
 @if (job().match?.reason; as reason) {
   <p class="reason">{{ reason }}</p>
 }
@@ -14,7 +14,7 @@
     [routerLink]="['/vacantes', job().opening.id]"
     queryParamsHandling="preserve"
   >
-    {{ linkText() }}
+    Ver por qué encaja
     <app-icon name="arrow-up-right" />
   </a>
   <app-mark-buttons [job]="job()" />

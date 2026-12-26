@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aJob, aMatch } from '../../../testing/openings';
 import {
-  fitText,
+  greetingOf,
   pickClosingSoon,
   pickClosingToday,
   pickFeatured,
@@ -91,21 +91,53 @@ describe('pickClosingSoon', () => {
   });
 });
 
-describe('fitText', () => {
-  it.each([
-    [[90, 75, 60], '2 van con vos'],
-    [[90, 45], 'Una va con vos'],
-    [[74, 50], '2 para intentar'],
-    [[60, 30, null], 'Una para intentar'],
-    [[45, null], 'Estás al día'],
-    [[], 'Estás al día'],
-  ])('%j says "%s"', (scores, text) => {
-    expect(
-      fitText(
-        scores.map((score, id) => aJob(id, score)),
-        now,
-      ),
-    ).toBe(text);
+describe('greetingOf', () => {
+  const greet = (...scores: (number | null)[]) =>
+    greetingOf(
+      scores.map((score, id) => aJob(id, score)),
+      now,
+    );
+
+  it('counts the ones to apply to, with the words of their group', () => {
+    expect(greet(90, 75, 60)).toEqual({
+      title: 'Tenés 2 vacantes para aplicar ya',
+      note: 'Suman 75 puntos o más. Son las que mejor encajan con tu perfil.',
+      link: { group: 'apply', text: 'Ver cuáles son' },
+    });
+    expect(greet(90, 45)).toEqual({
+      title: 'Tenés 1 vacante para aplicar ya',
+      note: 'Suma 75 puntos o más. Es la que mejor encaja con tu perfil.',
+      link: { group: 'apply', text: 'Ver cuál es' },
+    });
+  });
+
+  it('goes to the ones to try when there is none of those', () => {
+    expect(greet(74, 50)).toEqual({
+      title: 'Tenés 2 para intentar',
+      note: 'Suman de 50 a 74 puntos. Mirá qué te falta antes de postular.',
+      link: { group: 'try', text: 'Ver cuáles son' },
+    });
+    expect(greet(60, 30, null)).toMatchObject({
+      title: 'Tenés 1 para intentar',
+      note: 'Suma de 50 a 74 puntos. Mirá qué te falta antes de postular.',
+    });
+  });
+
+  it('says why there is nothing to apply to', () => {
+    const title = 'Hoy no hay nada nuevo para aplicar';
+    expect(greet(45)).toEqual({
+      title,
+      note: 'Las que te quedan por decidir suman menos de 50 puntos.',
+      link: null,
+    });
+    expect(greet(45, null).note).toBe(
+      'La IA todavía está leyendo algunas vacantes.',
+    );
+    expect(greet()).toEqual({
+      title,
+      note: 'No te queda ninguna por decidir.',
+      link: null,
+    });
   });
 
   it('counts only the ones to decide', () => {
@@ -113,14 +145,14 @@ describe('fitText', () => {
       aJob(1, 90, {}, { status: 'applied' }),
       aJob(2, 90, { status: 'closed' }),
     ];
-    expect(fitText(jobs, now)).toBe('Estás al día');
+    expect(greetingOf(jobs, now).link).toBeNull();
   });
 });
 
 describe('seeAllText', () => {
   it.each([
-    [[90, 75, 60], 'Ver las 2 que van con vos'],
-    [[90, 45], 'Ver la que va con vos'],
+    [[90, 75, 60], 'Ver las 2 para aplicar ya'],
+    [[90, 45], 'Ver la vacante para aplicar ya'],
     [[74, null], 'Ver tus vacantes'],
     [[], 'Ver tus vacantes'],
   ])('%j says "%s"', (scores, text) => {

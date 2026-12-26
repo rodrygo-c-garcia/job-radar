@@ -1,8 +1,11 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
+  DOCUMENT,
   inject,
+  Injector,
   input,
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
@@ -12,13 +15,19 @@ import { LoadError } from '../../shared/load-error';
 import { Sources } from '../../sources/data/sources';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
-import { closingOf } from '../domain/dates';
 import { countViews, filterJobs } from '../domain/filters';
 import { groupJobs } from '../domain/groups';
-import { fitText, pickClosingSoon, pickFeatured } from '../domain/highlights';
+import {
+  greetingOf,
+  pickClosingSoon,
+  pickFeatured,
+} from '../domain/highlights';
 import { isInView, isToDecide, readView } from '../domain/mark';
+import type { MatchLevel } from '../domain/opening';
 import { toNormalCase } from '../domain/normal-case';
 import { readPlace } from '../domain/place';
+import { JobFacts } from '../job-facts';
+import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
 import { FeaturedJob } from './featured-job';
 import { type FilterChange, JobFilters } from './job-filters';
@@ -31,11 +40,13 @@ import { Radar } from './radar';
   imports: [
     FeaturedJob,
     Icon,
+    JobFacts,
     JobFilters,
     JobRow,
     LoadError,
     Radar,
     RouterLink,
+    ScoreHelp,
     ScoreRing,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -51,6 +62,8 @@ export class Desk {
   protected readonly list = inject(Openings).list;
   protected readonly sources = inject(Sources);
 
+  private readonly document = inject(DOCUMENT);
+  private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly marks = inject(Marks);
   private readonly profile = inject(Profile);
@@ -78,13 +91,13 @@ export class Desk {
       now,
       jobs,
       featured,
-      fit: fitText(jobs, now),
+      greeting: greetingOf(jobs, now),
       hasToDecide: jobs.some((job) => isToDecide(job, now)),
       closingSoon: pickClosingSoon(jobs, featured, now).map((job) => ({
         id: job.opening.id,
         title: toNormalCase(job.opening.title),
         match: job.match,
-        closing: closingOf(job.opening, now),
+        opening: job.opening,
       })),
     };
   });
@@ -118,8 +131,24 @@ export class Desk {
     this.profile.refresh();
   }
 
-  protected filterBy(change: FilterChange): void {
-    void this.router.navigate([], {
+  /** The filters can hide the group, so they go away first. */
+  protected async goToGroup(event: Event, name: MatchLevel): Promise<void> {
+    event.preventDefault();
+    await this.filterBy({ q: '', lugar: '', ver: '' });
+    afterNextRender(
+      {
+        write: () => {
+          const heading = this.document.getElementById(`grupo-${name}`);
+          heading?.scrollIntoView();
+          heading?.focus({ preventScroll: true });
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+
+  protected filterBy(change: FilterChange): Promise<boolean> {
+    return this.router.navigate([], {
       queryParams: Object.fromEntries(
         Object.entries(change).map(([name, value]) => [name, value || null]),
       ),

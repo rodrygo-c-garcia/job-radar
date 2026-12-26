@@ -20,28 +20,33 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-.details {
-  margin-top: 2px;
+/* Who and where, and then why it has no alert. */
+.about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px 18px;
+  margin-top: 3px;
+}
+
+.note {
   color: var(--ink-soft);
   font-size: 0.9375rem;
+  line-height: 1.45;
 }
 
 .state {
+  --facts-align: end;
+
   color: var(--ink-soft);
   font-size: 0.9375rem;
   text-align: right;
-
-  span {
-    display: block;
-  }
-
-  .urgent {
-    color: var(--alert);
-    font-weight: 650;
-  }
 }
 
 @media (width <= 760px) {
+  app-job-facts {
+    font-size: 0.90625rem;
+  }
+
   :host {
     grid-template-columns: auto minmax(0, 1fr);
     gap: 14px;
@@ -49,10 +54,12 @@ h4 {
   }
 
   .state {
+    --facts-align: start;
+
     display: flex;
     flex-wrap: wrap;
     grid-column: 2;
-    gap: 0 12px;
+    gap: 0 16px;
     margin-top: -10px;
     text-align: left;
   }

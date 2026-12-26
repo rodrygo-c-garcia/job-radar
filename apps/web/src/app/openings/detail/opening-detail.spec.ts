@@ -42,9 +42,9 @@ describe('OpeningDetail', () => {
     );
     expect(texts('h1')).toEqual(['Desarrollador Backend']);
     expect(texts('header .tag')).toEqual(['Aplicá ya']);
-    expect(texts('.score app-score-ring')).toEqual(['Puntaje 90']);
-    expect(texts('.page-head p')[0]).toContain(
-      'Empresa Inventada, Santa Cruz.',
+    expect(texts('.score app-score-ring')).toEqual(['Puntaje 90 de 100']);
+    expect(texts('app-job-facts')[0]).toMatch(
+      /^Empresa Inventada , Santa Cruz , Publicada el 1 dic.* , Sin fecha/,
     );
     expect(texts('.reason')).toEqual(['Usás casi todo lo que piden.']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe(
@@ -94,6 +94,7 @@ describe('OpeningDetail', () => {
       'Tope 45: te falta la tecnología principal',
     ]);
     expect(texts('.note')).toEqual([
+      'Lo que cumplís suma 90, pero este aviso tiene un tope y queda en 45.',
       'También: Tope 60: piden más experiencia de la que tenés',
     ]);
     expect(page.querySelectorAll('.fill i')).toHaveLength(4);
@@ -101,8 +102,44 @@ describe('OpeningDetail', () => {
     expect(
       page.querySelector('[role=img]')?.getAttribute('aria-label'),
     ).toContain('Suma 90 de 100.');
-    expect(texts('dl div')[0]).toBe('Tecnologías obligatorias 45 de 45');
   });
+
+  it('says each part of the score in words', async () => {
+    const { texts } = await openAnalyzed({
+      groups: [
+        { name: 'technologies', points: 45, maximum: 45 },
+        { name: 'role', points: 15, maximum: 15 },
+        { name: 'desirable', points: 7, maximum: 10 },
+        { name: 'conditions', points: 5, maximum: 5 },
+      ],
+    });
+    expect(texts('.groups li')).toEqual([
+      'Tecnologías obligatorias Las que el aviso exige sí o sí ' +
+        'Cumplís todo 60 de 60 puntos',
+      'Tipo de puesto Si es de backend o full stack ' +
+        'Cumplís todo 20 de 20 puntos',
+      'Deseables Lo que suma, pero no exigen ' +
+        'Cumplís la mayoría 9 de 13 puntos',
+      'Condiciones Título, idiomas y otros requisitos ' +
+        'Cumplís todo 7 de 7 puntos',
+    ]);
+    expect(texts('.note')).toEqual([
+      'Este aviso no dice cuántos años piden, así que esos puntos se ' +
+        'repartieron entre los demás.',
+    ]);
+  });
+
+  it.each(['.ring', '.head .help-button'])(
+    'explains the score from %s',
+    async (selector) => {
+      const { click, find } = await openAnalyzed();
+      expect(find('dialog').hasAttribute('open')).toBe(false);
+      await click(selector);
+      expect(
+        find('dialog', 'Qué significa el puntaje').hasAttribute('open'),
+      ).toBe(true);
+    },
+  );
 
   it('explains the score, with what is missing first', async () => {
     const { texts } = await openAnalyzed({
@@ -120,6 +157,7 @@ describe('OpeningDetail', () => {
       'Java Java en Tienda Inventada Cumplís',
     ]);
     expect(texts('h2')).toEqual([
+      'Cómo se llega a 90',
       'Qué piden y qué tenés',
       'Antes de postular',
       'Poné primero en el CV',
@@ -132,7 +170,7 @@ describe('OpeningDetail', () => {
     const { page, texts } = await openAnalyzed({ reason: '', groups: [] });
     expect(texts('h2')).toEqual([]);
     expect(page.querySelector('.reason')).toBeNull();
-    expect(texts('dl')).toEqual([]);
+    expect(page.querySelector('app-score-bar')).toBeNull();
     expect(page.querySelector('.notice')).toBeNull();
   });
 

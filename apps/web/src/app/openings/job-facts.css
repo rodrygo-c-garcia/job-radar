@@ -1,0 +1,45 @@
+:host {
+  --icon-size: 1.1em;
+  --icon-stroke: 1.9;
+
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: var(--facts-align, start);
+  gap: 2px 14px;
+
+  @media (width <= 760px) {
+    gap: 2px 12px;
+  }
+}
+
+p > span {
+  display: flex;
+  align-items: start;
+  gap: 5px;
+  min-width: 0;
+}
+
+app-icon {
+  margin-top: 0.17em;
+}
+
+.company {
+  color: var(--ink);
+  font-weight: 650;
+
+  app-icon {
+    color: var(--ink-soft);
+  }
+}
+
+.urgent {
+  color: var(--alert);
+  font-weight: 650;
+}

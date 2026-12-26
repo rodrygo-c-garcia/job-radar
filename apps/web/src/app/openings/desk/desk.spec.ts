@@ -19,14 +19,55 @@ const toastText = () => TestBed.inject(Toaster).toast()?.text;
 
 describe('Desk', () => {
   it('greets by name and says how many fit', async () => {
-    const { api, answerList, settle, texts } = await openPanel('/vacantes');
+    const { api, answerList, find, settle, texts } =
+      await openPanel('/vacantes');
     expect(texts('h1')).toEqual(['Hola.']);
     TestBed.inject(Profile).refresh();
     TestBed.tick();
     api.expectOne('/api/profile').flush({ displayName: 'Ana' });
     await settle();
     await answerList([aJob(1, 90), aJob(2, 80), aJob(3, 60)]);
-    expect(texts('h1')).toEqual(['Hola, Ana. 2 van con vos']);
+    // As a screen reader or a copy has it: apart, and not "Ana.Tenés".
+    expect(find('h1').textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'Hola, Ana. Tenés 2 vacantes para aplicar ya',
+    );
+    expect(texts('.meaning')).toEqual([
+      'Suman 75 puntos o más. Son las que mejor encajan con tu perfil. ' +
+        'Ver cuáles son',
+    ]);
+  });
+
+  it('goes from the greeting to its group, whatever the filters', async () => {
+    const { answerList, click, find, url } = await openPanel(
+      '/vacantes?q=nada&ver=postuladas',
+    );
+    HTMLElement.prototype.scrollIntoView = () => {};
+    await answerList([aJob(1, 90)]);
+    await click('.meaning a');
+    expect(url()).toBe('/vacantes');
+    expect(document.activeElement).toBe(find('#grupo-apply'));
+  });
+
+  it('explains the score', async () => {
+    const { answerList, click, texts } = await openPanel('/vacantes');
+    await answerList([aJob(1, 90)]);
+    expect(texts('dialog h2')).toEqual([]);
+    await click('.all-head .help-button');
+    expect(texts('dialog h2')).toEqual(['Qué significa el puntaje']);
+    expect(texts('dialog .levels li')).toEqual([
+      '75 a 100 Aplicá ya. Encajás bien. Te avisa.',
+      '50 a 74 Podés intentar. Encajás en parte. También te avisa.',
+      '0 a 49 Sin aviso. Encajás poco. Se guarda en la lista.',
+    ]);
+    expect(texts('dialog .weight')).toEqual(['45', '25', '15', '10', '5']);
+    expect(texts('dialog .brakes strong')).toEqual([
+      'Hasta 45',
+      'Hasta 45',
+      'Hasta 60',
+      'Hasta 70',
+    ]);
+    await click('dialog[open] button', 'Entendido');
+    expect(texts('dialog h2')).toEqual([]);
   });
 
   it('highlights a job, and the others that close soon', async () => {
@@ -43,7 +84,7 @@ describe('Desk', () => {
     );
     expect(texts('.side h3')).toEqual(['Vacante 3', 'Vacante 4']);
     expect(page.querySelector('[role=img]')?.getAttribute('aria-label')).toBe(
-      'Radar con 3 vacantes: cuanto más cerca del centro, mejor puntaje',
+      'Radar con 3 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
     );
   });
 
@@ -85,15 +126,16 @@ describe('Desk', () => {
       'Sin analizar',
       'Guardadas sin avisarte',
     ]);
-    expect(texts('.rows li')).toEqual([
-      'Puntaje 90 Desarrollador .NET Empresa Inventada, Cochabamba, Remoto. ' +
+    expect(texts('.rows > li')).toEqual([
+      'Puntaje 90 de 100 Desarrollador .NET ' +
+        'Empresa Inventada , Cochabamba, Remoto ' +
         'Sin fecha de cierre Nueva',
-      'Puntaje 60 Vacante 3 Empresa Inventada, Santa Cruz. ' +
+      'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz ' +
         'Sin fecha de cierre Nueva',
-      'Sin puntaje … Vacante 4 Empresa Inventada, Santa Cruz. ' +
-        'La IA la lee en unos minutos. Sin fecha de cierre Nueva',
-      'Puntaje 45 Vacante 1 Empresa Inventada, Santa Cruz. ' +
-        'Te falta la tecnología principal. Sin fecha de cierre Vista',
+      'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz ' +
+        'La IA la lee en unos minutos Sin fecha de cierre Nueva',
+      'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz ' +
+        'Te falta la tecnología principal Sin fecha de cierre Vista',
     ]);
   });
 
@@ -192,10 +234,10 @@ describe('Desk', () => {
       const { answerList, answerSources, texts } = await openPanel('/vacantes');
       await answerSources([NEXT_READ]);
       await answerList([aJob(1, 90, {}, { status: 'applied' })]);
-      expect(texts('h1')).toEqual(['Hola. Estás al día']);
+      expect(texts('h1')).toEqual(['Hola. Hoy no hay nada nuevo para aplicar']);
       expect(texts('.nothing')).toEqual([
         `No te queda ninguna por decidir ${NEXT_TEXT} ` +
-          'Si aparece algo para vos, lo vas a ver acá.',
+          'Si aparece algo que encaje, lo vas a ver acá.',
       ]);
       expect(texts('.empty')).toEqual([
         `Estás al día No te queda ninguna por decidir. ${NEXT_TEXT}`,
@@ -206,7 +248,7 @@ describe('Desk', () => {
       const { answerList, texts } = await openPanel('/vacantes');
       await answerList([aJob(1, 45)]);
       expect(texts('.nothing h2')).toEqual([
-        'Ninguna de las que quedan va con vos',
+        'Ninguna de las que quedan encaja con tu perfil',
       ]);
       expect(texts('h4')).toEqual(['Vacante 1']);
     });

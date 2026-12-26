@@ -44,11 +44,6 @@ export function placeText(opening: WithPlace): string {
   return location ? `${location}, Remoto` : 'Remoto';
 }
 
-/** The company and the place, for the line under a title. */
-export function whereText(opening: WithPlace & { company: string }): string {
-  return [opening.company, placeText(opening)].filter(Boolean).join(', ');
-}
-
 function namesCity(location: string, city: Exclude<Place, 'remoto'>): boolean {
   return toPlain(location).includes(city.replace('-', ' '));
 }

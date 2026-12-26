@@ -3,7 +3,7 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 240px;
+  min-height: 215px;
   border-radius: var(--radius-card);
   background: #10281b;
   color: #ffffff;

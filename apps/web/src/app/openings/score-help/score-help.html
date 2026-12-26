@@ -1,0 +1,68 @@
+<dialog #dialog aria-labelledby="score-help-title">
+  <form method="dialog">
+    <!-- With the focus here it is read from its start, and not from its end. -->
+    <h2 id="score-help-title" tabindex="-1" autofocus>
+      Qué significa el puntaje
+    </h2>
+    <p class="lead">
+      Dice cuánto encaja un aviso con tu perfil, de 0 a 100. Con 100 cumplís
+      todo lo que pide.
+    </p>
+
+    <div class="parts">
+      <section>
+        <h3>Qué pasa con cada uno</h3>
+        <ul class="levels">
+          @for (level of levels; track level.name) {
+            <li>
+              <span class="tag" [class]="level.name">{{ level.range }}</span>
+              <p>
+                <strong>{{ level.title }}.</strong> {{ level.what }}
+              </p>
+            </li>
+          }
+        </ul>
+      </section>
+      <section class="source">
+        <h3>De dónde sale</h3>
+        <p>
+          La IA lee el aviso y mira qué cumplís. Cada parte vale hasta estos
+          puntos:
+        </p>
+        <ul class="groups">
+          @for (group of groups; track group.name) {
+            <li [style.--tone]="'var(--tone-' + group.name + ')'">
+              <span class="weight">{{ group.weight }}</span>
+              <p>
+                <strong>{{ group.label }}.</strong> {{ group.meaning }}.
+              </p>
+            </li>
+          }
+        </ul>
+        <p>
+          Lo que cumplís en parte vale la mitad. Si el aviso no menciona una
+          parte, sus puntos se reparten entre las demás.
+        </p>
+      </section>
+      <section>
+        <h3>Los topes</h3>
+        <p>
+          Hay cosas que pesan más que la suma. Por ejemplo, un aviso que suma
+          {{ example.sum }} queda en {{ example.limit }} si te faltan
+          {{ example.years }} años de los que piden.
+        </p>
+        <ul class="brakes">
+          @for (brake of brakes; track brake.text) {
+            <li>
+              <strong>Hasta {{ brake.limit }}</strong> si {{ brake.text }}.
+            </li>
+          }
+        </ul>
+      </section>
+    </div>
+
+    <div class="answers">
+      <button class="button strong caps">Entendido</button>
+    </div>
+  </form>
+</dialog>

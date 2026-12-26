@@ -1,13 +1,28 @@
 <div class="wide">
   <header class="hello enters">
-    <h1>
-      <span>{{ hello() }}</span>
-      @if (today(); as today) {
-        <span>{{ today.fit }}</span>
-      } @else if (!list.hasFailed()) {
-        <span aria-hidden="true">&nbsp;</span>
+    <div>
+      <!-- The space keeps the two sentences apart when they are only text. -->
+      <h1>
+        <span>{{ hello() }}</span>&ngsp;
+        @if (today(); as today) {
+          <span>{{ today.greeting.title }}</span>
+        } @else if (!list.hasFailed()) {
+          <span aria-hidden="true">&nbsp;</span>
+        }
+      </h1>
+      @if (today()?.greeting; as greeting) {
+        <p class="meaning">
+          {{ greeting.note }}
+          @if (greeting.link; as link) {
+            <a
+              [href]="'vacantes#grupo-' + link.group"
+              (click)="goToGroup($event, link.group)"
+              >{{ link.text }}</a
+            >
+          }
+        </p>
       }
-    </h1>
+    </div>
     @if (sources.lastRead(); as text) {
       <a class="last-read circle-link caps" routerLink="/fuentes">
         {{ text }}
@@ -34,13 +49,13 @@
             <h2>
               {{
                 today.hasToDecide
-                  ? 'Ninguna de las que quedan va con vos'
+                  ? 'Ninguna de las que quedan encaja con tu perfil'
                   : 'No te queda ninguna por decidir'
               }}
             </h2>
             <p>
               {{ sources.nextRead() }}
-              Si aparece algo para vos, lo vas a ver acá.
+              Si aparece algo que encaje, lo vas a ver acá.
             </p>
           </article>
         }
@@ -69,9 +84,11 @@
                         >{{ job.title }}</a
                       >
                     </h3>
-                    <p [class.urgent]="job.closing.isUrgent">
-                      {{ job.closing.text }}
-                    </p>
+                    <app-job-facts
+                      [opening]="job.opening"
+                      [now]="today.now"
+                      [parts]="['company', 'place', 'closing']"
+                    />
                   </div>
                 </li>
               }
@@ -82,7 +99,14 @@
     </section>
 
     <section class="all" aria-labelledby="todas">
-      <h2 id="todas">Todas tus vacantes</h2>
+      <div class="all-head">
+        <h2 id="todas">Todas tus vacantes</h2>
+        <button class="help-button" type="button" (click)="help.open()">
+          <app-icon name="question" />
+          Qué significa el puntaje
+        </button>
+      </div>
+      <app-score-help #help />
       <app-job-filters
         [text]="text()"
         [place]="place()"
@@ -101,7 +125,9 @@
       @for (group of filtered().groups; track group.name) {
         <section [attr.aria-labelledby]="'grupo-' + group.name">
           <div class="heading">
-            <h3 [id]="'grupo-' + group.name">{{ group.title }}</h3>
+            <h3 [id]="'grupo-' + group.name" tabindex="-1">
+              {{ group.title }}
+            </h3>
             <p>{{ group.note }}</p>
           </div>
           <ul class="rows">

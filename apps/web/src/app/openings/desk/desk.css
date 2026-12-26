@@ -4,7 +4,7 @@
   align-items: end;
   justify-content: space-between;
   gap: 26px;
-  padding: 22px 0 30px;
+  padding: 14px 0 24px;
 
   @media (width <= 760px) {
     gap: 14px;
@@ -13,13 +13,27 @@
 }
 
 h1 {
-  font-size: clamp(2.375rem, 5vw, 4.25rem);
+  font-size: clamp(2.125rem, 4.3vw, 3.75rem);
   font-weight: 750;
-  line-height: 1;
+  line-height: 1.02;
   letter-spacing: -0.02em;
 
   span {
     display: block;
+  }
+}
+
+.meaning {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 1.125rem;
+
+  a {
+    display: inline-block;
+    padding: 9px 0;
+    color: var(--ink);
+    font-weight: 600;
+    text-underline-offset: 5px;
   }
 }
 
@@ -53,7 +67,7 @@ h1 {
     display: flex;
     align-items: center;
     gap: 16px;
-    padding: 13px 0;
+    padding: 11px 0;
 
     + li {
       border-top: 1px solid var(--line);
@@ -68,13 +82,8 @@ h1 {
     letter-spacing: -0.01em;
   }
 
-  p {
-    font-size: 0.9375rem;
-    font-weight: 600;
-  }
-
-  .urgent {
-    color: var(--alert);
+  app-job-facts {
+    margin-top: 2px;
   }
 }
 
@@ -107,19 +116,31 @@ h1 {
 .all {
   padding-top: 72px;
 
-  > h2 {
-    margin: 0 6px 16px;
+  @media (width <= 760px) {
+    padding-top: 48px;
+  }
+}
+
+.all-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 20px;
+  margin: 0 6px 14px;
+
+  h2 {
     font-size: 2.5rem;
     line-height: 1.15;
     letter-spacing: -0.005em;
-  }
 
-  @media (width <= 760px) {
-    padding-top: 48px;
-
-    > h2 {
+    @media (width <= 760px) {
       font-size: 2.25rem;
     }
+  }
+
+  .help-button {
+    margin-left: -6px;
   }
 }
 
@@ -135,6 +156,11 @@ h1 {
     font-size: 1.75rem;
     line-height: 1.15;
     letter-spacing: -0.005em;
+
+    /* It gets the focus from the link of the greeting. */
+    &:focus {
+      outline: none;
+    }
   }
 
   p {
