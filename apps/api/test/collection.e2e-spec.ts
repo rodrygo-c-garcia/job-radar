@@ -2,6 +2,7 @@ import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { CollectSource } from '../src/collection/application/collect-source.js';
+import { FindFirstOkRuns } from '../src/collection/application/find-first-ok-runs.js';
 import {
   type CollectedOpening,
   SourceReadError,
@@ -145,6 +146,26 @@ describe('CollectSource with PostgreSQL', () => {
     expect(added).toEqual([]);
     expect(await storedRuns()).toHaveLength(2);
     expect(await openIds()).toEqual(['1']);
+  });
+
+  it('tells when each source had its first ok run', async () => {
+    const findFirstOkRuns = app.get(FindFirstOkRuns, { strict: false });
+    expect(await findFirstOkRuns.execute()).toEqual(new Map());
+
+    await collect(new SourceReadError('source:a', 'HTTP 503'));
+    const firstOfA = await collect([collected('1')]);
+    const firstOfB = await collect([], 'source:b');
+    await collect([collected('1'), collected('2')]);
+    await collect(new SourceReadError('source:c', 'HTTP 503'), 'source:c');
+
+    expect(await findFirstOkRuns.execute()).toEqual(
+      new Map([
+        ['source:a', firstOfA.run.startedAt],
+        ['source:b', firstOfB.run.startedAt],
+      ]),
+    );
+    // The openings of that run have the same time, to the millisecond.
+    expect(firstOfA.added[0]?.firstSeenAt).toEqual(firstOfA.run.startedAt);
   });
 
   it('keeps the history of each source apart', async () => {

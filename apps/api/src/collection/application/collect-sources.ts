@@ -24,6 +24,10 @@ export class CollectSources {
     private readonly now: () => Date,
   ) {}
 
+  get isRunning(): boolean {
+    return this.running !== null;
+  }
+
   /**
    * Leaves out the sources that are not due, so it can be called often. Ends
    * when the last source ends. A source that fails does not stop the rest.
