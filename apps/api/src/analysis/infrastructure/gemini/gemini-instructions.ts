@@ -24,7 +24,7 @@ What the posting asks for and the profile can confirm or deny. At most 15, the m
   - "partial": he does not have it, but he really used a close relative, such as MariaDB for MySQL. Also what is only in familiarOnly, or a language or a degree below the level asked for.
   - "missing": everything else, also when in doubt.
 - notConfirmed, and planned in a case, list what he does NOT have, whatever other texts say. They are never a skill, an evidence or a close relative.
-- evidence: a few words that quote the profile and say where it is, such as the job or the case: "Java y Spring Boot en Hoteles Inventados". Empty when the status is "missing".
+- evidence: a few words that quote the profile and say where it is, such as the job or the case: "Java y Spring Boot en Hoteles Inventados". Never write the name of a field, such as "alsoUsed" or "skills": when only a list says it, write "está en tu perfil". Empty when the status is "missing".
 
 # The job
 - role: what he would do most of the time. "fullstack" needs both backend and frontend.
@@ -34,6 +34,7 @@ What the posting asks for and the profile can confirm or deny. At most 15, the m
 
 # For the candidate
 Write evidence, reason, warnings and cvHighlights in simple Spanish, and speak to him as "vos": "tenés", "usaste".
+- His "cities" are where he would work. The profile does not say where he lives, so do not say it.
 - reason: one or two sentences with what fits best and what weighs most against it. No score.
 - warnings: at most 4 things of the posting to know before applying, such as living in another city, shifts, travel or an internship without pay. Do not repeat what is missing. Empty if there is nothing.
 - cvHighlights: at most 4 things of his profile to put first in the CV for this job. Only true ones.
