@@ -1,11 +1,16 @@
 import type { Alert } from '../../domain/alert.js';
+import type { AlertedMatch, AlertLevel } from '../../domain/job-match.js';
 import type { ClosingDay } from '../../domain/la-paz-time.js';
 import type { AlertedOpening } from '../../domain/opening-alerts.js';
 import type {
   DownSource,
   RecoveredSource,
 } from '../../domain/source-alerts.js';
-import { type AlertTopic, groupSummary } from '../../domain/summary-groups.js';
+import {
+  type AlertTopic,
+  groupSummary,
+  type SummaryGroup,
+} from '../../domain/summary-groups.js';
 
 /**
  * Telegram counts the characters without the markup. This counts them all, so
@@ -16,15 +21,31 @@ const MAX_LENGTH = 4096;
 const REST_LENGTH = 60;
 
 /** Longest escaped texts of a message with one opening, and of an item. */
-const ALONE = { title: 1000, other: 300 };
+const ALONE = { title: 500, other: 300 };
 const IN_LIST = { title: 200, other: 80 };
+/** Of the AI. A requirement can be a list of ten careers. */
+const OF_MATCH = { requirement: 60, warning: 100, reason: 300 };
 
 const TOPICS: Record<AlertTopic, { emoji: string; name: string }> = {
   development: { emoji: '💻', name: 'Desarrollo' },
   qa: { emoji: '🧪', name: 'QA' },
   data: { emoji: '📊', name: 'Datos e IA' },
 };
-const CLOSING_SOON = { emoji: '⏰', name: 'Cierran pronto' };
+const LEVELS: Record<AlertLevel, { emoji: string; name: string }> = {
+  apply: { emoji: '🟢', name: 'Aplicá ya' },
+  try: { emoji: '🟡', name: 'Podés intentar' },
+};
+const WITHOUT_SCORE = { emoji: '🤖', name: 'Sin puntaje todavía' };
+
+const GROUPS: Record<
+  SummaryGroup<unknown>['name'],
+  { emoji: string; name: string }
+> = {
+  'closing-soon': { emoji: '⏰', name: 'Cierran pronto' },
+  ...LEVELS,
+  'without-score': WITHOUT_SCORE,
+  ...TOPICS,
+};
 
 /** The text of an alert, in the HTML that Telegram understands. */
 export function toTelegramMessage(alert: Alert): string {
@@ -43,6 +64,8 @@ export function toTelegramMessage(alert: Alert): string {
 function openingMessage(opening: AlertedOpening): string {
   const company = toHtml(opening.company, ALONE.other);
   const city = toHtml(opening.city, ALONE.other);
+  const title = toHtml(opening.title, ALONE.title);
+  const { match } = opening;
   const topic = TOPICS[opening.topic];
   const closes = opening.closes && ` · ⏳ Cierra ${closingDay(opening.closes)}`;
   // One for each source that publishes the job.
@@ -50,15 +73,46 @@ function openingMessage(opening: AlertedOpening): string {
     ({ url }) => `🔗 ${link(url, `Ver en ${siteOf(url)}`)}`,
   );
   return [
-    `🆕 <b>${toHtml(opening.title, ALONE.title)}</b>`,
+    match ? `${scoreLine(match)}\n<b>${title}</b>` : `🆕 <b>${title}</b>`,
     company && `🏢 ${company}`,
     city && `📍 ${city}`,
-    `${topic.emoji} ${topic.name}`,
+    !match && `${topic.emoji} ${topic.name}`,
     `📅 Publicada el ${opening.postedOn}${closes ?? ''}`,
+    match ? matchLines(match) : `${WITHOUT_SCORE.emoji} ${WITHOUT_SCORE.name}`,
     `\n${links.join('\n')}`,
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+function scoreLine({ score, level }: AlertedMatch): string {
+  const { emoji, name } = LEVELS[level];
+  return `${emoji} <b>${score} · ${name}</b>`;
+}
+
+/** How the job fits him, after an empty line. Empty without anything to say. */
+function matchLines(match: AlertedMatch): string {
+  const { requirement, warning, reason } = OF_MATCH;
+  const met = match.met.map((text) => toHtml(text, requirement)).join(', ');
+  const missing = match.missing
+    .map(
+      ({ text, isDesirable }) =>
+        toHtml(text, requirement) + (isDesirable ? ' (deseable)' : ''),
+    )
+    .join(', ');
+  const brakes = match.brakes.map((text) => toHtml(text, warning)).join(' · ');
+  const warnings = match.warnings
+    .map((text) => toHtml(text, warning))
+    .join(' · ');
+  const why = toHtml(match.reason, reason);
+  const lines = [
+    met && `✅ Cumplís: ${met}`,
+    missing && `⚠️ Te falta: ${missing}`,
+    brakes && `✋ ${brakes}`,
+    warnings && `👀 Tené en cuenta: ${warnings}`,
+    why && `💬 ${why}`,
+  ].filter(Boolean);
+  return lines.length > 0 ? `\n${lines.join('\n')}` : '';
 }
 
 function closingDay({ on, daysLeft }: ClosingDay): string {
@@ -80,8 +134,7 @@ function summaryMessage(openings: readonly AlertedOpening[]): string {
       : `${count} vacantes abiertas para vos`,
     // The urgent ones go first, so they are never the ones that do not fit.
     groupSummary(openings).map((group) => {
-      const { emoji, name } =
-        group.name === 'closing-soon' ? CLOSING_SOON : TOPICS[group.name];
+      const { emoji, name } = GROUPS[group.name];
       return {
         title: `${emoji} <b>${name.toUpperCase()}</b>`,
         items: group.openings.map(summaryItem),
@@ -90,9 +143,9 @@ function summaryMessage(openings: readonly AlertedOpening[]): string {
   );
 }
 
-/** The title, and a second line with the rest. */
+/** The score and the title, and a second line with the rest. */
 function summaryItem(opening: AlertedOpening): string {
-  const { closes, twins } = opening;
+  const { closes, match, twins } = opening;
   const others = twins.map(({ url }) => link(url, siteOf(url))).join(' y ');
   const details = [
     toHtml(opening.company, IN_LIST.other),
@@ -102,7 +155,8 @@ function summaryItem(opening: AlertedOpening): string {
   ]
     .filter(Boolean)
     .join(' · ');
-  const title = link(opening.url, toHtml(opening.title, IN_LIST.title));
+  const score = match ? `${match.score} · ` : '';
+  const title = score + link(opening.url, toHtml(opening.title, IN_LIST.title));
   return details ? `${title}\n   ${details}` : title;
 }
 

@@ -98,6 +98,7 @@ const NONE = {
   withoutEvidence: 0,
   unknownCase: 0,
   impossibleYears: 0,
+  contradictoryText: 0,
 };
 
 /** Corrects one requirement for a technology with that text. */
@@ -339,6 +340,56 @@ describe('correctReading', () => {
     expect(result.corrections).toEqual({ ...NONE, impossibleYears });
   });
 
+  describe('what it tells the candidate', () => {
+    const angular = { ...java, text: '.NET Core o Angular' };
+    const net: JobRequirement = {
+      ...java,
+      text: 'C# y .NET Core',
+      status: 'missing',
+      evidence: '',
+    };
+
+    it.each([
+      ['Tenés Angular, pero piden SQL Server.', [angular], ''],
+      ['Tenés Angular, pero te falta .NET Core.', [angular], ''],
+      ['Tenés Java y Angular.', [angular], 'Tenés Java y Angular.'],
+      [
+        'Tenés Java, pero te falta .NET.',
+        [java, net],
+        'Tenés Java, pero te falta .NET.',
+      ],
+      ['Piden .NET y SQL Server.', [net], ''],
+      ['Piden Kubernetes.', [java], 'Piden Kubernetes.'],
+    ])(
+      'takes the reason "%s" as told by the requirements',
+      (reason, requirements, expected) => {
+        const result = correctReading(
+          readingWith({ reason, requirements }),
+          profileWith(),
+        );
+        expect(result.reading.reason).toBe(expected);
+        expect(result.corrections).toEqual({
+          ...NONE,
+          contradictoryText: expected ? 0 : 1,
+        });
+      },
+    );
+
+    it('also takes away the warnings, and what he should highlight', () => {
+      const { reading, corrections } = correctReading(
+        readingWith({
+          requirements: [net],
+          warnings: ['Piden AWS todos los días.', 'Es presencial.', 'Usan C#.'],
+          cvHighlights: ['Java en Empresa Inventada', 'C# en proyectos'],
+        }),
+        profileWith(),
+      );
+      expect(reading.warnings).toEqual(['Es presencial.', 'Usan C#.']);
+      expect(reading.cvHighlights).toEqual(['Java en Empresa Inventada']);
+      expect(corrections).toEqual({ ...NONE, contradictoryText: 2 });
+    });
+  });
+
   it('counts every correction', () => {
     const { corrections } = correctReading(
       readingWith({
@@ -358,6 +409,7 @@ describe('correctReading', () => {
       withoutEvidence: 1,
       unknownCase: 1,
       impossibleYears: 1,
+      contradictoryText: 0,
     });
   });
 });

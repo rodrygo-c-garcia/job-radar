@@ -7,6 +7,10 @@ import type {
   OpeningReader,
   StoredOpening,
 } from '../../../openings/application/ports/opening-reader.port.js';
+import type {
+  ExplainedMatch,
+  FoundMatches,
+} from '../../../analysis/application/use-cases/find-matches.use-case.js';
 import type { SourceState } from '../../../collection/application/use-cases/find-source-states.use-case.js';
 import type { Alert } from '../../domain/alert.js';
 import type { AlertReporter } from '../ports/alert-reporter.port.js';
@@ -47,6 +51,22 @@ function stored(
     ...changes,
   };
 }
+
+/** An up to date analysis with this score. */
+const scored = (score: number): Partial<FoundMatches['openings'][number]> => ({
+  isUpToDate: true,
+  match: {
+    score,
+    level: score >= 75 ? 'apply' : score >= 50 ? 'try' : 'low',
+    brakes: [],
+    requirements: [],
+    jobLevel: 'unknown',
+    yearsRequired: null,
+    yearsOfExperience: 3,
+    reason: '',
+    warnings: [],
+  } satisfies ExplainedMatch,
+});
 
 /** Knows only the filters that the alerts use. */
 class InMemoryReader implements OpeningReader {
@@ -98,12 +118,14 @@ class InMemoryHistory implements NotificationHistory {
   }
 }
 
-/** With the twins of each opening, as "opening 1+2". */
+/** With the twins of each opening and its score, as "opening 1+2 (95)". */
 const textOf = (alert: Alert) => {
   const about =
     'openings' in alert
-      ? alert.openings.map(({ id, twins }) =>
-          [id, ...twins.map((twin) => twin.id)].join('+'),
+      ? alert.openings.map(
+          ({ id, twins, match }) =>
+            [id, ...twins.map((twin) => twin.id)].join('+') +
+            (match ? ` (${match.score})` : ''),
         )
       : alert.sources.map(({ sourceId }) => sourceId);
   return `${alert.kind} ${about.join(',')}`;
@@ -150,6 +172,12 @@ describe('SendAlertsUseCase', () => {
   let pauses: number[];
   let duringPause: () => void;
   let sources: SourceState[];
+  /** Off by default, so nothing waits for a score. */
+  let analysis: {
+    isOn: boolean;
+    /** By the id of the opening. */
+    found: Map<number, Partial<FoundMatches['openings'][number]>>;
+  };
   let sendAlerts: SendAlertsUseCase;
 
   beforeEach(() => {
@@ -162,6 +190,7 @@ describe('SendAlertsUseCase', () => {
     pauses = [];
     duringPause = () => undefined;
     sources = [];
+    analysis = { isOn: false, found: new Map() };
     sendAlerts = create();
   });
 
@@ -179,6 +208,19 @@ describe('SendAlertsUseCase', () => {
           ),
       },
       findSourceStates: { execute: () => Promise.resolve(sources) },
+      findMatches: {
+        execute: (ids) =>
+          Promise.resolve({
+            isOn: analysis.isOn,
+            openings: ids.map((openingId) => ({
+              openingId,
+              match: null,
+              isUpToDate: false,
+              triedAt: null,
+              ...analysis.found.get(openingId),
+            })),
+          }),
+      },
       collection,
       notifier,
       history,
@@ -274,6 +316,191 @@ describe('SendAlertsUseCase', () => {
       expect(history.saved).toEqual([]);
       await sendAlerts.execute();
       expect(notifier.sent).toEqual(['summary 2,1', 'summary 2,1']);
+    });
+  });
+
+  describe('with the analysis', () => {
+    /** Minutes after LATER, when the openings are first seen. */
+    const at = (minutes: number) =>
+      (now = new Date(LATER.getTime() + minutes * MINUTE_MS));
+
+    beforeEach(() => {
+      analysis.isOn = true;
+      notifyBefore();
+    });
+
+    it('sends the ones that fit, with their score, and saves only those', async () => {
+      reader.openings = [stored(3), stored(2), stored(1)];
+      analysis.found = new Map([
+        [1, scored(95)],
+        [2, scored(45)],
+        [3, scored(60)],
+      ]);
+      await sendAlerts.execute();
+      at(10_000);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1 (95)', 'opening 3 (60)']);
+      expect(savedNow()).toEqual(['1 accepted', '3 accepted']);
+      expect(reporter.events).toHaveLength(2);
+    });
+
+    it('waits for the score, and sends it as soon as it arrives', async () => {
+      reader.openings = [stored(1)];
+      await sendAlerts.execute();
+      at(2);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      expect(savedNow()).toEqual([]);
+
+      analysis.found.set(1, scored(95));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1 (95)']);
+    });
+
+    it('goes out without a score 30 minutes after it was first seen, also through a restart', async () => {
+      reader.openings = [stored(1)];
+      await sendAlerts.execute();
+      analysis.found.set(1, { triedAt: NOW });
+      at(20);
+      sendAlerts = create();
+      await sendAlerts.execute();
+      at(29);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+
+      at(30);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+
+      // The score that arrives later is not news.
+      analysis.found.set(1, scored(95));
+      await sendAlerts.execute();
+      expect(notifier.sent).toHaveLength(1);
+    });
+
+    it('goes out at once after a restart when its requests failed long ago', async () => {
+      reader.openings = [stored(1)];
+      analysis.found.set(1, { triedAt: NOW });
+      at(31);
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+    });
+
+    it('gives 30 minutes to the old openings when the analysis is turned on', async () => {
+      reader.openings = [stored(2), stored(1)];
+      at(10_000);
+      await sendAlerts.execute();
+      at(10_029);
+      analysis.found.set(1, scored(45));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      at(10_030);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 2']);
+    });
+
+    it('waits again when the analysis of an old low one is outdated', async () => {
+      reader.openings = [stored(1)];
+      analysis.found.set(1, scored(45));
+      at(100);
+      await sendAlerts.execute();
+      analysis.found.set(1, { ...scored(45), isUpToDate: false });
+      await sendAlerts.execute();
+      at(129);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+
+      analysis.found.set(1, scored(45));
+      await sendAlerts.execute();
+      // Outdated again, so its time starts again.
+      at(200);
+      analysis.found.set(1, { ...scored(45), isUpToDate: false });
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      at(230);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+    });
+
+    it('sends a low one when its score rises, once', async () => {
+      reader.openings = [stored(1)];
+      analysis.found.set(1, scored(45));
+      await sendAlerts.execute();
+      analysis.found.set(1, scored(60));
+      await sendAlerts.execute();
+      analysis.found.set(1, scored(95));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1 (60)']);
+    });
+
+    it('sends at once without a score when the analysis is off, but not a low one', async () => {
+      analysis.isOn = false;
+      reader.openings = [stored(2), stored(1)];
+      analysis.found.set(2, scored(45));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+    });
+
+    it('sends nothing about one that closes while it waits', async () => {
+      reader.openings = [stored(1)];
+      await sendAlerts.execute();
+      reader.openings = [stored(1, { closedAt: LATER })];
+      at(31);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+    });
+
+    it('sends the score of the moment of each message', async () => {
+      reader.openings = [stored(3), stored(2), stored(1)];
+      for (const id of [1, 2, 3]) analysis.found.set(id, scored(60));
+      duringPause = () => {
+        analysis.found.set(2, scored(45));
+        analysis.found.set(3, scored(95));
+      };
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1 (60)', 'opening 3 (95)']);
+      expect(savedNow()).toEqual(['1 accepted', '3 accepted']);
+    });
+
+    it('sends the first summary once, when no opening waits', async () => {
+      history.saved = [];
+      reader.openings = [stored(4), stored(3), stored(2), stored(1)];
+      analysis.found = new Map([
+        [1, scored(95)],
+        [2, scored(45)],
+      ]);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      analysis.found.set(3, scored(60));
+      at(30);
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 4,3 (60),1 (95)']);
+      expect(savedNow()).toEqual(['4 accepted', '3 accepted', '1 accepted']);
+    });
+
+    it('uses the analysis of any twin, and saves both', async () => {
+      const twins = [1, 2].map((id) =>
+        stored(id, { title: 'Backend', sourceId: `source:${id}` }),
+      );
+      reader.openings = twins;
+      analysis.found.set(2, scored(95));
+      await sendAlerts.execute();
+      // As twins of a source without an ok run, they are not news.
+      expect(notifier.sent).toEqual(['summary 1+2 (95)']);
+      expect(savedNow()).toEqual(['1 accepted', '2 accepted']);
+    });
+
+    it('does not wait for the score of a job that was already told', async () => {
+      history.saved = [];
+      notifyBefore(1);
+      reader.openings = [
+        stored(2, { title: 'Backend', sourceId: 'source:b' }),
+        stored(1, { title: 'Backend' }),
+      ];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      expect(savedNow()).toEqual(['2 repeated']);
     });
   });
 

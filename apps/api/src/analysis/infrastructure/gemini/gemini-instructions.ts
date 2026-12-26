@@ -13,8 +13,9 @@ Use only what the two blocks say. When the posting does not say something, answe
 
 # requirements
 What the posting asks for and the profile can confirm or deny. At most 15, the most important first.
+- Go through the posting point by point. Every point that asks for a knowledge or an experience gives at least one entry, also a general one such as "bases de datos SQL" or "desarrollo backend y APIs". Do not skip one because it is met or because it names no product.
 - One entry for each thing: "Java, Git y Docker" is three. Alternatives, where one is enough, are one entry joined with "o": "Java o C#".
-- Leave out what nobody can check, such as "proactive" or "team player", and also the years of experience, the seniority, the duties and the benefits. A technology named only in the duties is a requirement.
+- Leave out what nobody can check, such as "proactive" or "team player", and also the years of experience, the seniority and the benefits. From the duties take only the technologies.
 - text: the name of the thing in the words of the posting, without the rest of the sentence.
 - kind: "technology" is a language, framework, database, tool, platform or technical practice. "education" is a degree or a certificate. "language" is a human language. "other" is any other condition, such as a shift, a licence or knowledge of a business.
 - importance: "desirable" only if the posting says so, as in "deseable", "valorable", "ideal" or "plus". Everything else is "required".
@@ -35,7 +36,7 @@ What the posting asks for and the profile can confirm or deny. At most 15, the m
 # For the candidate
 Write evidence, reason, warnings and cvHighlights in simple Spanish, and speak to him as "vos": "tenés", "usaste".
 - His "cities" are where he would work. The profile does not say where he lives, so do not say it.
-- reason: one or two sentences with what fits best and what weighs most against it. No score.
+- reason: one or two sentences with what fits best and what weighs most against it. No score. It repeats what "requirements" says and adds nothing: say that something is missing only if its status there is "missing" or "partial". An alternative that he does not need is not missing. Never name something that the posting does not name, such as what is only in notConfirmed.
 - warnings: at most 4 things of the posting to know before applying, such as living in another city, shifts, travel or an internship without pay. Do not repeat what is missing. Empty if there is nothing.
 - cvHighlights: at most 4 things of his profile to put first in the CV for this job. Only true ones.
 - bestCase: the id of the case in "cases" that is closest to this job, or null if none is.

@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 2 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and gives it a score, which the alerts do not have yet.
+**Status:** phase 2 in progress. The evaluar.com and Trabajito adapters, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
 
 ## Structure
 
@@ -82,25 +82,47 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in Santa Cruz, Cochabamba or remote:
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, and the rest go by topic. Each title is a link:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link, with its score before it:
 
   ```text
   📋 3 vacantes abiertas para vos
 
   ⏰ CIERRAN PRONTO
-  • Desarrollador(a) Full Stack Semi Senior
+  • 60 · Desarrollador(a) Full Stack Semi Senior
      Conecta Redes · Santa Cruz · cierra HOY
 
-  💻 DESARROLLO
-  • Programador Full Stack
-     BATEBOL S.A. · Santa Cruz · cierra 22/12
+  🟢 APLICÁ YA
+  • 95 · Ingeniero de Software
+     Glow · Santa Cruz · cierra 02/01
 
-  📊 DATOS E IA
+  🤖 SIN PUNTAJE TODAVÍA
   • Data Engineer
      Empresa Inventada · Cochabamba
   ```
 
-- **One message for each new opening** after that. The closing date is there only if it is known, and a date has its year only when it is not the current one:
+  The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
+
+- **One message for each new opening** after that, with its score and why. The closing date is there only if it is known, and a date has its year only when it is more than half a year away:
+
+  ```text
+  🟡 60 · Podés intentar
+  Desarrollador Backend Senior
+  🏢 Empresa Inventada
+  📍 Cochabamba
+  📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)
+
+  ✅ Cumplís: Java, Spring Boot, PostgreSQL
+  ⚠️ Te falta: Kafka, Redis (deseable)
+  ✋ Piden 5 años y tenés 3
+  👀 Tené en cuenta: Pide viajar una vez al mes
+  💬 Tenés las tecnologías principales, pero piden más experiencia.
+
+  🔗 Ver en trabajito.com.bo
+  ```
+
+  It starts with 🟢 and "Aplicá ya" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. Each line is there only if it has something to say.
+
+- **One message without a score** when the analysis is off, or could not read the opening in time:
 
   ```text
   🆕 Programador Full Stack
@@ -108,9 +130,18 @@ What arrives about open development, data or AI openings in Santa Cruz, Cochabam
   📍 Santa Cruz
   💻 Desarrollo
   📅 Publicada el 25/11 · ⏳ Cierra el 22/12 (faltan 27 días)
+  🤖 Sin puntaje todavía
 
   🔗 Ver en trabajito.com.bo
   ```
+
+How the score decides what arrives:
+
+- **A low score, under 50, sends nothing.** The opening is stored, and `GET /analyses?level=low` lists it. If its score rises later, for example with a new profile, it arrives then.
+- **An opening waits for its score up to 30 minutes** since it was first seen, and then it goes out without one, so a failure of the AI never hides a job. An older one gets 30 minutes since the app finds that it needs an analysis: when you turn the analysis on, change the profile or restart, or when its posting is edited. So the stored ones do not go out all at once while they are being read.
+- **A summary waits until none of its openings is waiting,** so it arrives in one piece.
+- **Without the analysis nothing waits,** and the ones that already had a low score stay silent.
+- **Each job arrives once.** A score that arrives or changes after its message sends nothing.
 
 QA openings do not send alerts. They are stored, and `GET /openings?topic=qa` lists them.
 
@@ -186,7 +217,7 @@ The API looks every minute for open development, data or AI openings in Santa Cr
 
 - **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
 - **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
-- **Without the score in the alerts.** They go out as before, and do not wait for the analysis. For now the score is only in `GET /analyses`.
+- **The alerts wait for it,** up to 30 minutes. [What arrives](#get-the-alerts-on-telegram) explains it.
 
 ### Its limits
 
@@ -242,7 +273,7 @@ The AI does not give the score. It reads what a job asks for and says what the c
 | 2 or more years short, or senior or lead when no years are given        | 60      |
 | The job names no technology, so there is nothing to compare             | 70      |
 
-**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored.
+**Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert.
 
 **An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
 

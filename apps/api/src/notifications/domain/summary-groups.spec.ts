@@ -6,9 +6,15 @@ import {
 } from './summary-groups.js';
 
 /** `daysLeft` is null without a closing day. */
-const opening = (id: number, topic: AlertTopic, daysLeft: number | null) => ({
+const opening = (
+  id: number,
+  topic: AlertTopic,
+  daysLeft: number | null,
+  match: GroupedOpening['match'] = null,
+) => ({
   id,
   topic,
+  match,
   closes: daysLeft === null ? null : { on: 'invented', daysLeft },
 });
 
@@ -66,5 +72,42 @@ describe('groupSummary', () => {
       ['closing-soon', 2, 3, 1],
       ['development', 4, 5],
     ]);
+  });
+
+  describe('with scores', () => {
+    const apply = (score: number) => ({ score, level: 'apply' as const });
+    const attempt = (score: number) => ({ score, level: 'try' as const });
+
+    it('goes by level and score after the urgent ones, whatever the topic', () => {
+      expect(
+        idsOf([
+          opening(1, 'development', null),
+          opening(2, 'development', null, attempt(55)),
+          opening(3, 'data', null, attempt(60)),
+          opening(4, 'development', null, apply(80)),
+          opening(5, 'data', 20, apply(95)),
+          opening(6, 'development', null, apply(80)),
+          opening(7, 'development', 1, attempt(50)),
+          opening(8, 'data', null),
+        ]),
+      ).toEqual([
+        ['closing-soon', 7],
+        ['apply', 5, 4, 6],
+        ['try', 3, 2],
+        ['without-score', 1, 8],
+      ]);
+    });
+
+    it('goes by topic only when no opening has a score', () => {
+      expect(
+        idsOf([
+          opening(1, 'development', 1, apply(90)),
+          opening(2, 'development', null),
+        ]),
+      ).toEqual([
+        ['closing-soon', 1],
+        ['without-score', 2],
+      ]);
+    });
   });
 });
