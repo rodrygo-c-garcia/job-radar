@@ -2,11 +2,13 @@ import type { CollectSources } from '../../collection/application/collect-source
 import type { FindFirstOkRuns } from '../../collection/application/find-first-ok-runs.js';
 import type { FindSourceStates } from '../../collection/application/find-source-states.js';
 import type { ListOpenings } from '../../openings/application/list-openings.js';
+import { groupSameJobs } from '../../openings/application/same-job.js';
 import type { Alert } from '../domain/alert.js';
 import {
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
+  toldOpeningIds,
 } from '../domain/opening-alerts.js';
 import { findSourceAlerts, type SourceAlert } from '../domain/source-alerts.js';
 import type { AlertReporter } from './alert-reporter.js';
@@ -117,11 +119,50 @@ export class SendAlerts {
     const notified = await history.findNotifiedOpenings();
     const pending = items.filter(({ id }) => !notified.has(id));
     if (pending.length === 0) return [];
+
+    // A twin counts while it is open, even if today it would not be alerted.
+    // Nobody saw a rejected one.
+    const open = await listOpenings.execute({ status: 'open' });
+    const seen = open.items.filter(({ id }) =>
+      ['accepted', 'repeated'].includes(notified.get(id) ?? ''),
+    );
+    // Those first, so each one of them is in a different job or with its twin.
+    const jobs = groupSameJobs([...seen, ...pending]);
+    const isNotified = ([first]: (typeof jobs)[number]) =>
+      notified.has(first.id);
+    await this.saveRepeated(
+      jobs
+        .filter(isNotified)
+        .flatMap(([first, ...twins]) =>
+          twins
+            .filter(({ id }) => !notified.has(id))
+            .map(({ id }) => ({ id, notifiedId: first.id })),
+        ),
+    );
     return findOpeningAlerts({
-      pending,
+      pending: jobs.filter((job) => !isNotified(job)),
       firstOkRuns: await findFirstOkRuns.execute(),
       anyNotified: notified.size > 0,
     });
+  }
+
+  /** Openings of jobs that the candidate already knows from another source. */
+  private async saveRepeated(
+    repeated: readonly { id: number; notifiedId: number }[],
+  ): Promise<void> {
+    if (repeated.length === 0) return;
+    const { history, reporter, now } = this.dependencies;
+    const createdAt = now();
+    await history.saveOpenings(
+      repeated.map(({ id }) => ({
+        openingId: id,
+        status: 'repeated',
+        createdAt,
+      })),
+    );
+    for (const { id, notifiedId } of repeated) {
+      reporter.repeated(id, notifiedId);
+    }
   }
 
   private async findSourceAlerts(): Promise<SourceAlert[]> {
@@ -149,7 +190,11 @@ export class SendAlerts {
       );
     } else {
       await history.saveOpenings(
-        alert.openings.map(({ id }) => ({ openingId: id, status, createdAt })),
+        toldOpeningIds(alert).map((openingId) => ({
+          openingId,
+          status,
+          createdAt,
+        })),
       );
     }
     this.unsaved = null;

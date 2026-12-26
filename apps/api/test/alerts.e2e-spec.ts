@@ -305,7 +305,12 @@ describe('alerts with PostgreSQL', () => {
       { openingId: 1, status: 'rejected', createdAt: new Date() },
       { openingId: 2, status: 'accepted', createdAt },
     ]);
-    expect(await history.findNotifiedOpenings()).toEqual(new Set([1, 2]));
+    expect(await history.findNotifiedOpenings()).toEqual(
+      new Map([
+        [1, 'accepted'],
+        [2, 'accepted'],
+      ]),
+    );
     expect(
       await database.query(
         `SELECT kind, subject, status, created_at AS "createdAt"
@@ -336,6 +341,220 @@ describe('alerts with PostgreSQL', () => {
     await Promise.all([checking, closing]);
     app = undefined;
     expect(await saved()).toEqual(['opening 1 accepted']);
+  });
+
+  describe('of a job in two sources', () => {
+    const NEXOCORP = 'evaluar:nexocorp';
+    const TRABAJITO = 'trabajito';
+    const VALID = new Date('2099-01-16T23:59:59-04:00');
+
+    // Two real jobs, as each source publishes them.
+    const analyst = collected('analyst', {
+      title: 'SENIOR DATA ANALYST',
+      company: 'NEXOCORP',
+      location: 'SANTA CRUZ DE LA SIERRA',
+      url: 'https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
+    });
+    const analystTwin = collected('K62Y', {
+      title: 'Senior Data Analyst',
+      company: 'Farmacorp',
+      location: 'Santa Cruz',
+      closesAt: VALID,
+      postedAt: new Date('2026-02-28T12:00:00Z'),
+      url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
+    });
+    const intern = collected('intern', {
+      ...analyst,
+      externalId: 'intern',
+      title: 'PASANTE DE ECOMMERCE - IA',
+      url: 'https://nexocorp.evaluar.com/trabajo/pasante/',
+    });
+    const internTwin = collected('P4S4', {
+      ...analystTwin,
+      externalId: 'P4S4',
+      title: 'Pasante de Ecommerce - IA',
+      url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/pasante-de-ecommerce-ia-farmacorp-P4S4',
+    });
+    // Without an alert. They keep each source with an opening.
+    const cashier = collected('cashier', { title: 'CAJERO' });
+
+    const ANALYST_LINE =
+      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">SENIOR DATA ANALYST</a> – NEXOCORP, SANTA CRUZ DE LA SIERRA (publicada 01/03/2026, cierra 16/01/2099), también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>';
+    const ANALYST_MESSAGE = [
+      '<b>SENIOR DATA ANALYST</b>',
+      'Empresa: NEXOCORP',
+      'Ciudad: SANTA CRUZ DE LA SIERRA',
+      'Publicada: 01/03/2026',
+      'Cierra: 16/01/2099',
+      '',
+      'Ver la publicación original en:',
+      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">nexocorp.evaluar.com</a>',
+      '• <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+    ].join('\n');
+
+    /** Both sources are watched and something was notified before. */
+    async function watchBoth() {
+      const before = collected('before', { title: 'TESTER' });
+      await collectFrom(NEXOCORP, [cashier, before]);
+      await collectFrom(TRABAJITO, [cashier]);
+      await check();
+      telegram.mockClear();
+      await database.query('DELETE FROM job_opening WHERE external_id = $1', [
+        'before',
+      ]);
+    }
+
+    const openIds = async () => {
+      const rows: { id: string }[] = await database.query(
+        `SELECT external_id AS id FROM job_opening
+         WHERE closed_at IS NULL AND topic <> 'other' ORDER BY external_id`,
+      );
+      return rows.map(({ id }) => id);
+    };
+
+    it('has one line in the first summary, also after a restart', async () => {
+      await collectFrom(NEXOCORP, [analyst, intern]);
+      await collectFrom(TRABAJITO, [analystTwin]);
+      await check();
+      expect(messages()).toHaveLength(1);
+      expect(messages()[0]).toMatch(/^<b>Hay 2 vacantes abiertas/);
+      expect(messages()[0]).toContain(ANALYST_LINE);
+      const all = [
+        'opening analyst accepted',
+        'opening intern accepted',
+        'opening K62Y accepted',
+      ];
+      expect((await saved()).toSorted()).toEqual(all.toSorted());
+
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+    });
+
+    it('has one message with both links when it is found together', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      await collectFrom(TRABAJITO, [cashier, analystTwin]);
+      logged = [];
+      await check();
+      await check();
+      expect(messages()).toEqual([ANALYST_MESSAGE]);
+      expect(logged).toEqual([
+        expect.stringMatching(/^Alert sent: opening \d+\+\d+/),
+      ]);
+      expect(await saved()).toHaveLength(2);
+      expect(await openIds()).toHaveLength(2);
+    });
+
+    it('sends nothing for the twin that appears later', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      await check();
+      await start();
+      await collectFrom(TRABAJITO, [cashier, analystTwin]);
+      logged = [];
+      await check();
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+      expect((await saved()).toSorted()).toEqual([
+        'opening K62Y repeated',
+        'opening analyst accepted',
+      ]);
+      expect(logged.join('\n')).toMatch(
+        /Alert not needed: opening \d+ is the same job as \d+/,
+      );
+      expect(await openIds()).toHaveLength(2);
+    });
+
+    it('is not repeated in the summary of a source that joins later', async () => {
+      await collectFrom(NEXOCORP, [analyst, intern]);
+      await check();
+      const developer = collected('N3W1', { company: 'Batebol S.A.' });
+      await collectFrom(TRABAJITO, [analystTwin, internTwin, developer]);
+      await check();
+      await check();
+      expect(messages()).toHaveLength(2);
+      expect(messages()[1]).toMatch(/^<b>Hay 1 vacante abierta/);
+      expect(messages()[1]).toContain('DESARROLLADOR DE SOFTWARE N3W1');
+      expect((await saved()).toSorted()).toEqual([
+        'opening K62Y repeated',
+        'opening N3W1 accepted',
+        'opening P4S4 repeated',
+        'opening analyst accepted',
+        'opening intern accepted',
+      ]);
+    });
+
+    it('sends nothing at all when the new source only has repeated jobs', async () => {
+      await collectFrom(NEXOCORP, [analyst]);
+      await check();
+      await collectFrom(TRABAJITO, [analystTwin]);
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+    });
+
+    it('is told again when its twin closed before', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      await check();
+      await collectFrom(NEXOCORP, [cashier]);
+      await collectFrom(TRABAJITO, [cashier, analystTwin]);
+      await check();
+      expect(messages()).toHaveLength(2);
+      expect(messages()[1]).toContain('Empresa: Farmacorp');
+      expect(messages()[1]).not.toContain('nexocorp.evaluar.com');
+      expect((await saved()).toSorted()).toEqual([
+        'opening K62Y accepted',
+        'opening analyst accepted',
+      ]);
+    });
+
+    it('is still one message when Telegram fails and the app restarts', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      telegram.mockRejectedValueOnce(new TypeError('fetch failed'));
+      await check();
+      expect(await saved()).toEqual([]);
+
+      await start();
+      await collectFrom(TRABAJITO, [cashier, analystTwin]);
+      await check();
+      expect(messages().slice(1)).toEqual([ANALYST_MESSAGE]);
+      expect(await saved()).toHaveLength(2);
+    });
+
+    it('is saved whole when the app stops while its message is sent', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      await collectFrom(TRABAJITO, [cashier, analystTwin]);
+      const answer = defer<Response>();
+      telegram.mockReturnValueOnce(answer.promise);
+      const checking = check();
+      await vi.waitFor(() => expect(telegram).toHaveBeenCalled());
+      const closing = running().close();
+      answer.resolve(ACCEPTED());
+      await Promise.all([checking, closing]);
+      app = undefined;
+
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(1);
+      expect(await saved()).toHaveLength(2);
+    });
+
+    it('is told each time when it is another company, city or level', async () => {
+      await watchBoth();
+      await collectFrom(NEXOCORP, [cashier, analyst]);
+      await collectFrom(TRABAJITO, [
+        cashier,
+        { ...analystTwin, externalId: 'A', company: 'Batebol S.A.' },
+        { ...analystTwin, externalId: 'B', location: 'Cochabamba' },
+        { ...analystTwin, externalId: 'C', title: 'Data Analyst' },
+      ]);
+      await check();
+      expect(messages()).toHaveLength(4);
+    }, 10_000);
   });
 
   describe('of sources', () => {
@@ -516,7 +735,7 @@ describe('alerts with PostgreSQL', () => {
           { ...warning, kind: 'source-recovered' },
         ]),
       );
-      expect(await history.findNotifiedOpenings()).toEqual(new Set());
+      expect(await history.findNotifiedOpenings()).toEqual(new Map());
       expect(
         await database.query('SELECT DISTINCT subject FROM notification'),
       ).toEqual([{ subject: 'source:a 12' }]);

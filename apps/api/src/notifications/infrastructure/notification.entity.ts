@@ -21,8 +21,9 @@ export class NotificationEntity {
   @Column({ type: 'text' })
   subject: string;
 
+  /** Only an opening can be `repeated`: it was saved without a message. */
   @Column({ type: 'text' })
-  status: 'accepted' | 'rejected';
+  status: 'accepted' | 'rejected' | 'repeated';
 
   @Column({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

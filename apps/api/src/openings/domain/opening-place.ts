@@ -14,14 +14,18 @@ const ACCEPTED_CITIES = [
 
 /** Whether the opening is in an accepted city or can be done remotely. */
 export function isAcceptedPlace(opening: OpeningPlace): boolean {
-  return isInAcceptedCity(opening) || isRemoteWork(opening);
+  return findAcceptedCities(opening).length > 0 || isRemoteWork(opening);
 }
 
-function isInAcceptedCity({ country, location }: OpeningPlace): boolean {
+/** The accepted cities that the place names, always in the same order. */
+export function findAcceptedCities({
+  country,
+  location,
+}: Pick<OpeningPlace, 'country' | 'location'>): string[] {
   const place = normalizeText(location);
-  return ACCEPTED_CITIES.some(
+  return ACCEPTED_CITIES.filter(
     (accepted) =>
       accepted.country === country &&
       hasAny(place, [normalizeText(accepted.city)]),
-  );
+  ).map(({ city }) => city);
 }

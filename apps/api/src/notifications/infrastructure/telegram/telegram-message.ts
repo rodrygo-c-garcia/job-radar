@@ -40,10 +40,17 @@ function openingMessage(opening: AlertedOpening): string {
     city && `Ciudad: ${city}`,
     `Publicada: ${opening.postedOn}`,
     opening.closesOn && `Cierra: ${opening.closesOn}`,
-    `\n${link(opening.url, 'Ver la publicación original')}`,
+    `\n${links(opening)}`,
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** One for each source that publishes the job. */
+function links({ url, twins }: AlertedOpening): string {
+  if (twins.length === 0) return link(url, 'Ver la publicación original');
+  const sites = [url, ...twins.map((twin) => twin.url)].map(siteLink);
+  return ['Ver la publicación original en:', ...sites].join('\n• ');
 }
 
 function summaryMessage(openings: readonly AlertedOpening[]): string {
@@ -116,7 +123,14 @@ function summaryLine(opening: AlertedOpening): string {
     .join(', ');
   const closes = opening.closesOn ? `, cierra ${opening.closesOn}` : '';
   const dates = `(publicada ${opening.postedOn}${closes})`;
-  return `${title}${where && ` – ${where}`} ${dates}`;
+  const others = opening.twins.map(({ url }) => siteLink(url)).join(' y ');
+  return `${title}${where && ` – ${where}`} ${dates}${others && `, también en ${others}`}`;
+}
+
+/** Such as trabajito.com.bo, to tell apart the links of one job. */
+function siteLink(url: string): string {
+  const site = URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
+  return link(url, toHtml(site, IN_LINE.other));
 }
 
 /** `html` is already escaped. */

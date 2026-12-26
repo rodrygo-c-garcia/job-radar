@@ -2,9 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { createJobSources } from './job-sources.js';
 
 describe('createJobSources', () => {
-  it('has one source for each company of evaluar.com', () => {
+  it('has each company of evaluar.com and then Trabajito', () => {
     // Creating a source does not read it.
-    expect(createJobSources().map(({ id }) => id)).toEqual([
+    const sources = createJobSources({
+      storedOpenings: { execute: () => Promise.resolve([]) },
+      discardedTitles: { save: () => Promise.resolve() },
+      logger: { warn: () => undefined },
+      now: () => new Date(),
+    });
+    expect(sources.map(({ id }) => id)).toEqual([
       'evaluar:bancoganadero',
       'evaluar:bancoeconomico',
       'evaluar:nexocorp',
@@ -12,6 +18,7 @@ describe('createJobSources', () => {
       'evaluar:bnb',
       'evaluar:embol',
       'evaluar:grupokantutani',
+      'trabajito',
     ]);
   });
 });

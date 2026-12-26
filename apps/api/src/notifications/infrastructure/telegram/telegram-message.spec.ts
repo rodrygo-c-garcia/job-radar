@@ -17,6 +17,7 @@ function opening(changes: Partial<AlertedOpening> = {}): AlertedOpening {
     postedOn: '12/05/2026',
     closesOn: null,
     url: 'https://example.com/trabajo/1/',
+    twins: [],
     ...changes,
   };
 }
@@ -143,6 +144,67 @@ describe('toTelegramMessage', () => {
     expect(text.length).toBeLessThanOrEqual(MAX);
     expect(text).toContain('ANALISTA QA');
     expect(text).toMatch(/\n… y 1 más que no entra en este mensaje$/);
+  });
+
+  describe('of a job in two sources', () => {
+    const analyst = opening({
+      title: 'SENIOR DATA ANALYST',
+      company: 'NEXOCORP',
+      closesOn: '16/01/2027',
+      url: 'https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
+      twins: [
+        {
+          id: 2,
+          url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
+        },
+      ],
+    });
+
+    it('writes both links, each one with its site', () => {
+      expect(alone(analyst)).toBe(
+        [
+          '<b>SENIOR DATA ANALYST</b>',
+          'Empresa: NEXOCORP',
+          'Ciudad: SANTA CRUZ DE LA SIERRA',
+          'Publicada: 12/05/2026',
+          'Cierra: 16/01/2027',
+          '',
+          'Ver la publicación original en:',
+          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">nexocorp.evaluar.com</a>',
+          '• <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+        ].join('\n'),
+      );
+    });
+
+    it('writes one line of a summary and counts it as one', () => {
+      expect(summary([analyst])).toBe(
+        [
+          '<b>Hay 1 vacante abierta que puede interesarte</b>',
+          '',
+          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">SENIOR DATA ANALYST</a> – NEXOCORP, SANTA CRUZ DE LA SIERRA (publicada 12/05/2026, cierra 16/01/2027), también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+        ].join('\n'),
+      );
+    });
+
+    it('escapes both links', () => {
+      const url = 'https://example.com/?a=1&b="><i>';
+      const risky = { url, twins: [{ id: 2, url }] };
+      const escaped =
+        'href="https://example.com/?a=1&amp;b=&quot;&gt;&lt;i&gt;"';
+      for (const text of [alone(risky), summary([opening(risky)])]) {
+        expect(text.split(escaped)).toHaveLength(3);
+      }
+    });
+
+    it('fits in a message, and never cuts a line in two', () => {
+      const text = summary(Array.from({ length: 60 }, () => analyst));
+      expect(text.length).toBeLessThanOrEqual(MAX);
+      const lines = text.split('\n').filter((line) => line.startsWith('• '));
+      expect(lines.every((line) => line.endsWith('trabajito.com.bo</a>'))).toBe(
+        true,
+      );
+      expect(text).toContain(`… y ${60 - lines.length} más que no entran`);
+    });
   });
 
   describe('of sources', () => {
