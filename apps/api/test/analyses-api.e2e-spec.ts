@@ -1,0 +1,656 @@
+import type { Server } from 'node:http';
+import { Logger, type INestApplication } from '@nestjs/common';
+import request from 'supertest';
+import { DataSource } from 'typeorm';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import {
+  ANALYSIS_REPOSITORY,
+  type AnalysisRepository,
+} from '../src/analysis/application/ports/analysis-repository.port.js';
+import {
+  PROFILE_READER,
+  type ProfileReader,
+} from '../src/analysis/application/ports/profile-reader.port.js';
+import { GetCandidateProfileUseCase } from '../src/analysis/application/use-cases/get-candidate-profile.use-case.js';
+import { SaveAnalysisUseCase } from '../src/analysis/application/use-cases/save-analysis.use-case.js';
+import type { ProfileSources } from '../src/analysis/domain/candidate-profile.js';
+import type {
+  JobReading,
+  JobRequirement,
+} from '../src/analysis/domain/job-reading.js';
+import { SCORE_RULES } from '../src/analysis/domain/score-rules.js';
+import { GetOpeningUseCase } from '../src/openings/application/use-cases/get-opening.use-case.js';
+import {
+  type PublishedOpening,
+  RegisterOpeningsUseCase,
+} from '../src/openings/application/use-cases/register-openings.use-case.js';
+import { startTestApp } from './support/start-test-app.js';
+
+const FIRST = new Date('2026-03-10T07:00:00-04:00');
+const SECOND = new Date('2026-03-10T11:00:00-04:00');
+const THIRD = new Date('2026-03-10T15:00:00-04:00');
+
+function publish(
+  externalId: string,
+  changes: Partial<PublishedOpening> = {},
+): PublishedOpening {
+  return {
+    externalId,
+    title: 'DESARROLLADOR DE SOFTWARE',
+    company: 'Empresa Inventada',
+    location: 'COCHABAMBA',
+    country: 'BO',
+    remote: false,
+    description: 'Texto inventado.',
+    postedAt: new Date('2026-03-01T12:00:00Z'),
+    closesAt: null,
+    url: `https://example.com/${externalId}`,
+    ...changes,
+  };
+}
+
+const java: JobRequirement = {
+  text: 'Java',
+  kind: 'technology',
+  importance: 'required',
+  isMain: true,
+  status: 'met',
+  evidence: 'Java en Empresa Inventada',
+};
+
+const reading: JobReading = {
+  requirements: [java],
+  role: 'backend',
+  level: 'unknown',
+  yearsRequired: null,
+  isPaid: null,
+  reason: 'Pide lo que ya usa.',
+  warnings: ['Pide viajar'],
+  cvHighlights: ['Java'],
+  bestCase: 'tienda-inventada',
+};
+
+const partialJava: JobRequirement = { ...java, status: 'partial' };
+
+/** One reading for each score. */
+const READINGS = {
+  100: reading,
+  88: { ...reading, role: 'frontend' },
+  75: { ...reading, role: 'other' },
+  63: { ...reading, requirements: [partialJava] },
+  38: { ...reading, requirements: [partialJava], role: 'other' },
+} satisfies Record<number, JobReading>;
+
+const sources: ProfileSources = {
+  profile: {
+    target: 'Backend',
+    yearsOfExperience: 3,
+    degree: 'Titulada',
+    cities: ['Cochabamba'],
+    modalities: ['Remoto'],
+    strong: ['Java'],
+    domain: [],
+    alsoUsed: [],
+    familiarOnly: [],
+    notConfirmed: [],
+    limits: [],
+    languages: { spanish: 'Nativo', english: 'B1' },
+  },
+  cv: { experience: [], education: [], skills: [] },
+  portfolio: {
+    cases: [
+      {
+        name: 'Tienda Inventada',
+        year: '2024',
+        url: 'https://tienda.example.com/',
+        status: 'En uso',
+        role: 'Desarrollo',
+        stack: ['Java'],
+        planned: [],
+        summary: 'Una tienda.',
+        problem: 'Vender.',
+        decisions: [],
+        testing: null,
+        contribution: [],
+        outcome: 'Vende.',
+        lessons: 'Medir.',
+      },
+    ],
+  },
+};
+
+/** The same candidate one year later, without his case. */
+const newerSources: ProfileSources = {
+  ...sources,
+  profile: { ...sources.profile, yearsOfExperience: 4 },
+  portfolio: { cases: [] },
+};
+
+interface Item {
+  score: number;
+  level: string;
+  opening: { id: number; title: string };
+}
+
+describe('analyses API', () => {
+  let app: INestApplication<Server>;
+  let database: DataSource;
+  /** What the files of the candidate have now. */
+  let files: () => Promise<ProfileSources | null>;
+  let restoreLogger: () => void;
+  const logged = vi.fn();
+  const failed = vi.fn();
+
+  beforeAll(async () => {
+    app = await startTestApp();
+    database = app.get(DataSource);
+    const reader = app.get<ProfileReader>(PROFILE_READER, { strict: false });
+    vi.spyOn(reader, 'read').mockImplementation(() => files());
+  });
+
+  afterAll(async () => {
+    await app?.close();
+  });
+
+  beforeEach(async () => {
+    await database.query('DELETE FROM job_analysis');
+    await database.query('DELETE FROM job_opening');
+    files = () => Promise.resolve(sources);
+    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(logged);
+    const error = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(failed);
+    // Only these two: the reader of the profile stays replaced.
+    restoreLogger = () => {
+      log.mockRestore();
+      error.mockRestore();
+    };
+  });
+
+  afterEach(() => {
+    restoreLogger();
+    vi.clearAllMocks();
+  });
+
+  /** Stores the complete list of the only source, as a collection does. */
+  function register(openings: PublishedOpening[], now = FIRST) {
+    return app
+      .get(RegisterOpeningsUseCase, { strict: false })
+      .execute({ sourceId: 'source:a', openings, now });
+  }
+
+  async function idOf(externalId: string): Promise<number> {
+    const rows: { id: number }[] = await database.query(
+      'SELECT id FROM job_opening WHERE external_id = $1',
+      [externalId],
+    );
+    if (!rows[0]) throw new Error(`"${externalId}" is not stored`);
+    return rows[0].id;
+  }
+
+  /** Saves the reading of an opening, with what is stored of both now. */
+  async function analyze(
+    externalId: string,
+    job: JobReading = reading,
+    now = FIRST,
+  ) {
+    const opening = await app
+      .get(GetOpeningUseCase, { strict: false })
+      .execute(await idOf(externalId));
+    const profile = await app
+      .get(GetCandidateProfileUseCase, { strict: false })
+      .execute();
+    const repository = app.get<AnalysisRepository>(ANALYSIS_REPOSITORY, {
+      strict: false,
+    });
+    return new SaveAnalysisUseCase(repository, () => now).execute({
+      opening: opening!,
+      profile: profile!,
+      model: 'some-model',
+      reading: job,
+    });
+  }
+
+  function get(path: string) {
+    return request(app.getHttpServer()).get(path);
+  }
+
+  async function list(query = '') {
+    const { status, body } = await get(`/analyses${query}`);
+    expect(status, JSON.stringify(body)).toBe(200);
+    return body as {
+      items: Item[];
+      total: number;
+      limit: number;
+      offset: number;
+    };
+  }
+
+  async function scoresOf(query = '') {
+    return (await list(query)).items.map(({ score }) => score);
+  }
+
+  /** Stores one opening for each score, with its analysis. */
+  async function store(scores: (keyof typeof READINGS)[]) {
+    await register(scores.map((_, index) => publish(`${index + 1}`)));
+    for (const [index, score] of scores.entries()) {
+      await analyze(`${index + 1}`, READINGS[score]);
+    }
+  }
+
+  describe('GET /analyses', () => {
+    it('answers an empty page when nothing is analyzed', async () => {
+      await register([publish('1')]);
+      expect(await list()).toEqual({
+        items: [],
+        total: 0,
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    it('answers each analysis with the summary of its opening', async () => {
+      await register([
+        publish('1', { closesAt: new Date('2026-04-02T03:59:59Z') }),
+      ]);
+      await analyze('1');
+      expect(await list()).toEqual({
+        items: [
+          {
+            score: 100,
+            level: 'apply',
+            reason: 'Pide lo que ya usa.',
+            model: 'some-model',
+            analyzedAt: '2026-03-10T11:00:00.000Z',
+            isProfileOutdated: false,
+            isContentOutdated: false,
+            opening: {
+              id: await idOf('1'),
+              title: 'DESARROLLADOR DE SOFTWARE',
+              company: 'Empresa Inventada',
+              location: 'COCHABAMBA',
+              remote: false,
+              url: 'https://example.com/1',
+              postedAt: '2026-03-01T12:00:00.000Z',
+              closesAt: '2026-04-02T03:59:59.000Z',
+              topic: 'development',
+              acceptedPlace: true,
+              status: 'open',
+            },
+          },
+        ],
+        total: 1,
+        limit: 50,
+        offset: 0,
+      });
+    });
+
+    it('goes from the best score to the lowest, with the low ones', async () => {
+      await store([63, 100, 38, 88]);
+      expect(await scoresOf()).toEqual([100, 88, 63, 38]);
+    });
+
+    describe('pages', () => {
+      it('never repeat or lose one with equal scores', async () => {
+        await store([75, 75, 100, 75, 75]);
+        const ids = async (query: string) =>
+          (await list(query)).items.map(({ opening }) => opening.id);
+        const stored = await Promise.all(['3', '5', '4', '2', '1'].map(idOf));
+        expect(await list('?limit=2')).toMatchObject({
+          total: 5,
+          limit: 2,
+          offset: 0,
+        });
+        expect(await ids('?limit=2')).toEqual(stored.slice(0, 2));
+        expect(await ids('?limit=2&offset=2')).toEqual(stored.slice(2, 4));
+        expect(await ids('?limit=2&offset=4')).toEqual(stored.slice(4));
+      });
+
+      it('are empty past the end, with the same total', async () => {
+        await store([100]);
+        expect(await list('?offset=1')).toMatchObject({ items: [], total: 1 });
+      });
+    });
+
+    it.each([
+      ['?level=apply', [100, 75]],
+      ['?level=try', [63]],
+      ['?level=low', [38]],
+      ['?level=apply,low', [100, 75, 38]],
+      ['?level=low&level=try', [63, 38]],
+    ])('%s finds only those levels', async (query, expected) => {
+      await store([38, 63, 75, 100]);
+      const { items, total } = await list(query);
+      expect(items.map(({ score }) => score)).toEqual(expected);
+      expect(total).toBe(expected.length);
+    });
+
+    it('status is the one of the opening, open by default', async () => {
+      await store([100, 63]);
+      await register([publish('1')], SECOND);
+      expect(await scoresOf()).toEqual([100]);
+      expect(await scoresOf('?status=open')).toEqual([100]);
+      expect(await list('?status=closed')).toMatchObject({
+        items: [{ score: 63, opening: { status: 'closed' } }],
+        total: 1,
+      });
+      expect(await scoresOf('?status=all')).toEqual([100, 63]);
+      expect(await scoresOf('?status=all&level=try')).toEqual([63]);
+    });
+
+    it('keeps an opening that no longer passes the filters', async () => {
+      await store([100]);
+      await register(
+        [publish('1', { title: 'CAJERO', location: 'LA PAZ' })],
+        SECOND,
+      );
+      expect(await list()).toMatchObject({
+        items: [
+          {
+            isContentOutdated: true,
+            opening: { topic: 'other', acceptedPlace: false },
+          },
+        ],
+        total: 1,
+      });
+    });
+
+    it('has only the latest one of an opening, and filters by it', async () => {
+      await store([100]);
+      files = () => Promise.resolve(newerSources);
+      await analyze('1', READINGS[38], SECOND);
+      expect(await list()).toMatchObject({ items: [{ score: 38 }], total: 1 });
+      expect(await list('?level=apply')).toMatchObject({ items: [], total: 0 });
+    });
+
+    it('leaves out a reading that does not fit, and reports it', async () => {
+      await store([100, 88, 75]);
+      const damaged = await idOf('2');
+      await database.query(
+        `UPDATE job_analysis SET reading = '{"requirements": "hunter2"}'
+         WHERE opening_id = $1`,
+        [damaged],
+      );
+      // The total counts it, so the pages do not move.
+      expect(await list()).toMatchObject({
+        items: [{ score: 100 }, { score: 75 }],
+        total: 3,
+      });
+      expect((await get(`/analyses/${damaged}`)).status).toBe(404);
+      const text = failed.mock.calls.flat().join('\n');
+      expect(text).toContain(`of the opening ${damaged} is left out`);
+      expect(text).toContain('requirements: ');
+      expect(text).not.toContain('hunter2');
+    });
+
+    it.each([
+      ['?level=great', 'level'],
+      ['?level=apply,great', 'level'],
+      ['?level=', 'level'],
+      ['?status=pending', 'status'],
+      ['?status=', 'status'],
+      ['?limit=0', 'limit'],
+      ['?limit=101', 'limit'],
+      ['?limit=ten', 'limit'],
+      ['?offset=-1', 'offset'],
+      ['?offset=99999999999999999999', 'offset'],
+      ['?topic=qa', 'topic'],
+    ])('answers 400 to %s and names %s', async (query, name) => {
+      const { status, body } = await get(`/analyses${query}`);
+      expect(status).toBe(400);
+      expect(body).toEqual({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: [expect.stringMatching(new RegExp(`\\b${name}\\b`))],
+      });
+    });
+  });
+
+  describe('GET /analyses/:openingId', () => {
+    it('adds what explains the score and the address of the case', async () => {
+      await register([publish('1')]);
+      const degree: JobRequirement = {
+        text: 'Título en Sistemas',
+        kind: 'education',
+        importance: 'required',
+        isMain: false,
+        status: 'met',
+        evidence: 'Titulada',
+      };
+      await analyze('1', {
+        ...reading,
+        requirements: [java, degree],
+        level: 'senior',
+        yearsRequired: 5,
+      });
+      const { items } = await list();
+      const { status, body } = await get(`/analyses/${await idOf('1')}`);
+      expect(status).toBe(200);
+      expect(body).toEqual({
+        ...items[0],
+        score: 60,
+        level: 'try',
+        role: 'backend',
+        jobLevel: 'senior',
+        yearsRequired: 5,
+        isPaid: null,
+        groups: [
+          { name: 'technologies', points: 45, maximum: 45 },
+          { name: 'experience', points: 15, maximum: 25 },
+          { name: 'role', points: 15, maximum: 15 },
+          { name: 'conditions', points: 5, maximum: 5 },
+        ],
+        brakes: [{ name: 'above-his-experience', limit: 60 }],
+        requirements: [java, degree],
+        warnings: ['Pide viajar'],
+        cvHighlights: ['Java'],
+        bestCase: 'tienda-inventada',
+        bestCaseUrl: 'https://tienda.example.com/',
+      });
+    });
+
+    async function detail() {
+      const { status, body } = await get(`/analyses/${await idOf('1')}`);
+      expect(status, JSON.stringify(body)).toBe(200);
+      return body as object;
+    }
+
+    it('has no address without a best case', async () => {
+      await register([publish('1')]);
+      await analyze('1', { ...reading, bestCase: null });
+      expect(await detail()).toMatchObject({
+        bestCase: null,
+        bestCaseUrl: null,
+      });
+    });
+
+    it('answers the latest one, and tells when the profile changed', async () => {
+      await store([100]);
+      files = () => Promise.resolve(newerSources);
+      // The current profile does not have the case.
+      expect(await detail()).toMatchObject({
+        score: 100,
+        isProfileOutdated: true,
+        isContentOutdated: false,
+        bestCase: 'tienda-inventada',
+        bestCaseUrl: null,
+      });
+
+      await analyze('1', READINGS[63], SECOND);
+      expect(await detail()).toMatchObject({
+        score: 63,
+        isProfileOutdated: false,
+      });
+
+      // With the first profile again, the latest is still the other one.
+      files = () => Promise.resolve(sources);
+      expect(await detail()).toMatchObject({
+        score: 63,
+        isProfileOutdated: true,
+      });
+    });
+
+    it('replaces the one with the same versions, which is the latest', async () => {
+      await store([100]);
+      files = () => Promise.resolve(newerSources);
+      await analyze('1', READINGS[63], SECOND);
+      files = () => Promise.resolve(sources);
+      await analyze('1', READINGS[38], THIRD);
+      expect(await detail()).toMatchObject({
+        score: 38,
+        analyzedAt: THIRD.toISOString(),
+      });
+      expect(
+        await database.query('SELECT score FROM job_analysis ORDER BY score'),
+      ).toEqual([{ score: 38 }, { score: 63 }]);
+    });
+
+    it('tells when the posting changed, until it is analyzed again', async () => {
+      await store([100]);
+      await register(
+        [publish('1', { description: 'Texto inventado. Pide Go.' })],
+        SECOND,
+      );
+      expect(await detail()).toMatchObject({
+        score: 100,
+        isProfileOutdated: false,
+        isContentOutdated: true,
+      });
+      await analyze('1', READINGS[38], SECOND);
+      expect(await detail()).toMatchObject({
+        score: 38,
+        isContentOutdated: false,
+      });
+      expect(
+        await database.query('SELECT count(*)::int FROM job_analysis'),
+      ).toEqual([{ count: 2 }]);
+    });
+
+    it.each<[string, typeof files]>([
+      ['there is no profile', () => Promise.resolve(null)],
+      ['a file is wrong', () => Promise.reject(new Error('cv: wrong shape'))],
+    ])('answers without the profile when %s', async (_, read) => {
+      await store([100]);
+      files = read;
+      const expected = { score: 100, isProfileOutdated: null };
+      expect(await detail()).toMatchObject({ ...expected, bestCaseUrl: null });
+      expect(await list()).toMatchObject({ items: [expected] });
+    });
+
+    it('answers a closed opening too', async () => {
+      await store([100]);
+      await register([], SECOND);
+      expect(await detail()).toMatchObject({ opening: { status: 'closed' } });
+    });
+
+    it('answers 404 to an opening without analysis', async () => {
+      await register([publish('1')]);
+      const id = await idOf('1');
+      const { status, body } = await get(`/analyses/${id}`);
+      expect(status).toBe(404);
+      expect(body).toEqual({
+        statusCode: 404,
+        error: 'Not Found',
+        message: `No analysis has the opening id ${id}`,
+      });
+    });
+
+    it.each(['0', '2147483648'])(
+      'answers 404 when no opening has the id %s',
+      async (id) => {
+        expect((await get(`/analyses/${id}`)).status).toBe(404);
+      },
+    );
+
+    it.each(['abc', '1.5', '-1', '99999999999999999999'])(
+      'answers 400 when the id is "%s"',
+      async (id) => {
+        const { status, body } = await get(`/analyses/${id}`);
+        expect(status).toBe(400);
+        expect(body).toEqual({
+          statusCode: 400,
+          error: 'Bad Request',
+          message: [expect.stringMatching(/^openingId: /)],
+        });
+      },
+    );
+  });
+
+  describe('when the app starts', () => {
+    /** Closing waits for the work in the background. */
+    async function restart() {
+      await (await startTestApp()).close();
+    }
+
+    const stored = (): Promise<unknown> =>
+      database.query(
+        `SELECT score, level, rules_version FROM job_analysis
+         ORDER BY opening_id`,
+      );
+
+    const updates = () =>
+      logged.mock.calls
+        .map(([line]) => String(line))
+        .filter((line) => line.startsWith('The rules of the score changed'));
+
+    it('computes again the scores made with other rules', async () => {
+      await register([publish('1'), publish('2'), publish('3')]);
+      await analyze('1');
+      await analyze('2', { ...reading, yearsRequired: 5 });
+      await analyze('3');
+      await database.query(
+        `UPDATE job_analysis SET reading = '{}' WHERE opening_id = $1`,
+        [await idOf('3')],
+      );
+      // The years are the ones of each analysis, not the ones of now.
+      files = () => Promise.resolve(newerSources);
+
+      const { version, brakes } = SCORE_RULES;
+      SCORE_RULES.version = version + 1;
+      SCORE_RULES.brakes = { ...brakes, 'above-his-experience': 40 };
+      try {
+        await restart();
+        expect(await stored()).toEqual([
+          { score: 100, level: 'apply', rules_version: version + 1 },
+          { score: 40, level: 'low', rules_version: version + 1 },
+          { score: 100, level: 'apply', rules_version: version },
+        ]);
+        expect(updates()).toEqual([
+          'The rules of the score changed: 2 analyses computed again, 1 changed',
+        ]);
+        expect(failed.mock.calls.flat().join('\n')).toContain(
+          `of the opening ${await idOf('3')} is left out`,
+        );
+      } finally {
+        SCORE_RULES.version = version;
+        SCORE_RULES.brakes = brakes;
+      }
+    });
+
+    it('leaves the ones made with the current rules', async () => {
+      await store([100]);
+      await database.query('UPDATE job_analysis SET score = 1');
+      await restart();
+      expect(await stored()).toMatchObject([{ score: 1 }]);
+      expect(updates()).toEqual([]);
+    });
+  });
+
+  it('has no way to change an analysis', async () => {
+    await store([100]);
+    const path = `/analyses/${await idOf('1')}`;
+    const server = request(app.getHttpServer());
+    expect((await server.post('/analyses').send({})).status).toBe(404);
+    expect((await server.patch(path).send({})).status).toBe(404);
+    expect((await server.delete(path)).status).toBe(404);
+  });
+});
