@@ -70,6 +70,18 @@ describe('Sources', () => {
       sent.flush(aSource());
     });
 
+    it('keeps what the API has when an undo fails', async () => {
+      const off = aSource({ id: 'a:1', enabled: false });
+      sources.switch(first(), false);
+      request().flush(off);
+      // The list is read again, so the change is not needed any more.
+      await answer([off]);
+      toaster.toast()?.action?.run();
+      request().flush('', DOWN);
+      await settle();
+      expect(first().enabled).toBe(false);
+    });
+
     it('goes back when the API fails', async () => {
       sources.switch(first(), false);
       request().flush('', DOWN);

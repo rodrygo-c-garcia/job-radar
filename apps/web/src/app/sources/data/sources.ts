@@ -63,7 +63,8 @@ export class Sources {
       {
         name: 'Deshacer',
         run: () => {
-          void this.save(source, !enabled);
+          // The API has the change now, and the source was read before it.
+          void this.save({ ...source, enabled }, !enabled);
           this.toaster.show('Listo, quedó como antes');
         },
       },
