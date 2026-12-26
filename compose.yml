@@ -1,0 +1,39 @@
+name: job-radar
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: job_radar
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-job_radar}
+      POSTGRES_DB: job_radar
+    ports:
+      - '127.0.0.1:${POSTGRES_PORT:-5433}:5432'
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U job_radar -d job_radar']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      TZ: America/La_Paz
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgres://job_radar:${POSTGRES_PASSWORD:-job_radar}@db:5432/job_radar
+    ports:
+      - '127.0.0.1:${PORT:-3000}:3000'
+
+volumes:
+  db-data:

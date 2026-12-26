@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.angular/
+coverage/
+*.log
+
+# Private: secrets and the candidate profile
+.env
+.env.*
+!.env.example
+config/*.local.json
+
+# Private: project brief with personal details
+docs/PROJECT.md
