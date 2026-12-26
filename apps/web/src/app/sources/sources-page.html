@@ -1,0 +1,35 @@
+<div class="wide">
+  <header class="page-head waits-tag enters">
+    @if (summary(); as summary) {
+      <span class="tag" [class.urgent]="summary.hasProblems">
+        {{ summary.text }}
+      </span>
+    }
+    <h1>De dónde salen tus vacantes</h1>
+    <p>{{ summary()?.facts }}&nbsp;</p>
+  </header>
+
+  @if (sources.hasFailed()) {
+    <app-load-error
+      message="No pudimos leer las fuentes. Fijate que la API esté corriendo."
+      (retry)="sources.refresh()"
+    />
+  }
+
+  @if (sources.all(); as all) {
+    <ul class="cards">
+      @for (source of all; track source.id) {
+        <li class="enters" [style.--step]="$index">
+          <app-source-card [source]="source" [all]="all" [now]="now()" />
+        </li>
+      }
+    </ul>
+  } @else if (!sources.hasFailed()) {
+    <p class="visually-hidden" role="status">Leyendo las fuentes…</p>
+    <div class="cards appears-late" aria-hidden="true">
+      @for (place of [1, 2, 3, 4, 5, 6]; track place) {
+        <div class="card waiting"></div>
+      }
+    </div>
+  }
+</div>

@@ -16,5 +16,11 @@ export const routes: Routes = [
         (file) => file.OpeningDetail,
       ),
   },
+  {
+    path: 'fuentes',
+    title: 'Fuentes | Job Radar',
+    loadComponent: () =>
+      import('./sources/sources-page').then((file) => file.SourcesPage),
+  },
   { path: '**', redirectTo: 'vacantes' },
 ];

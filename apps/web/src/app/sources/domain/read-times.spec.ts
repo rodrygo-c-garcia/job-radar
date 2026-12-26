@@ -1,20 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { aRun, aSource } from '../../../testing/sources';
 import { lastReadText, nextReadText } from './read-times';
-import type { Source } from './source';
+import type { SourceRun } from './source';
 
 /** The 26th at 16:00 in Bolivia. */
 const now = new Date('2026-12-26T20:00:00.000Z');
 
-const source = (changes: Partial<Source> = {}): Source => ({
-  id: 'inventada',
-  name: 'empleos.example',
-  enabled: true,
-  lastRun: { status: 'ok', finishedAt: '2026-12-26T19:00:04.000Z' },
-  nextRunAt: '2026-12-26T23:00:00.000Z',
-  ...changes,
-});
-const readAt = (finishedAt: string, status: 'ok' | 'failed' | 'empty' = 'ok') =>
-  source({ lastRun: { status, finishedAt } });
+const source = aSource;
+const readAt = (finishedAt: string, status: SourceRun['status'] = 'ok') =>
+  source({ lastRun: aRun({ status, finishedAt }) });
 
 describe('lastReadText', () => {
   it.each([
@@ -62,5 +56,7 @@ describe('nextReadText', () => {
 
   it('says nothing when no site will be read', () => {
     expect(nextReadText([source({ nextRunAt: null })], now)).toBeNull();
+    // Turned off just now, so the API has not said it yet.
+    expect(nextReadText([source({ enabled: false })], now)).toBeNull();
   });
 });

@@ -11,8 +11,9 @@ export interface Reading<T> {
 export interface KeptReading<T> {
   /** The last good one, also while another is on its way or after it fails. */
   last: Signal<Reading<T> | null>;
+  isLoading: Signal<boolean>;
   hasFailed: Signal<boolean>;
-  /** Nothing is asked before the first time. */
+  /** Nothing is asked before the first time. It cancels the one on its way. */
   refresh: () => void;
 }
 
@@ -33,6 +34,7 @@ export function keptReading<T>(read: () => Observable<T>): KeptReading<T> {
   });
   return {
     last: last.asReadonly(),
+    isLoading: resource.isLoading,
     hasFailed: computed(() => resource.status() === 'error'),
     refresh: () => times.update((count) => count + 1),
   };

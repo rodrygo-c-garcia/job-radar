@@ -1,17 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { aJob, aMatch } from '../../../testing/openings';
+import { aJob, aMatch, anExplanation } from '../../../testing/openings';
 import { aPage, DOWN, openPanel } from '../../../testing/panel';
+import { aSource } from '../../../testing/sources';
 import { Toaster } from '../../core/toaster';
 import { Profile } from '../../profile/profile';
 
-const NEXT_READ = {
-  id: 'inventada',
-  name: 'empleos.example',
-  enabled: true,
+const NEXT_READ = aSource({
   lastRun: null,
   nextRunAt: '2020-01-01T00:00:00.000Z',
-};
+});
 const NEXT_TEXT = 'La próxima lectura es en unos minutos.';
 /** The day after tomorrow. */
 const soon = () => ({
@@ -20,11 +18,6 @@ const soon = () => ({
 const toastText = () => TestBed.inject(Toaster).toast()?.text;
 
 describe('Desk', () => {
-  it('is the home for now', async () => {
-    const { url } = await openPanel('/');
-    expect(url()).toBe('/vacantes');
-  });
-
   it('greets by name and says how many fit', async () => {
     const { api, answerList, settle, texts } = await openPanel('/vacantes');
     expect(texts('h1')).toEqual(['Hola.']);
@@ -277,6 +270,36 @@ describe('Desk', () => {
       await click('dialog button', 'Cancelar');
       api.expectNone('/api/openings/1/mark');
       expect(texts('h4')).toEqual(['Vacante 1']);
+    });
+
+    it('shows it in the two pages, whichever posting is open', async () => {
+      const twin = (id: number, other: number) =>
+        aJob(id, 90, {}, { sameJob: [{ openingId: other, url: '' }] });
+      const { answerList, api, click, go, markRequest, settle, texts } =
+        await openPanel('/vacantes');
+      await answerList([twin(2, 1)]);
+      await click('app-featured-job button', 'Me interesa');
+      markRequest(2).flush({ status: 'interested', reason: null });
+      await settle();
+
+      // The other posting, read before that change was saved.
+      await go('/vacantes/1');
+      const { match, ...rest } = twin(1, 2);
+      const mark = { status: 'interested', reason: null };
+      api
+        .expectOne('/api/analyses/1')
+        .flush({ ...anExplanation(), ...match, ...rest, mark });
+      await settle();
+      const pressed = '.actions [aria-pressed=true]';
+      expect(texts(pressed)).toEqual(['Me interesa']);
+      await click('.actions button', 'Ya me postulé');
+      markRequest(1).flush({ status: 'applied', reason: null });
+      await settle();
+
+      await go('/vacantes?ver=postuladas');
+      // The list of before, while it is read again.
+      expect(texts('.rows .state')).toEqual(['Sin fecha de cierre Postulada']);
+      expect(texts('h4')).toEqual(['Vacante 2']);
     });
 
     it('goes back when the API fails', async () => {

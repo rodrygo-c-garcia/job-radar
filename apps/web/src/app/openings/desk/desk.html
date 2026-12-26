@@ -9,10 +9,10 @@
       }
     </h1>
     @if (sources.lastRead(); as text) {
-      <p class="last-read caps">
+      <a class="last-read circle-link caps" routerLink="/fuentes">
         {{ text }}
-        <app-icon name="clock" />
-      </p>
+        <span class="circle"><app-icon name="clock" /></span>
+      </a>
     }
   </header>
 

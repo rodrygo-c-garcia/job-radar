@@ -1,5 +1,6 @@
 import {
   dateText,
+  dayAndHourText,
   daysBetween,
   hourText,
 } from '../../shared/domain/la-paz-time';
@@ -28,19 +29,11 @@ export function nextReadText(
   sources: readonly Source[],
   now: Date,
 ): string | null {
-  const times = sources.flatMap(({ nextRunAt }) =>
-    nextRunAt === null ? [] : Date.parse(nextRunAt),
+  const times = sources.flatMap(({ enabled, nextRunAt }) =>
+    enabled && nextRunAt !== null ? Date.parse(nextRunAt) : [],
   );
   if (times.length === 0) return null;
   const next = new Date(Math.min(...times));
-  return `La próxima lectura es ${whenText(next, now)}.`;
-}
-
-function whenText(next: Date, now: Date): string {
-  if (next <= now) return 'en unos minutos';
-  const days = daysBetween(now, next);
-  const hour = `a las ${hourText(next)}`;
-  if (days === 0) return `hoy ${hour}`;
-  if (days === 1) return `mañana ${hour}`;
-  return `el ${dateText(next, now)} ${hour}`;
+  const when = next <= now ? 'en unos minutos' : dayAndHourText(next, now);
+  return `La próxima lectura es ${when}.`;
 }

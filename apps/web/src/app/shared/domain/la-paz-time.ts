@@ -24,6 +24,25 @@ export function hourText(date: Date): string {
   return `${local.getUTCHours()}:${minutes}`;
 }
 
+/** "hoy", "ayer", "mañana" or "el 22 ene". */
+export function dayText(date: Date, now: Date): string {
+  switch (daysBetween(now, date)) {
+    case 0:
+      return 'hoy';
+    case -1:
+      return 'ayer';
+    case 1:
+      return 'mañana';
+    default:
+      return `el ${dateText(date, now)}`;
+  }
+}
+
+/** "hoy a las 7:05", or with the other days of `dayText`. */
+export function dayAndHourText(date: Date, now: Date): string {
+  return `${dayText(date, now)} a las ${hourText(date)}`;
+}
+
 function dayNumber(date: Date): number {
   return Math.floor(inBolivia(date).getTime() / DAY_MS);
 }
