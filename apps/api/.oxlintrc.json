@@ -51,6 +51,30 @@
               {
                 "regex": "^(typeorm|@nestjs/typeorm|cheerio|zod)(/|$)",
                 "message": "Libraries of the outer layers stay out of the application layer."
+              },
+              {
+                "regex": "\\.\\./[^./][^/]*/domain(/|$)",
+                "message": "A module uses another one only through its application."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "src/*/*.ts",
+        "src/*/infrastructure/**/*.ts",
+        "src/*/presentation/**/*.ts"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "\\.\\./[^./][^/]*/(domain|infrastructure|presentation)(/|$)",
+                "message": "A module uses another one only through its application."
               }
             ]
           }
