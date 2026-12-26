@@ -15,6 +15,7 @@ export interface ListedJob {
   lastModified: Date;
 }
 
+const SAME_SITE = /(^|\.)trabajito\.com\.bo$/;
 const JOBS_PATH = '/trabajo/';
 const JOB_PATH = /^\/trabajo\/([^/]+)\/([^/]+)-([A-Z0-9]{4,})$/;
 const lastmodSchema = z.iso.datetime({ offset: true });
@@ -32,9 +33,16 @@ export function readSitemap(xml: string): ListedJob[] {
 
   const jobs = new Map<string, ListedJob>();
   for (const element of $('urlset > url').toArray()) {
-    const url = URL.parse($(element).children('loc').text().trim());
-    if (url?.origin !== TRABAJITO_SITE) continue;
-    if (!url.pathname.startsWith(JOBS_PATH)) continue;
+    const loc = $(element).children('loc').text().trim();
+    const url = URL.parse(loc, TRABAJITO_SITE);
+    if (!url?.pathname.startsWith(JOBS_PATH)) continue;
+    if (!loc.startsWith(TRABAJITO_SITE + JOBS_PATH)) {
+      // Another way to write an address of this site: its job is not gone.
+      if (SAME_SITE.test(url.hostname)) {
+        throw new Error(`has an unexpected job address: ${loc}`);
+      }
+      continue;
+    }
     const lastmod = $(element).children('lastmod').text().trim();
     const job = readJob(url, lastmod);
     jobs.set(job.externalId, job);

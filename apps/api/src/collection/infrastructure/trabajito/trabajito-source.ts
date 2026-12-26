@@ -21,6 +21,8 @@ const COUNTRY = 'BO';
 /** The site uses it as a city. */
 const REMOTE_CITY = 'remoto';
 const GONE_STATUSES = [404, 410];
+/** The whole site asks to wait or is down. Another error is of that page. */
+const SITE_STATUSES = [429, 502, 503, 504];
 /** Fewer unreadable pages can be mistakes of those postings, not of the site. */
 const MIN_UNREADABLE = 3;
 /** Known pages to try when many of the new ones are unreadable. */
@@ -73,8 +75,8 @@ export class TrabajitoSource implements JobSource {
   }
 
   private async read(signal?: AbortSignal): Promise<CollectedOpening[]> {
-    const { storedOpenings, discardedTitles, now } = this.dependencies;
-    const stored = new Map<string, CollectedOpening>(
+    const { storedOpenings } = this.dependencies;
+    const stored = new Map(
       (await storedOpenings.execute(this.id)).map((opening) => [
         opening.externalId,
         opening,
@@ -101,15 +103,29 @@ export class TrabajitoSource implements JobSource {
       else if (opening) known.push(opening);
       else if (filtered === 'other-topic') discarded.push(job.url);
     }
-    await discardedTitles.save(this.id, discarded, now());
+    await this.recordDiscarded(discarded);
 
     const read = await this.readPages(toVisit, known, signal);
-    // A page that cannot be understood does not mean that its job closed.
+    // A page that cannot be understood does not mean that its job closed, nor
+    // that a closed one is open again.
     const kept = toVisit
       .filter((job) => this.pages.get(job.externalId)?.result === 'unreadable')
-      .flatMap((job) => stored.get(job.externalId) ?? []);
+      .flatMap((job) => stored.get(job.externalId) ?? [])
+      .filter(({ closedAt }) => closedAt === null);
     this.finishRead();
     return [...known, ...kept, ...read];
+  }
+
+  /** Only to measure the filter, so a problem here does not stop the read. */
+  private async recordDiscarded(urls: string[]): Promise<void> {
+    const { discardedTitles, logger, now } = this.dependencies;
+    try {
+      await discardedTitles.save(this.id, urls.map(removeEmails), now());
+    } catch (error) {
+      logger.warn(
+        `${this.id}: the discarded titles were not recorded: ${messageOf(error)}`,
+      );
+    }
   }
 
   private async readSitemap(signal?: AbortSignal): Promise<ListedJob[]> {
@@ -206,16 +222,18 @@ export class TrabajitoSource implements JobSource {
     const { response, body } = await this.request(job.url, job.url, signal);
     if (GONE_STATUSES.includes(response.status)) return 'gone';
 
-    // It is not followed: it could end in any page, even of another site.
-    const isRedirect = response.status >= 300 && response.status < 400;
-    if (response.status !== 200 && !isRedirect) {
+    if (SITE_STATUSES.includes(response.status)) {
       throw this.error(`${job.url} answered HTTP ${response.status}`);
     }
-    const posting = isRedirect ? null : readJobPosting(body);
+    // A redirect is not followed: it could end in any page, even of another
+    // site.
+    const isOk = response.status === 200;
+    const posting = isOk ? readJobPosting(body) : null;
     if (posting) return this.toOpening(job, posting);
-    this.dependencies.logger.warn(
-      `${this.id}: left out ${job.url}, it has no readable JobPosting`,
-    );
+    const reason = isOk
+      ? 'it has no readable JobPosting'
+      : `it answered HTTP ${response.status}`;
+    this.dependencies.logger.warn(`${this.id}: left out ${job.url}, ${reason}`);
     return 'unreadable';
   }
 
@@ -240,7 +258,7 @@ export class TrabajitoSource implements JobSource {
       externalId: job.externalId,
       title: removeEmails(htmlToText(posting.title)),
       company: removeEmails(htmlToText(posting.hiringOrganization?.name ?? '')),
-      location: address?.addressLocality ?? job.city,
+      location: removeEmails(address?.addressLocality ?? job.city),
       country: address?.addressCountry ?? COUNTRY,
       remote:
         posting.jobLocationType === 'TELECOMMUTE' || job.city === REMOTE_CITY,

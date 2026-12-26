@@ -26,6 +26,7 @@ describe('TrabajitoSource', () => {
   let site: FakeTrabajito;
   let stored: Opening[];
   let discarded: unknown[];
+  let recordError: Error | null;
   const logger = { warn: vi.fn() };
   let source: TrabajitoSource;
 
@@ -33,6 +34,7 @@ describe('TrabajitoSource', () => {
     site = new FakeTrabajito();
     stored = [];
     discarded = [];
+    recordError = null;
     logger.warn.mockReset();
     source = create();
   });
@@ -43,6 +45,7 @@ describe('TrabajitoSource', () => {
         storedOpenings: { execute: () => Promise.resolve(stored) },
         discardedTitles: {
           save: (...call) => {
+            if (recordError) return Promise.reject(recordError);
             discarded.push(call);
             return Promise.resolve();
           },
@@ -202,7 +205,6 @@ describe('TrabajitoSource', () => {
       site.publish(ENGINEER);
       site.sitemap = sitemapOf(
         job(`https://example.com/trabajo/${ANALYST}`),
-        job(`http://www.trabajito.com.bo/trabajo/${ANALYST}`),
         job(`${SITE}/trabajo/${ENGINEER}?utm_source=x#top`),
       );
       const [opening] = await source.fetchOpenings();
@@ -281,6 +283,21 @@ describe('TrabajitoSource', () => {
         'has a job with another kind of address',
         job(`${SITE}/trabajo/santa-cruz/ingeniero-de-software-glow`),
         /unexpected.*ingeniero-de-software-glow/,
+      ],
+      [
+        'has a job without www',
+        job(`https://trabajito.com.bo/trabajo/${ENGINEER}`),
+        /unexpected.*C4WJ/,
+      ],
+      [
+        'has a job without https',
+        job(`http://www.trabajito.com.bo/trabajo/${ENGINEER}`),
+        /unexpected.*C4WJ/,
+      ],
+      [
+        'has a job without a site',
+        job(`/trabajo/${ENGINEER}`),
+        /unexpected.*C4WJ/,
       ],
       [
         'has a job without a valid lastmod',
@@ -366,6 +383,49 @@ describe('TrabajitoSource', () => {
     expect(await source.fetchOpenings()).toHaveLength(4);
   });
 
+  it.each([403, 500])(
+    'leaves out one page that answers %i, and says it',
+    async (page) => {
+      site.publish(ANALYST, { page }).publish(ENGINEER);
+      expect(codes(await source.fetchOpenings())).toEqual(['C4WJ']);
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringMatching(new RegExp(`K62Y.*HTTP ${page}`)),
+      );
+    },
+  );
+
+  it('does not open again a closed job whose page is broken', async () => {
+    site.publish(ANALYST);
+    store(await source.fetchOpenings());
+    stored = stored.map((opening) => ({ ...opening, closedAt: NOW }));
+    site.publish(ANALYST, { lastmod: '2026-12-18T09:00:00Z', page: '<html>' });
+    expect(await source.fetchOpenings()).toEqual([]);
+  });
+
+  it('goes on when the discarded titles cannot be recorded', async () => {
+    site.publish(ANALYST).publish(CASHIER);
+    recordError = new Error('no table');
+    expect(await source.fetchOpenings()).toHaveLength(1);
+    expect(logger.warn).toHaveBeenCalledWith(
+      expect.stringContaining('no table'),
+    );
+  });
+
+  it('keeps no email of the place nor of a discarded address', async () => {
+    site
+      .publish(ANALYST, {
+        page: jobPage({
+          jobLocation: {
+            address: { addressLocality: 'Santa Cruz (ana@example.com)' },
+          },
+        }),
+      })
+      .publish('santa-cruz/cajero-ana@example.com-AB12');
+    const [opening] = await source.fetchOpenings();
+    expect(opening?.location).toBe('Santa Cruz ([email])');
+    expect(JSON.stringify(discarded)).not.toContain('@');
+  });
+
   describe('with only broken pages left to read', () => {
     const BROKEN = ['BD01', 'BD02', 'BD03'].map(
       (code) => `santa-cruz/tester-acme-${code}`,
@@ -411,7 +471,6 @@ describe('TrabajitoSource', () => {
       ['cannot be reached', new Error('no network'), /no network/],
       ['asks to wait', 429, /HTTP 429/],
       ['has a server error', 503, /HTTP 503/],
-      ['is forbidden', 403, /HTTP 403/],
     ])('%s, and the next attempt goes on from there', async (...args) => {
       const [, page, reason] = args;
       site
