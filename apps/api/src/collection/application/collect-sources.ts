@@ -1,4 +1,9 @@
-import { isDue, lastScheduledTime } from '../domain/collection-schedule.js';
+import {
+  COLLECTION_SCHEDULE,
+  isDue,
+  lastScheduledTime,
+} from '../domain/collection-schedule.js';
+import type { RunStatus } from '../domain/source-run.js';
 import type { CollectSource } from './collect-source.js';
 import type { CollectionReporter } from './collection-reporter.js';
 import type { JobSource } from './job-source.js';
@@ -6,8 +11,8 @@ import type { SourceRunRepository } from './source-run-repository.js';
 
 /** Collects the due sources, one after another and one collection at a time. */
 export class CollectSources {
-  /** Last visit of the sources whose run could not be saved. */
-  private readonly unsavedVisits = new Map<string, Date>();
+  /** When each source was visited without being able to save its run. */
+  private readonly unsavedVisits = new Map<string, Date[]>();
   private running: Promise<void> | null = null;
   private stopping = false;
 
@@ -52,6 +57,7 @@ export class CollectSources {
   }
 
   private async collect(source: JobSource): Promise<void> {
+    let unsavedVisit: Date | null = null;
     try {
       if (!(await this.isDue(source))) return;
       // It may have been asked to stop during the check above.
@@ -60,21 +66,34 @@ export class CollectSources {
         id: source.id,
         fetchOpenings: () => {
           // Only here: CollectSource can fail before it visits the site.
-          this.unsavedVisits.set(source.id, this.now());
+          unsavedVisit = this.now();
           return source.fetchOpenings();
         },
       });
-      this.unsavedVisits.delete(source.id);
+      unsavedVisit = null;
       this.reporter.collected(collection);
     } catch (error) {
+      if (unsavedVisit) this.addUnsavedVisit(source.id, unsavedVisit);
       this.reporter.historyFailed(source.id, error);
     }
   }
 
+  private addUnsavedVisit(sourceId: string, visit: Date): void {
+    const visits = [...(this.unsavedVisits.get(sourceId) ?? []), visit];
+    // Older ones cannot change whether the source is due.
+    this.unsavedVisits.set(
+      sourceId,
+      visits.slice(-COLLECTION_SCHEDULE.maxAttempts),
+    );
+  }
+
+  /** A visit whose run could not be saved counts as a failed one. */
   private async isDue(source: JobSource): Promise<boolean> {
     const since = lastScheduledTime(this.now());
-    const unsaved = this.unsavedVisits.get(source.id);
-    if (unsaved && unsaved >= since) return false;
-    return isDue(await this.runs.findStatusesSince(source.id, since));
+    const saved = await this.runs.findStatusesSince(source.id, since);
+    const unsaved = (this.unsavedVisits.get(source.id) ?? [])
+      .filter((visit) => visit >= since)
+      .map((): RunStatus => 'failed');
+    return isDue([...saved, ...unsaved]);
   }
 }

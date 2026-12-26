@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source and the schedule are ready; alerts come next.
+**Status:** phase 1 in progress. The evaluar.com adapter, the city and software filters, the storage of openings, the run history of each source, the schedule and the endpoints to read the openings are ready; alerts come next.
 
 ## Structure
 
@@ -48,6 +48,38 @@ pnpm dev
 `http://127.0.0.1:3000/health` answers `ok` when the API reaches the database. PostgreSQL uses port 5433 on your computer to avoid clashing with other projects.
 
 `pnpm dev` also collects from the live sites. Set `COLLECTION_ENABLED=false` when you do not need that.
+
+## Read the openings
+
+Two read-only endpoints answer in JSON. There is no login, so keep the API on your computer.
+
+- `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
+- `GET /openings/:id`: one opening with its description, or 404.
+
+Every parameter of the list is optional, and an opening must pass all the ones given:
+
+| Parameter    | Default | Use                                                                                          |
+| ------------ | ------- | -------------------------------------------------------------------------------------------- |
+| `topic`      | all     | `development`, `qa`, `data` (data and AI) or `other`. Several with commas, such as `qa,data` |
+| `city`       | all     | Part of the published place, whatever its case and accents                                   |
+| `status`     | `open`  | `open`, `closed` or `all`                                                                    |
+| `from`, `to` | none    | First and last posting day as `YYYY-MM-DD`, both included, in Bolivian time                  |
+| `limit`      | `50`    | Openings in the page, from 1 to 100                                                          |
+| `offset`     | `0`     | Openings to skip before the page                                                             |
+
+A wrong or unknown parameter answers 400 with its name. Times are ISO 8601 in UTC.
+
+The software openings in Santa Cruz:
+
+```bash
+curl 'http://127.0.0.1:3000/openings?topic=development,qa,data&city=santa%20cruz'
+```
+
+One opening, with an `id` from the list:
+
+```bash
+curl http://127.0.0.1:3000/openings/1
+```
 
 ## Settings
 

@@ -6,7 +6,9 @@ import {
 } from './normalize-text.js';
 
 /** `data` includes AI. `other` is not a software job. */
-export type OpeningTopic = 'development' | 'qa' | 'data' | 'other';
+export const OPENING_TOPICS = ['development', 'qa', 'data', 'other'] as const;
+
+export type OpeningTopic = (typeof OPENING_TOPICS)[number];
 
 export interface OpeningText {
   title: string;
