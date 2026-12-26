@@ -1,10 +1,12 @@
 import { Logger, Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { CountOpenOpenings } from '../openings/application/count-open-openings.js';
+import { FindStoredOpenings } from '../openings/application/find-stored-openings.js';
 import { RegisterOpenings } from '../openings/application/register-openings.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import { CollectSource } from './application/collect-source.js';
 import { CollectSources } from './application/collect-sources.js';
+import type { DiscardedTitleRepository } from './application/discarded-title-repository.js';
 import { FindFirstOkRuns } from './application/find-first-ok-runs.js';
 import { FindSourceStates } from './application/find-source-states.js';
 import type { JobSource } from './application/job-source.js';
@@ -12,6 +14,7 @@ import type { SourceRunRepository } from './application/source-run-repository.js
 import { DiscardedTitleEntity } from './infrastructure/discarded-title.entity.js';
 import { createJobSources } from './infrastructure/job-sources.js';
 import { SourceRunEntity } from './infrastructure/source-run.entity.js';
+import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
 import { TypeOrmDiscardedTitleRepository } from './infrastructure/typeorm-discarded-title-repository.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/typeorm-source-run-repository.js';
 import { CollectionLogger } from './presentation/collection-logger.js';
@@ -48,7 +51,20 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
       inject: [TypeOrmSourceRunRepository],
       useFactory: (runs: SourceRunRepository) => new FindFirstOkRuns(runs),
     },
-    { provide: JOB_SOURCES, useFactory: createJobSources },
+    {
+      provide: JOB_SOURCES,
+      inject: [FindStoredOpenings, TypeOrmDiscardedTitleRepository],
+      useFactory: (
+        storedOpenings: FindStoredOpenings,
+        discardedTitles: DiscardedTitleRepository,
+      ) =>
+        createJobSources({
+          storedOpenings,
+          discardedTitles,
+          logger: new Logger(TrabajitoSource.name),
+          now: () => new Date(),
+        }),
+    },
     {
       provide: FindSourceStates,
       inject: [JOB_SOURCES, TypeOrmSourceRunRepository],
