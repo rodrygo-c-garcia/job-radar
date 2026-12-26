@@ -23,6 +23,8 @@ const REMOTE_CITY = 'remoto';
 const GONE_STATUSES = [404, 410];
 /** Fewer unreadable pages can be mistakes of those postings, not of the site. */
 const MIN_UNREADABLE = 3;
+/** Known pages to try when many of the new ones are unreadable. */
+const MAX_KNOWN_TRIES = 3;
 
 export interface TrabajitoDependencies {
   storedOpenings: Pick<FindStoredOpenings, 'execute'>;
@@ -101,7 +103,7 @@ export class TrabajitoSource implements JobSource {
     }
     await discardedTitles.save(this.id, discarded, now());
 
-    const read = await this.readPages(toVisit, signal);
+    const read = await this.readPages(toVisit, known, signal);
     // A page that cannot be understood does not mean that its job closed.
     const kept = toVisit
       .filter((job) => this.pages.get(job.externalId)?.result === 'unreadable')
@@ -129,6 +131,7 @@ export class TrabajitoSource implements JobSource {
   /** The openings of these jobs, from the pages in memory or the site. */
   private async readPages(
     jobs: ListedJob[],
+    known: CollectedOpening[],
     signal?: AbortSignal,
   ): Promise<CollectedOpening[]> {
     this.forgetOldPages(jobs);
@@ -147,7 +150,8 @@ export class TrabajitoSource implements JobSource {
     const unreadable = results.filter((result) => result === 'unreadable');
     if (
       unreadable.length >= MIN_UNREADABLE &&
-      unreadable.length > openings.length
+      unreadable.length > openings.length &&
+      !(await this.canReadKnown(known, signal))
     ) {
       this.finishRead();
       throw this.error(
@@ -155,6 +159,24 @@ export class TrabajitoSource implements JobSource {
       );
     }
     return openings;
+  }
+
+  /**
+   * Whether a page that was read before is still readable. The broken postings
+   * are visited on every read and the good ones are not, so counting them does
+   * not tell a site that changed from a few mistakes.
+   */
+  private async canReadKnown(
+    known: CollectedOpening[],
+    signal?: AbortSignal,
+  ): Promise<boolean> {
+    for (const { url } of known.slice(0, MAX_KNOWN_TRIES)) {
+      await this.site.pause(signal);
+      const { response, body } = await this.request(url, url, signal);
+      if (GONE_STATUSES.includes(response.status)) continue;
+      return response.status === 200 && readJobPosting(body) !== null;
+    }
+    return false;
   }
 
   /** Leaves in memory only what is still pending and did not change. */

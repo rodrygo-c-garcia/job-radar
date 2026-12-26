@@ -366,6 +366,39 @@ describe('TrabajitoSource', () => {
     expect(await source.fetchOpenings()).toHaveLength(4);
   });
 
+  describe('with only broken pages left to read', () => {
+    const BROKEN = ['BD01', 'BD02', 'BD03'].map(
+      (code) => `santa-cruz/tester-acme-${code}`,
+    );
+
+    beforeEach(async () => {
+      site.publish(ANALYST).publish(ENGINEER).publish(PROGRAMMER);
+      store(await source.fetchOpenings());
+      for (const address of BROKEN) site.publish(address, { page: '<html>' });
+      site.takeVisits();
+    });
+
+    it('reads a known page again, and goes on when the site is fine', async () => {
+      expect(codes(await source.fetchOpenings())).toEqual([
+        'K62Y',
+        'C4WJ',
+        'GXV6',
+      ]);
+      expect(site.takeVisits()).toEqual(['sitemap', ...BROKEN, ANALYST]);
+    });
+
+    it('tries another known page when the first one is gone', async () => {
+      site.publish(ANALYST, { page: 404 });
+      expect(await source.fetchOpenings()).toHaveLength(3);
+      expect(site.takeVisits().slice(-2)).toEqual([ANALYST, ENGINEER]);
+    });
+
+    it('fails when the known page cannot be read either', async () => {
+      site.publish(ANALYST, { page: '<html>' });
+      expect(String(await failure())).toMatch(/3 of 3 job pages/);
+    });
+  });
+
   it('does not fail for one or two pages, even if they are the only ones', async () => {
     site
       .publish(ANALYST, { page: '<html>' })
