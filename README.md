@@ -392,7 +392,7 @@ curl -X PUT http://127.0.0.1:3000/openings/1/mark \
 - **To undo,** send the previous `status` and `reason`. With `new` it is as if you never marked it.
 - **It is yours, not of the site.** It stays when the posting changes, closes or opens again. It does not change the score, the analysis nor the alerts, and it is not the `status` of the opening, which says whether it is open.
 - **It is of the job.** The postings in `sameJob` always have the same mark: marking one, or undoing it, does it in all. One that arrives later has it too, and keeps it if the first one closes. When two jobs with different marks become one, the most recent change wins.
-- **Open and closed postings are not the same job,** as in the rest of the API, so each side keeps its mark and changes alone. If the closed one opens again, the most recent change is the one of both. A job published again after it closed starts as `new`.
+- **Open and closed postings are not the same job,** as in the rest of the API, so each side keeps its mark and changes alone. If the closed one opens again, the most recent change is the one of both. When both are closed they are one job again, and an older mark does not come back. A job published again after it closed starts as `new`.
 
 A wrong body answers 400, an unknown opening 404, and neither changes anything.
 

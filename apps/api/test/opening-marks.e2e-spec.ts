@@ -444,6 +444,23 @@ describe('marks of the openings', () => {
       expect(await markOf('b')).toEqual(NEW);
     });
 
+    it.each(['new', 'applied'])(
+      'keeps %s when both close and the first one opens again',
+      async (status) => {
+        await read('a', publish('a'));
+        await read('b', publish('b'));
+        await mark('a', 'interested');
+        await read('a');
+        await mark('b', status);
+        await read('b');
+        const shown = await markOf('a');
+        expect(shown).toMatchObject({ status });
+
+        await read('a', publish('a'));
+        expect(await markOf('a')).toEqual(shown);
+      },
+    );
+
     it('is not of a job published after the marked one closed', async () => {
       await read('a', publish('a'));
       const saved = await mark('a', 'discarded');
