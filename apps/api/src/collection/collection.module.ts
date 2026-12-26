@@ -38,7 +38,6 @@ import { SourceSettingOrmEntity } from './infrastructure/persistence/source-sett
 import { TypeOrmDiscardedTitleRepository } from './infrastructure/persistence/typeorm-discarded-title.repository.js';
 import { TypeOrmSourceRunRepository } from './infrastructure/persistence/typeorm-source-run.repository.js';
 import { TypeOrmSourceSettingRepository } from './infrastructure/persistence/typeorm-source-setting.repository.js';
-import { TrabajitoSource } from './infrastructure/trabajito/trabajito-source.js';
 import { CollectionLogger } from './infrastructure/collection-logger.js';
 import { ScheduledCollection } from './presentation/scheduled-collection.js';
 import { SourcesController } from './presentation/sources.controller.js';
@@ -107,7 +106,7 @@ const COLLECTION_REPORTER = Symbol('COLLECTION_REPORTER');
         createJobSources({
           storedOpenings,
           discardedTitles,
-          logger: new Logger(TrabajitoSource.name),
+          logger: new Logger('JobSources'),
           now: () => new Date(),
         }),
     },

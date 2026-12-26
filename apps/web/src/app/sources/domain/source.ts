@@ -13,6 +13,8 @@ export interface SourceRun {
 export interface Source {
   id: string;
   name: string;
+  /** The page of its jobs, when it is not `https://<name>`. */
+  url?: string;
   enabled: boolean;
   /** Whatever its result. Null when it was never read. */
   lastRun: SourceRun | null;

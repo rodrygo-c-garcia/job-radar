@@ -56,6 +56,31 @@ describe('SourcesPage', () => {
     );
   });
 
+  it('opens the page of the jobs when it is not in the name', async () => {
+    const { answerSources, page } = await openPanel('/fuentes');
+    await answerSources([
+      aSource({ name: 'uno.example', url: 'https://www.uno.example/empleos' }),
+    ]);
+    const link = page.querySelector<HTMLAnchorElement>('h2 a');
+    expect(link?.href).toBe('https://www.uno.example/empleos');
+    expect(link?.textContent).toContain('uno');
+    expect(link?.textContent).toContain('.example');
+  });
+
+  it('has a building for a company, and a globe for a site of many', async () => {
+    const { answerSources, page } = await openPanel('/fuentes');
+    await answerSources([
+      aSource({ id: 'evaluar:uno', name: 'uno.evaluar.com' }),
+      aSource({ id: 'dos', name: 'dos.example' }),
+      aSource({ id: 'trabajito', name: 'trabajito.com.bo' }),
+    ]);
+    const icons = [...page.querySelectorAll('.kind app-icon')].map(
+      (icon) => icon.innerHTML,
+    );
+    expect(icons[1]).toBe(icons[0]);
+    expect(icons[2]).not.toBe(icons[0]);
+  });
+
   it('turns one off at once', async () => {
     const { answerSources, api, click, texts } = await openPanel('/fuentes');
     await answerSources([aSource({ id: 'a' })]);
