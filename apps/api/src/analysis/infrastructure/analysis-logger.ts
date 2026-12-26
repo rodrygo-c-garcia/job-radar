@@ -46,18 +46,20 @@ export class AnalysisLogger implements AnalysisReporter {
   }
 
   failed(
-    openingIds: readonly number[],
+    openingId: number,
     kind: ReadingFailureKind,
     reason: string,
     attemptsLeft: number,
   ): void {
-    const next =
-      attemptsLeft > 0
-        ? `Attempts left: ${attemptsLeft}`
-        : 'It is not tried again';
-    this.logger.warn(
-      `Opening ${openingIds.join('+')} not analyzed (${kind}). ${oneLine(reason)}. ${next}`,
-    );
+    let next = `Attempts left: ${attemptsLeft}`;
+    if (attemptsLeft === 0) next = 'It is tried again within 4 days';
+    if (kind === 'refused') next = 'It is not tried again';
+    this.notAnalyzed(openingId, kind, reason, next);
+  }
+
+  serviceFailed(openingId: number, reason: string, waitMs: number): void {
+    const next = `The next request is in ${waitMs / 60_000} min`;
+    this.notAnalyzed(openingId, 'temporary', reason, next);
   }
 
   settingsFailed(reason: string): void {
@@ -69,6 +71,17 @@ export class AnalysisLogger implements AnalysisReporter {
   dayFull(maxPerDay: number): void {
     this.logger.warn(
       `The analysis waits until tomorrow: it made its ${maxPerDay} requests of today`,
+    );
+  }
+
+  private notAnalyzed(
+    openingId: number,
+    kind: ReadingFailureKind,
+    reason: string,
+    next: string,
+  ): void {
+    this.logger.warn(
+      `Opening ${openingId} not analyzed (${kind}). ${oneLine(reason)}. ${next}`,
     );
   }
 }

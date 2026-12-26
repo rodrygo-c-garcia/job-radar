@@ -15,12 +15,16 @@ export interface AnalysisReporter {
   /** Without a request. Both ids are equal when a change was undone. */
   reused(openingId: number, readOpeningId: number): void;
 
+  /** The problem is of this opening. */
   failed(
-    openingIds: readonly number[],
-    kind: Exclude<ReadingFailureKind, 'settings'>,
+    openingId: number,
+    kind: Extract<ReadingFailureKind, 'invalid' | 'refused'>,
     reason: string,
     attemptsLeft: number,
   ): void;
+
+  /** For a while. Every opening waits this time. */
+  serviceFailed(openingId: number, reason: string, waitMs: number): void;
 
   /** Nothing works until somebody acts. Once for each problem. */
   settingsFailed(reason: string): void;

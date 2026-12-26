@@ -73,13 +73,24 @@ describe('AnalysisLogger', () => {
   });
 
   it('says how many attempts are left', () => {
-    logger.failed([9, 7], 'temporary', 'Gemini did\nnot answer', 2);
-    logger.failed([7], 'refused', 'Blocked', 0);
+    logger.failed(9, 'invalid', 'Not a\nreading', 2);
+    logger.failed(9, 'invalid', 'Not a reading', 0);
+    logger.failed(7, 'refused', 'Blocked', 0);
     expect(warn.mock.calls).toEqual([
+      ['Opening 9 not analyzed (invalid). Not a reading. Attempts left: 2'],
       [
-        'Opening 9+7 not analyzed (temporary). Gemini did not answer. Attempts left: 2',
+        'Opening 9 not analyzed (invalid). Not a reading. It is tried again within 4 days',
       ],
       ['Opening 7 not analyzed (refused). Blocked. It is not tried again'],
+    ]);
+  });
+
+  it('says how long everything waits for the service', () => {
+    logger.serviceFailed(7, 'Gemini did not answer in time', 600_000);
+    expect(warn.mock.calls).toEqual([
+      [
+        'Opening 7 not analyzed (temporary). Gemini did not answer in time. The next request is in 10 min',
+      ],
     ]);
   });
 

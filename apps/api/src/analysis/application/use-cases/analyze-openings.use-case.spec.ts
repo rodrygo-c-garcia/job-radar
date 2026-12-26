@@ -110,6 +110,8 @@ const fail = (
 /** The analyses and the requests, as the database keeps them. */
 class Database implements AttemptHistory {
   analyses: Analysis[] = [];
+  /** Openings whose readings are damaged until they are saved again. */
+  damaged = new Set<number>();
   attempts: (NewAttempt & StoredAttempt & { tokens: TokenUsage | null })[] = [];
   /** Rejects the next calls with this error. */
   startError: Error | null = null;
@@ -118,6 +120,7 @@ class Database implements AttemptHistory {
 
   async save(analysis: Analysis): Promise<void> {
     if (this.saveError) throw this.saveError;
+    this.damaged.delete(analysis.openingId);
     this.analyses = [
       ...this.analyses.filter((one) => !isSame(one, analysis)),
       analysis,
@@ -129,7 +132,12 @@ class Database implements AttemptHistory {
     find: async (versions: Parameters<typeof isSame>[0]) =>
       this.analyses.find((one) => isSame(one, versions)) ?? null,
     findVersions: async (ids: readonly number[]) =>
-      this.analyses.filter(({ openingId }) => ids.includes(openingId)),
+      this.analyses
+        .filter(({ openingId }) => ids.includes(openingId))
+        .map((one) => ({
+          ...one,
+          isReadable: !this.damaged.has(one.openingId),
+        })),
   };
 
   async start(attempt: NewAttempt): Promise<number> {
@@ -147,11 +155,20 @@ class Database implements AttemptHistory {
     Object.assign(this.attempts[id]!, { result, tokens });
   }
 
-  async find(ids: readonly number[], version: string) {
+  async find(ids: readonly number[], version: string, usedModel: string) {
     return this.attempts.filter(
-      ({ openingId, profileVersion }) =>
-        ids.includes(openingId) && profileVersion === version,
+      ({ openingId, profileVersion, model }) =>
+        ids.includes(openingId) &&
+        profileVersion === version &&
+        model === usedModel,
     );
+  }
+
+  async findSinceWorked() {
+    const last = this.attempts.findLastIndex(({ result }) =>
+      ['read', 'invalid', 'refused'].includes(result),
+    );
+    return this.attempts.slice(last + 1);
   }
 
   async countSince(time: Date): Promise<number> {
@@ -177,6 +194,7 @@ describe('AnalyzeOpeningsUseCase', () => {
   let now: Date;
   let collection: { isRunning: boolean };
   let profileVersion: string;
+  let model: string;
   /** The openings asked for, in order. */
   let asked: number[];
   let events: string[];
@@ -189,6 +207,7 @@ describe('AnalyzeOpeningsUseCase', () => {
     now = START;
     collection = { isRunning: false };
     profileVersion = 'p1';
+    model = 'some-model';
     asked = [];
     events = [];
     answer = async () => read();
@@ -198,7 +217,7 @@ describe('AnalyzeOpeningsUseCase', () => {
   /** Again, it is a restart: only the database remembers. */
   function create(): AnalyzeOpeningsUseCase {
     const reader: JobReader = {
-      model: 'some-model',
+      model,
       read: (content, _, stop) => {
         // The attempt goes first, so the request is counted whatever happens.
         expect(database.attempts.at(-1)?.result).toBe('unfinished');
@@ -238,8 +257,10 @@ describe('AnalyzeOpeningsUseCase', () => {
             `analyzed ${ids.join('+')} ${score} ${level} ${JSON.stringify(corrections)} ${tokens?.input}`,
           ),
         reused: (id, from) => events.push(`reused ${id} from ${from}`),
-        failed: (ids, kind, reason, left) =>
-          events.push(`failed ${ids.join('+')} ${kind} ${reason} ${left}`),
+        failed: (id, kind, reason, left) =>
+          events.push(`failed ${id} ${kind} ${reason} ${left}`),
+        serviceFailed: (id, reason, waitMs) =>
+          events.push(`service ${id} ${reason} ${waitMs / MINUTE_MS}`),
         settingsFailed: (reason) => events.push(`settings ${reason}`),
         dayFull: (max) => events.push(`day full ${max}`),
       },
@@ -473,18 +494,28 @@ describe('AnalyzeOpeningsUseCase', () => {
       expect(asked).toEqual([9, 10]);
     });
 
-    it('share their attempts', async () => {
+    it('have their own attempts, and one that can be tried is enough', async () => {
       openings = [twin(7, 'source:a')];
+      answer = async () => fail('refused');
+      await round();
+      openings = [...openings, twin(5, 'source:b')];
+      answer = async () => read();
+      await round();
+      expect(asked).toEqual([7, 5]);
+      // The reading is also of the one that was refused.
+      expect(isUpToDate(7) && isUpToDate(5)).toBe(true);
+    });
+
+    it('go on with the other one when the attempts of one are over', async () => {
+      openings = [twin(9, 'source:b'), twin(7, 'source:a')];
       answer = async () => fail('invalid');
-      await round();
-      openings = [twin(9, 'source:b'), ...openings];
-      later(59 * SECOND_MS);
-      await round();
-      expect(asked).toEqual([7]);
-      later(SECOND_MS);
-      await round();
-      expect(asked).toEqual([7, 9]);
-      expect(events.at(-1)).toBe('failed 9+7 invalid invalid 2');
+      for (let hour = 0; hour < 10; hour++) {
+        await round();
+        later(HOUR_MS);
+      }
+      expect(asked.toSorted((one, other) => one - other)).toEqual([
+        7, 7, 7, 7, 9, 9, 9, 9,
+      ]);
     });
   });
 
@@ -502,14 +533,18 @@ describe('AnalyzeOpeningsUseCase', () => {
         await round();
         expect(asked).toHaveLength(before + 1);
       }
-      later(30 * DAY_MS);
+      expect(events.map((one) => one.at(-1))).toEqual(['3', '2', '1', '0']);
+      // Until the end of the third day after it.
+      now = new Date('2026-03-13T23:59:59-04:00');
       await round();
       expect(asked).toHaveLength(4);
-      expect(events.map((one) => one.at(-1))).toEqual(['3', '2', '1', '0']);
-      expect(database.analyses).toEqual([]);
+      later(SECOND_MS);
+      answer = async () => read();
+      await round();
+      expect(analyzedIds()).toEqual([7]);
     });
 
-    it('start again with another content or profile', async () => {
+    it('start again with another content, profile or model', async () => {
       answer = async () => fail('refused');
       await round();
       await round();
@@ -521,6 +556,10 @@ describe('AnalyzeOpeningsUseCase', () => {
       useCase = create();
       await round();
       expect(asked).toHaveLength(3);
+      model = 'other-model';
+      useCase = create();
+      await round();
+      expect(asked).toHaveLength(4);
     });
 
     it.each(['invalid', 'refused'] as const)(
@@ -552,7 +591,7 @@ describe('AnalyzeOpeningsUseCase', () => {
       later(MINUTE_MS);
       answer = async () => read();
       await round();
-      expect(asked).toEqual([9, 9, 7]);
+      expect(asked).toEqual([9, 7, 9]);
     });
 
     it('count when the answer is lost before it is saved', async () => {
@@ -590,6 +629,112 @@ describe('AnalyzeOpeningsUseCase', () => {
     });
   });
 
+  describe('an outage of the service', () => {
+    const newest = (count: number) =>
+      Array.from({ length: count }, (_, index) => stored(count - index));
+
+    /** A round each minute, with a restart before each one. */
+    async function simulate(outageMinutes: number, pending: number) {
+      openings = newest(pending);
+      const end = now.getTime() + outageMinutes * MINUTE_MS;
+      const failedAt: number[] = [];
+      answer = async () => {
+        if (now.getTime() >= end) return read();
+        failedAt.push((now.getTime() - START.getTime()) / MINUTE_MS);
+        return fail('temporary');
+      };
+      let minutes = 0;
+      for (; database.analyses.length < pending; minutes++) {
+        expect(minutes).toBeLessThan(outageMinutes + 61);
+        useCase = create();
+        await round();
+        later(MINUTE_MS);
+      }
+      // The first minute after the outage in which all are analyzed.
+      return { failedAt, readAt: minutes - 1 };
+    }
+
+    it.each([
+      [72, [0, 1, 11, 71], 131],
+      [120, [0, 1, 11, 71], 131],
+      [
+        12 * 60,
+        [0, 1, 11, 71, 131, 191, 251, 311, 371, 431, 491, 551, 611, 671],
+        731,
+      ],
+    ])(
+      'of %i minutes costs the same with 1 or 40, and all end analyzed',
+      async (minutes, failedAt, readAt) => {
+        expect(await simulate(minutes, 1)).toEqual({ failedAt, readAt });
+        database = new Database();
+        now = START;
+        asked = [];
+        expect(await simulate(minutes, 40)).toEqual({ failedAt, readAt });
+        expect(new Set(analyzedIds()).size).toBe(40);
+        expect(asked).toHaveLength(failedAt.length + 40);
+      },
+    );
+
+    it('starts the waits again after a request works', async () => {
+      openings = newest(2);
+      answer = async () => fail('temporary');
+      await round();
+      later(MINUTE_MS);
+      await round();
+      later(10 * MINUTE_MS);
+      answer = async (id) => (id === 2 ? read() : fail('temporary'));
+      await round();
+      expect(asked).toEqual([2, 1, 2, 1]);
+      expect(events.filter((one) => one.startsWith('service'))).toEqual([
+        'service 2 temporary 1',
+        'service 1 temporary 10',
+        'service 1 temporary 1',
+      ]);
+    });
+
+    it('does not let one that always fails stop the rest', async () => {
+      openings = newest(5);
+      answer = async (id) => (id === 5 ? fail('temporary') : read());
+      await round();
+      later(MINUTE_MS);
+      await round();
+      expect(asked).toEqual([5, 4, 3, 2, 1, 5]);
+      for (let day = 0; day < 5 * 24; day++) {
+        later(HOUR_MS);
+        await round();
+      }
+      openings = [...openings, stored(6)];
+      later(HOUR_MS);
+      await round();
+      expect(analyzedIds()).toContain(6);
+    });
+
+    it('does not stop what needs no request', async () => {
+      openings = [twin(7, 'source:a')];
+      await round();
+      openings = [stored(9), ...openings];
+      answer = async () => fail('temporary');
+      await round();
+      openings = [...openings, twin(5, 'source:b')];
+      await round();
+      expect(asked).toEqual([7, 9]);
+      expect(isUpToDate(5)).toBe(true);
+    });
+  });
+
+  describe('a damaged reading', () => {
+    it('is asked again once', async () => {
+      await round();
+      database.damaged.add(7);
+      later(MINUTE_MS);
+      await round();
+      later(HOUR_MS);
+      await round();
+      expect(asked).toEqual([7, 7]);
+      expect(database.damaged.size).toBe(0);
+    });
+  });
+
   describe('a failure of the settings', () => {
     beforeEach(() => {
       openings = [stored(9), stored(7)];
@@ -605,7 +750,8 @@ describe('AnalyzeOpeningsUseCase', () => {
         later(HOUR_MS);
         await round();
       }
-      expect(asked).toEqual([9, 9, 9, 9, 9, 9]);
+      // Another one each time, in case only the first one causes it.
+      expect(asked).toEqual([9, 7, 9, 7, 9, 7]);
       expect(events).toEqual(['settings wrong key']);
 
       // It was not an attempt of the opening.
@@ -622,6 +768,34 @@ describe('AnalyzeOpeningsUseCase', () => {
       );
     });
 
+    it('that only one opening causes does not stop the rest', async () => {
+      openings = [stored(9), stored(8), stored(7), stored(6)];
+      answer = async (id) => (id === 9 ? fail('settings') : read());
+      await round();
+      later(HOUR_MS);
+      await round();
+      expect(asked).toEqual([9, 8, 7, 6, 9]);
+
+      // Nor when the rest already failed for a while.
+      openings = [stored(9), stored(5), stored(4)];
+      const answers = [fail('temporary'), fail('temporary')];
+      answer = async (id) =>
+        id === 9 ? fail('settings') : (answers.shift() ?? read());
+      for (let hour = 0; hour < 5; hour++) {
+        later(HOUR_MS);
+        await round();
+      }
+      expect(isUpToDate(5) && isUpToDate(4)).toBe(true);
+    });
+
+    it('goes again to the only opening', async () => {
+      openings = [stored(9)];
+      await round();
+      later(HOUR_MS);
+      await round();
+      expect(asked).toEqual([9, 9]);
+    });
+
     it('waits also when its attempt cannot be saved', async () => {
       database.finishError = new Error('no database');
       await expect(round()).rejects.toThrow();
@@ -635,7 +809,7 @@ describe('AnalyzeOpeningsUseCase', () => {
       useCase = create();
       answer = async () => read();
       await round();
-      expect(analyzedIds()).toEqual([9, 7]);
+      expect(analyzedIds()).toEqual([7, 9]);
     });
   });
 
@@ -752,7 +926,7 @@ describe('AnalyzeOpeningsUseCase', () => {
       await useCase.stop(10);
       await running;
       expect(results()).toEqual(['temporary']);
-      expect(events).toEqual(['failed 9 temporary stopped 3']);
+      expect(events).toEqual(['service 9 stopped 1']);
     });
 
     it('can stop when nothing runs', async () => {

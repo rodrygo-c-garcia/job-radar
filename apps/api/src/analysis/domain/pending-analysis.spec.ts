@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import {
-  type AnalysisVersions,
+  type StoredVersions,
   type ComparedOpening,
   findMissing,
 } from './pending-analysis.js';
 
-/** An analysis as "opening profile content", such as "7 p1 c1". */
-const made = (text: string): AnalysisVersions => {
-  const [id, profileVersion = '', contentVersion = ''] = text.split(' ');
-  return { openingId: Number(id), profileVersion, contentVersion };
+/** An analysis as "opening profile content", such as "7 p1 c1", or "7 p1 c1 damaged". */
+const made = (text: string): StoredVersions => {
+  const [id, profileVersion = '', contentVersion = '', damaged] =
+    text.split(' ');
+  return {
+    openingId: Number(id),
+    profileVersion,
+    contentVersion,
+    isReadable: damaged === undefined,
+  };
 };
 
 /** With its analyses, the oldest first. */
@@ -53,7 +59,24 @@ describe('findMissing', () => {
     }
   });
 
+  it('has one whose reading is damaged, as if it was not there', () => {
+    expect(missing(opening(7, 'a', '7 p1 a damaged')).unread).toEqual([7]);
+    // The current one is another one that nobody can read.
+    expect(
+      missing(opening(7, 'a', '7 p1 a', '7 p1 b damaged')).reusable,
+    ).toEqual([{ id: 7, from: made('7 p1 a') }]);
+  });
+
   describe('with twins', () => {
+    it('uses the reading of one when the other is damaged', () => {
+      expect(
+        missing(opening(9, 'b', '9 p1 b damaged'), opening(7, 'a', '7 p1 a')),
+      ).toEqual({ reusable: [{ id: 9, from: made('7 p1 a') }], unread: [] });
+      expect(
+        missing(opening(9, 'b'), opening(7, 'a', '7 p1 a damaged')).unread,
+      ).toEqual([9, 7]);
+    });
+
     it('has them together when none was read', () => {
       expect(missing(opening(9, 'b'), opening(7, 'a')).unread).toEqual([9, 7]);
       // Nor with this profile.

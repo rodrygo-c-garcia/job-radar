@@ -7,6 +7,9 @@ import {
   ATTEMPT_LIMITS,
   attemptsLeft,
   canBeTried,
+  isServiceReady,
+  outsideFailures,
+  serviceWaitMs,
   startOfDay,
 } from '../../domain/attempt-rules.js';
 import {
@@ -30,8 +33,14 @@ import type { SaveAnalysisUseCase } from './save-analysis.use-case.js';
 interface Candidate extends StoredOpening, ComparedOpening {
   /** Among all, the newest posting first. */
   position: number;
-  /** With the current profile and content. */
+  /** With the current profile, content and model. */
   attempts: StoredAttempt[];
+}
+
+/** One request, about one opening, whose reading is also of its twins. */
+interface PendingRequest {
+  opening: Candidate;
+  twins: Candidate[];
 }
 
 export interface AnalyzeOpeningsDependencies {
@@ -92,7 +101,6 @@ export class AnalyzeOpeningsUseCase {
   }
 
   private async analyzePending(): Promise<void> {
-    if (this.retryAt && this.dependencies.now() < this.retryAt) return;
     while (this.canGoOn) {
       // Again each time: an opening can change or close during a request.
       const next = await this.findNext();
@@ -104,25 +112,27 @@ export class AnalyzeOpeningsUseCase {
   }
 
   /**
-   * The openings of the next job to ask for, or null. On its way it gives the
-   * stored readings to the openings that can use them.
+   * The next request, or null when there is none or it has to wait. On its way
+   * it gives the stored readings to the openings that can use them.
    */
-  private async findNext(): Promise<[Candidate, ...Candidate[]] | null> {
-    const { profile, now } = this.dependencies;
-    const candidates = await this.findCandidates();
-    let next: [Candidate, ...Candidate[]] | null = null;
-    for (const job of groupJobs(candidates, profile.version)) {
+  private async findNext(): Promise<PendingRequest | null> {
+    const { profile, attempts, now } = this.dependencies;
+    const requests: PendingRequest[] = [];
+    for (const job of groupJobs(await this.findCandidates(), profile.version)) {
       const { reusable, unread } = findMissing(job, profile.version);
-      for (const { opening, from } of reusable) {
-        // A stored reading that is damaged is as if it was not there.
-        if (!(await this.reuse(opening, from))) unread.push(opening);
+      for (const { opening, from } of reusable) await this.reuse(opening, from);
+      for (const opening of unread) {
+        if (!canBeTried(opening.attempts, now())) continue;
+        const twins = unread.filter((one) => one !== opening);
+        requests.push({ opening, twins });
       }
-      const [first, ...twins] = unread;
-      if (next || !first) continue;
-      const attempts = unread.flatMap((one) => one.attempts);
-      if (canBeTried(attempts, now())) next = [first, ...twins];
     }
-    return next;
+    if (requests.length === 0) return null;
+
+    if (this.retryAt && now() < this.retryAt) return null;
+    const sinceWorked = await attempts.findSinceWorked();
+    if (!isServiceReady(sinceWorked, now())) return null;
+    return chooseRequest(requests, sinceWorked.at(-1));
   }
 
   private async findCandidates(): Promise<Candidate[]> {
@@ -139,7 +149,11 @@ export class AnalyzeOpeningsUseCase {
     // The list has no descriptions.
     const openings = await findOpenings.execute(ids);
     const versions = await analyses.findVersions(ids);
-    const tried = await attempts.find(ids, profile.version);
+    const tried = await attempts.find(
+      ids,
+      profile.version,
+      this.dependencies.reader.model,
+    );
     return openings
       .map((opening) => {
         const contentVersion = contentVersionOf(opening);
@@ -161,14 +175,14 @@ export class AnalyzeOpeningsUseCase {
   private async reuse(
     opening: Candidate,
     from: AnalysisVersions,
-  ): Promise<boolean> {
+  ): Promise<void> {
     const { analyses, saveAnalysis, profile, reporter } = this.dependencies;
     const source = await analyses.find(from);
-    if (!source) return false;
+    // Somebody took it away since the search. The next one knows it.
+    if (!source) return;
     const { model, reading } = source;
     await saveAnalysis.execute({ opening, profile, model, reading });
     reporter.reused(opening.id, from.openingId);
-    return true;
   }
 
   private async isDayFull(): Promise<boolean> {
@@ -182,11 +196,9 @@ export class AnalyzeOpeningsUseCase {
   }
 
   /** Whether the round can go on. */
-  private async ask(job: [Candidate, ...Candidate[]]): Promise<boolean> {
+  private async ask({ opening, twins }: PendingRequest): Promise<boolean> {
     const { reader, profile, attempts, saveAnalysis, reporter, now } =
       this.dependencies;
-    const [opening, ...twins] = job;
-    const ids = job.map(({ id }) => id);
     const attemptedAt = now();
     // First of all: if this fails, nothing is asked nor paid.
     const attemptId = await attempts.start({
@@ -211,13 +223,14 @@ export class AnalyzeOpeningsUseCase {
         return false;
       }
       await attempts.finish(attemptId, kind, tokens);
-      const tried = [
-        ...job.flatMap((one) => one.attempts),
-        { result: kind, attemptedAt },
-      ];
-      reporter.failed(ids, kind, reason, attemptsLeft(tried));
-      // Without network or Gemini, the next opening would only lose an attempt.
-      return kind !== 'temporary';
+      if (kind === 'temporary') {
+        const waitMs = serviceWaitMs(await attempts.findSinceWorked());
+        reporter.serviceFailed(opening.id, reason, waitMs);
+        return false;
+      }
+      const tried = [...opening.attempts, { result: kind, attemptedAt }];
+      reporter.failed(opening.id, kind, reason, attemptsLeft(tried, now()));
+      return true;
     }
 
     this.lastProblem = null;
@@ -237,6 +250,7 @@ export class AnalyzeOpeningsUseCase {
     const analysis = await save(opening);
     for (const twin of twins) await save(twin);
     await attempts.finish(attemptId, 'read', result.tokens);
+    const ids = [opening, ...twins].map(({ id }) => id);
     reporter.analyzed(ids, analysis, corrections, result.tokens);
     return true;
   }
@@ -247,6 +261,25 @@ export class AnalyzeOpeningsUseCase {
     if (reason !== this.lastProblem) reporter.settingsFailed(reason);
     this.lastProblem = reason;
   }
+}
+
+/**
+ * The one with fewest failures that are not of its opening, so one that always
+ * fails does not stop the rest. With as many, the newest one. After a failure of
+ * the settings it takes another opening, in case only that one causes it.
+ */
+function chooseRequest(
+  requests: readonly PendingRequest[],
+  latest: StoredAttempt | undefined,
+): PendingRequest | null {
+  const avoided = latest?.result === 'settings' ? latest.openingId : null;
+  const others = requests.filter(({ opening }) => opening.id !== avoided);
+  const [first] = (others.length > 0 ? others : requests).toSorted(
+    ({ opening: one }, { opening: other }) =>
+      outsideFailures(one.attempts) - outsideFailures(other.attempts) ||
+      byPosition(one, other),
+  );
+  return first ?? null;
 }
 
 /** The jobs and the openings of each one, both with the newest first. */

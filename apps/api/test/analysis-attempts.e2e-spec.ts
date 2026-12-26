@@ -6,6 +6,7 @@ import {
   type AttemptHistory,
   type NewAttempt,
 } from '../src/analysis/application/ports/attempt-history.port.js';
+import type { AttemptResult } from '../src/analysis/domain/attempt-rules.js';
 import { startTestApp } from './support/start-test-app.js';
 
 const FIRST = new Date('2026-03-10T07:00:00-04:00');
@@ -80,14 +81,15 @@ describe('history of the requests to the AI', () => {
     ]);
   });
 
-  it('finds the ones of some openings with one profile', async () => {
+  it('finds the ones of some openings with one profile and model', async () => {
     const id = await history.start(attempt());
     await history.finish(id, 'invalid', null);
     await history.start(attempt({ openingId: 8, contentVersion: 'c2' }));
     await history.start(attempt({ openingId: 9 }));
     await history.start(attempt({ profileVersion: 'p2' }));
+    await history.start(attempt({ model: 'other-model' }));
 
-    const found = await history.find([7, 8], 'p1');
+    const found = await history.find([7, 8], 'p1', 'some-model');
     expect(found).toHaveLength(2);
     expect(found).toEqual(
       expect.arrayContaining([
@@ -104,7 +106,25 @@ describe('history of the requests to the AI', () => {
         }),
       ]),
     );
-    expect(await history.find([], 'p1')).toEqual([]);
+    expect(await history.find([], 'p1', 'some-model')).toEqual([]);
+  });
+
+  it('finds the ones after the last that got an answer', async () => {
+    const add = async (openingId: number, result: AttemptResult) =>
+      history.finish(await history.start(attempt({ openingId })), result, null);
+    const found = async () =>
+      (await history.findSinceWorked()).map(({ openingId }) => openingId);
+    expect(await found()).toEqual([]);
+    await add(1, 'temporary');
+    await add(2, 'settings');
+    await add(3, 'unfinished');
+    expect(await found()).toEqual([1, 2, 3]);
+    for (const result of ['read', 'invalid', 'refused'] as const) {
+      await add(4, result);
+      expect(await found()).toEqual([]);
+      await add(5, 'temporary');
+      expect(await found()).toEqual([5]);
+    }
   });
 
   it('counts the ones since a time, whatever their opening', async () => {

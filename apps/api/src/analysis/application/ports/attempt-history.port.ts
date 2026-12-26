@@ -28,11 +28,18 @@ export interface AttemptHistory {
     tokens: TokenUsage | null,
   ): Promise<void>;
 
-  /** The ones of these openings with that profile, in any order. */
+  /** The ones of these openings with that profile and model, in any order. */
   find(
     openingIds: readonly number[],
     profileVersion: string,
+    model: string,
   ): Promise<StoredAttempt[]>;
+
+  /**
+   * Of any opening, the oldest first: the ones after the last that ended with
+   * one of `WORKING_RESULTS`, or all if none did.
+   */
+  findSinceWorked(): Promise<StoredAttempt[]>;
 
   /** Of any opening, with that time included. */
   countSince(time: Date): Promise<number>;

@@ -1,6 +1,9 @@
 import type { Analysis } from '../../domain/analysis.js';
 import type { MatchLevel, MatchScore } from '../../domain/match-score.js';
-import type { AnalysisVersions } from '../../domain/pending-analysis.js';
+import type {
+  AnalysisVersions,
+  StoredVersions,
+} from '../../domain/pending-analysis.js';
 
 export const ANALYSIS_REPOSITORY = Symbol('ANALYSIS_REPOSITORY');
 
@@ -38,9 +41,9 @@ export interface AnalysisRepository {
 
   /**
    * Of every analysis of these openings, the oldest first. The last one of an
-   * opening is its current one. A reading that does not fit is also here.
+   * opening is its current one. A reading that does not fit is not reported.
    */
-  findVersions(openingIds: readonly number[]): Promise<AnalysisVersions[]>;
+  findVersions(openingIds: readonly number[]): Promise<StoredVersions[]>;
 
   findCurrent(openingId: number): Promise<Analysis | null>;
 

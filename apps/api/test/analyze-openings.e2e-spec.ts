@@ -313,6 +313,21 @@ describe('analysis of the openings with PostgreSQL', () => {
     expect(gemini).toHaveBeenCalledTimes(1);
   });
 
+  it('asks again once when the current reading is damaged', async () => {
+    await collect('source:a', publish('1'));
+    await check();
+    await database.query(`UPDATE job_analysis SET reading = '{}'`);
+    // The first request was less than a minute ago.
+    for (let minute = 0; minute < 3; minute++) await check();
+    expect(about(/does not fit/)).toEqual([]);
+    await wait('1 minute');
+    await check();
+    await wait('1 hour');
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(2);
+    expect(await analysisOf('1')).toMatchObject({ score: 100 });
+  });
+
   it('asks again when the stored reading of a twin is damaged', async () => {
     const twin = { title: 'DESARROLLADOR JAVA' };
     await collect('source:a', publish('a', twin));
@@ -357,11 +372,11 @@ describe('analysis of the openings with PostgreSQL', () => {
     expect(about(/a change was undone/)).toHaveLength(1);
   });
 
-  it('tries again after the waits, and a restart does not change them', async () => {
-    await collect('source:a', publish('1'));
+  it('waits for Gemini, also after a restart, until it works', async () => {
+    await collect('source:a', publish('1'), publish('2'));
     gemini.mockImplementation(async () => REFUSE(500, 'api_error')());
     await check();
-    for (const time of ['1 minute', '10 minutes', '1 hour']) {
+    for (const time of ['1 minute', '10 minutes', '1 hour', '1 hour']) {
       const before = gemini.mock.calls.length;
       await start();
       await check();
@@ -370,11 +385,50 @@ describe('analysis of the openings with PostgreSQL', () => {
       await check();
       expect(gemini).toHaveBeenCalledTimes(before + 1);
     }
-    await wait('30 days');
+    gemini.mockImplementation(async () => READ());
+    await wait('1 hour');
     await check();
-    expect(await attempts()).toEqual(Array(4).fill('1 temporary'));
-    expect(about(/It is not tried again/)).toHaveLength(1);
+    expect(await attempts()).toEqual([
+      '2 temporary',
+      '1 temporary',
+      '2 temporary',
+      '1 temporary',
+      '2 temporary',
+      '1 read 5000 700',
+      '2 read 5000 700',
+    ]);
+  });
+
+  it('forgets after some days that the answers were wrong', async () => {
+    await collect('source:a', publish('1'));
+    gemini.mockImplementation(async () => Response.json({ status: 'odd' }));
+    await check();
+    for (const time of ['1 minute', '10 minutes', '1 hour', '1 hour']) {
+      await wait(time);
+      await check();
+    }
+    expect(await attempts()).toEqual(Array(4).fill('1 invalid'));
     expect(await analysisOf('1')).toBeNull();
+
+    gemini.mockImplementation(async () => READ());
+    await wait('4 days');
+    await check();
+    expect(await analysisOf('1')).toMatchObject({ score: 100 });
+  });
+
+  it('finds every opening, also when they are more than a page', async () => {
+    const ids = Array.from({ length: 120 }, (_, index) => `${index + 1}`);
+    await collect('source:a', ...ids.map((id) => publish(id)));
+    await check();
+    // The limit of a day.
+    expect(gemini).toHaveBeenCalledTimes(100);
+    await wait('1 day');
+    await check();
+    expect(await attempts()).toHaveLength(120);
+    const rows: unknown[] = await database.query(
+      'SELECT DISTINCT opening_id FROM job_analysis',
+    );
+    expect(rows).toHaveLength(120);
   });
 
   it('stops everything when the settings are wrong, and says it once', async () => {
@@ -391,8 +445,8 @@ describe('analysis of the openings with PostgreSQL', () => {
     await check();
     expect(await attempts()).toEqual([
       '2 settings',
-      '2 read 5000 700',
       '1 read 5000 700',
+      '2 read 5000 700',
     ]);
   });
 

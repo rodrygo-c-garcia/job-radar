@@ -190,15 +190,17 @@ The API looks every minute for open development, data or AI openings in Santa Cr
 
 ### Its limits
 
-| What happens                                                    | What it does                                                                                                                          |
-| --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Gemini fails, cannot be reached or gives a wrong answer         | Tries that opening again after 1 minute, 10 minutes and 1 hour. After those 4 requests it stays without analysis                      |
-| Gemini blocks the content of an opening                         | Does not try it again                                                                                                                 |
-| The key, the model or the billing is wrong                      | Everything waits an hour and is tried again. The log says it once. A restart tries at once                                            |
-| 100 requests in one day, in Bolivian time                       | Everything waits until midnight. It is a barrier against a mistake of the app: the monthly limit of Google is the one of your account |
-| The API stops, or the database fails, before an answer is saved | The request may be paid and its answer lost. It counts as one of the 4, and the opening is tried again                                |
+| What happens                                                    | What it does                                                                                                                                                                                                                                               |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemini fails for a while or cannot be reached                   | Everything waits: 1 minute, 10 minutes and then 1 hour between requests, until one works. The next request takes the opening with fewest of these failures, and none is left out. An outage of 12 hours makes 14 requests, whatever the number of openings |
+| The answer for an opening is wrong                              | Tries that opening again after 1 minute, 10 minutes and 1 hour. The rest go on. After 4 requests it rests: each one is forgotten after its day and the 3 next ones                                                                                         |
+| Gemini blocks the content of an opening                         | Does not try that text again. If another source publishes the same job with another text, it reads that one                                                                                                                                                |
+| The key, the model or the billing is wrong                      | Everything waits an hour, and then another opening is tried, in case only that one causes it. The log says it once. A restart tries at once                                                                                                                |
+| 100 requests in one day, in Bolivian time                       | Everything waits until midnight. It is a barrier against a mistake of the app: the monthly limit of Google is the one of your account                                                                                                                      |
+| The API stops, or the database fails, before an answer is saved | The request may be paid and its answer lost. It counts as one of the 4, and the opening is tried again                                                                                                                                                     |
+| The stored reading of an open opening is damaged                | Asks for it again and replaces it                                                                                                                                                                                                                          |
 
-A new version of the profile or of the posting starts the count of 4 again. When the API stops, it waits up to 15 seconds for the request being made.
+The waits are worked out from the stored requests, so a restart does not change them. A new version of the profile or of the posting, or another model, starts the count of 4 again. When the API stops, it waits up to 15 seconds for the request being made.
 
 ### See what it spends
 

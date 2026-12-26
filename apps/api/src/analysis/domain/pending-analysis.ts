@@ -8,12 +8,17 @@ export interface AnalysisVersions {
   contentVersion: string;
 }
 
+export interface StoredVersions extends AnalysisVersions {
+  /** False when the stored reading is damaged. */
+  isReadable: boolean;
+}
+
 export interface ComparedOpening {
   id: number;
   /** Of its content now. */
   contentVersion: string;
   /** All that it has, the oldest first, so the last one is the current one. */
-  analyses: readonly AnalysisVersions[];
+  analyses: readonly StoredVersions[];
 }
 
 export interface MissingAnalyses<T> {
@@ -27,7 +32,7 @@ export interface MissingAnalyses<T> {
  * The openings of one job, which are twins, whose current analysis is not of
  * the current profile and content. A twin that arrives later gets the reading
  * of the other one. One that was edited is read again, because nobody knows if
- * the other one says the same.
+ * the other one says the same. A damaged reading is as if it was not there.
  */
 export function findMissing<T extends ComparedOpening>(
   job: readonly T[],
@@ -40,7 +45,7 @@ export function findMissing<T extends ComparedOpening>(
     const own = findOwn(opening, profileVersion);
     if (own && own === opening.analyses.at(-1)) continue;
     const wasRead = opening.analyses.some(
-      (one) => one.profileVersion === profileVersion,
+      (one) => one.isReadable && one.profileVersion === profileVersion,
     );
     // Its own one is not the current one when a change was undone.
     const from = own ?? (wasRead ? undefined : ofJob[0]);
@@ -56,6 +61,7 @@ function findOwn(
 ): AnalysisVersions | undefined {
   return analyses.find(
     (one) =>
+      one.isReadable &&
       one.profileVersion === profileVersion &&
       one.contentVersion === contentVersion,
   );
