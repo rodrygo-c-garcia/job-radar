@@ -13,8 +13,10 @@ import { Profile } from '../../profile/profile';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
 import { Sources } from '../../sources/data/sources';
+import { NextRead } from '../../sources/next-read';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
+import { closingTag } from '../domain/dates';
 import { countViews, filterJobs } from '../domain/filters';
 import { groupJobs } from '../domain/groups';
 import {
@@ -44,6 +46,7 @@ import { Radar } from './radar';
     JobFilters,
     JobRow,
     LoadError,
+    NextRead,
     Radar,
     RouterLink,
     ScoreHelp,
@@ -98,6 +101,7 @@ export class Desk {
         title: toNormalCase(job.opening.title),
         match: job.match,
         opening: job.opening,
+        closing: closingTag(job.opening, now),
       })),
     };
   });

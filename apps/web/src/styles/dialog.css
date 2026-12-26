@@ -1,5 +1,8 @@
 /* The browser keeps the focus inside a dialog, and gives it back at the end. */
 dialog {
+  /* Its track would show as a white box over the round corners. */
+  scrollbar-color: var(--edge) transparent;
+  scrollbar-width: thin;
   width: min(560px, calc(100vw - 28px));
   margin: auto;
   padding: 38px;
