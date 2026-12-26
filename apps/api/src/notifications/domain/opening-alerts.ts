@@ -1,3 +1,10 @@
+import { type AnalyzedOpening, decideAlert } from './alert-decision.js';
+import {
+  type AlertedMatch,
+  type AlertLevel,
+  type JobMatch,
+  toAlertedMatch,
+} from './job-match.js';
 import { type ClosingDay, toClosingDay, toShortDay } from './la-paz-time.js';
 import { toNormalCase } from './normal-case.js';
 import type { AlertTopic } from './summary-groups.js';
@@ -9,7 +16,7 @@ export const ALERT_TOPICS = [
 ] as const satisfies readonly AlertTopic[];
 
 /** An opening that nobody was told about yet. */
-export interface PendingOpening {
+export interface PendingOpening extends AnalyzedOpening {
   id: number;
   sourceId: string;
   title: string;
@@ -20,7 +27,6 @@ export interface PendingOpening {
   closesAt: Date | null;
   url: string;
   topic: AlertTopic;
-  firstSeenAt: Date;
 }
 
 /**
@@ -48,6 +54,8 @@ export interface AlertedOpening {
   closes: ClosingDay | null;
   url: string;
   twins: OpeningTwin[];
+  /** Null when it goes out without a score. */
+  match: AlertedMatch | null;
 }
 
 /**
@@ -71,8 +79,9 @@ export interface PendingAlerts {
 }
 
 /**
- * The messages to send, in order. The openings that were already there when
- * job-radar started to watch their source are not news, so they share one.
+ * The messages to send now, in order. The openings that were already there when
+ * job-radar started to watch their source are not news, so they share one. It
+ * goes out when none of them waits for its score, or it would arrive in pieces.
  */
 export function findOpeningAlerts({
   pending,
@@ -82,13 +91,21 @@ export function findOpeningAlerts({
 }: PendingAlerts): OpeningAlert[] {
   const together: AlertedOpening[] = [];
   const alone: OpeningAlert[] = [];
+  let isSummaryReady = true;
   for (const job of pending) {
-    const alerted = toAlerted(job, now);
+    const closes = closingDayOf(job, now);
     // The next read of its source will close it.
-    if (alerted.closes && alerted.closes.daysLeft < 0) continue;
+    if (closes && closes.daysLeft < 0) continue;
+    const decision = decideAlert(job, now);
+    if (decision.kind === 'silent') continue;
     // What is new in one source is news, even if another one starts with it.
     const isNews =
       anyNotified && job.some((one) => !wasAlreadyThere(one, firstOkRuns));
+    if (decision.kind === 'wait') {
+      isSummaryReady &&= isNews;
+      continue;
+    }
+    const alerted = toAlerted(job, decision.match, now);
     if (!isNews) {
       together.push(alerted);
     } else {
@@ -96,7 +113,7 @@ export function findOpeningAlerts({
       alone.unshift({ kind: 'opening', openings: [alerted] });
     }
   }
-  if (together.length === 0) return alone;
+  if (!isSummaryReady || together.length === 0) return alone;
   return [{ kind: 'summary', openings: together }, ...alone];
 }
 
@@ -117,10 +134,18 @@ export function toldOpeningIds({ openings }: OpeningAlert): number[] {
   ]);
 }
 
-function toAlerted(job: PendingJob, now: Date): AlertedOpening {
-  const [opening, ...twins] = job;
+function closingDayOf(job: PendingJob, now: Date): ClosingDay | null {
   // Not every source publishes it.
-  const closesAt = job.find((one) => one.closesAt)?.closesAt ?? null;
+  const closesAt = job.find((one) => one.closesAt)?.closesAt;
+  return closesAt ? toClosingDay(closesAt, now) : null;
+}
+
+function toAlerted(
+  job: PendingJob,
+  match: (JobMatch & { level: AlertLevel }) | null,
+  now: Date,
+): AlertedOpening {
+  const [opening, ...twins] = job;
   return {
     id: opening.id,
     title: toNormalCase(opening.title),
@@ -128,8 +153,9 @@ function toAlerted(job: PendingJob, now: Date): AlertedOpening {
     city: toNormalCase(opening.location),
     topic: opening.topic,
     postedOn: toShortDay(opening.postedAt, now),
-    closes: closesAt && toClosingDay(closesAt, now),
+    closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),
+    match: match && toAlertedMatch(match),
   };
 }

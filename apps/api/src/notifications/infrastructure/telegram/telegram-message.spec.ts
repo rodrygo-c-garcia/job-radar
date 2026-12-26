@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { AlertedMatch } from '../../domain/job-match.js';
 import type { AlertedOpening } from '../../domain/opening-alerts.js';
 import type {
   DownSource,
@@ -19,6 +20,20 @@ function opening(changes: Partial<AlertedOpening> = {}): AlertedOpening {
     closes: null,
     url: 'https://www.trabajito.com.bo/trabajo/1',
     twins: [],
+    match: null,
+    ...changes,
+  };
+}
+
+function matchOf(changes: Partial<AlertedMatch> = {}): AlertedMatch {
+  return {
+    score: 95,
+    level: 'apply',
+    met: ['TypeScript', 'React y Next.js', 'PostgreSQL', 'APIs REST'],
+    missing: [{ text: 'Supabase', isDesirable: true }],
+    brakes: [],
+    warnings: [],
+    reason: 'Tenés experiencia sólida en TypeScript, React y PostgreSQL.',
     ...changes,
   };
 }
@@ -40,6 +55,7 @@ describe('toTelegramMessage', () => {
         '📍 Santa Cruz',
         '💻 Desarrollo',
         '📅 Publicada el 22/12 · ⏳ Cierra el 22/01 (faltan 27 días)',
+        '🤖 Sin puntaje todavía',
         '',
         '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
       ].join('\n'),
@@ -52,6 +68,7 @@ describe('toTelegramMessage', () => {
         '🆕 <b>Programador Full Stack</b>',
         '💻 Desarrollo',
         '📅 Publicada el 22/12',
+        '🤖 Sin puntaje todavía',
         '',
         '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
       ].join('\n'),
@@ -205,6 +222,186 @@ describe('toTelegramMessage', () => {
     expect(text).toMatch(/\n… y 1 más que no entra en este mensaje$/);
   });
 
+  describe('with a score', () => {
+    const scored = (changes?: Partial<AlertedMatch>) =>
+      alone({ match: matchOf(changes) });
+
+    it('writes how the opening fits him', () => {
+      expect(
+        alone({
+          title: 'Ingeniero de Software',
+          company: 'Glow',
+          postedOn: '02/12',
+          closes: { on: '02/01', daysLeft: 7 },
+          match: matchOf(),
+        }),
+      ).toBe(
+        [
+          '🟢 <b>95 · Aplicá ya</b>',
+          '<b>Ingeniero de Software</b>',
+          '🏢 Glow',
+          '📍 Santa Cruz',
+          '📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)',
+          '',
+          '✅ Cumplís: TypeScript, React y Next.js, PostgreSQL, APIs REST',
+          '⚠️ Te falta: Supabase (deseable)',
+          '💬 Tenés experiencia sólida en TypeScript, React y PostgreSQL.',
+          '',
+          '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
+        ].join('\n'),
+      );
+    });
+
+    it('writes the brakes and the warnings, each in one line', () => {
+      expect(
+        scored({
+          score: 60,
+          level: 'try',
+          missing: [
+            { text: 'Kafka', isDesirable: false },
+            { text: 'Redis', isDesirable: true },
+          ],
+          brakes: [
+            'Piden 5 años y tenés 3',
+            'El aviso no nombra ninguna tecnología',
+          ],
+          warnings: ['Hay turnos', 'Pide viajar'],
+        }),
+      ).toMatch(
+        new RegExp(
+          [
+            '^🟡 <b>60 · Podés intentar</b>\n[^]*',
+            '⚠️ Te falta: Kafka, Redis \\(deseable\\)',
+            '✋ Piden 5 años y tenés 3 · El aviso no nombra ninguna tecnología',
+            '👀 Tené en cuenta: Hay turnos · Pide viajar',
+            '💬 Tenés',
+          ].join('\n'),
+        ),
+      );
+    });
+
+    it('leaves out what it does not know', () => {
+      const text = scored({ met: [], missing: [], reason: ' ' });
+      expect(text).toMatch(/Publicada el 22\/12\n\n🔗 [^\n]*$/);
+      expect(text).not.toContain('Sin puntaje');
+    });
+
+    it('escapes the texts of the AI, in one line', () => {
+      const risky = '<b>A</b> &\n "B"';
+      const text = scored({
+        met: [risky],
+        missing: [{ text: risky, isDesirable: false }],
+        warnings: [risky],
+        reason: risky,
+      });
+      const escaped = '&lt;b&gt;A&lt;/b&gt; &amp; &quot;B&quot;';
+      expect(text.split(escaped)).toHaveLength(5);
+      expect(isEscaped(text)).toBe(true);
+    });
+
+    it('cuts a long requirement, and says that it is desirable', () => {
+      const careers =
+        'Licenciatura en Ingeniería de Sistemas, Informática, Ciencias de la Computación, Telecomunicaciones, Electrónica o afines';
+      expect(
+        scored({ missing: [{ text: careers, isDesirable: true }] }),
+      ).toMatch(
+        /\n⚠️ Te falta: Licenciatura en Ingeniería de Sistemas[^\n]{0,25}… \(deseable\)\n/,
+      );
+    });
+
+    it.each(['a', '&', '😀'])(
+      'fits in a message with every text as long as possible: "%s"',
+      (character) => {
+        const long = character.repeat(5000);
+        const url = `https://example.com/${'a'.repeat(300)}`;
+        const text = alone({
+          title: long,
+          company: long,
+          city: long,
+          url,
+          twins: [{ id: 2, url }],
+          closes: { on: '02/01/2027', daysLeft: 100 },
+          match: matchOf({
+            met: Array(5).fill(long),
+            missing: Array(4).fill({ text: long, isDesirable: true }),
+            brakes: ['Piden nivel senior y tenés 3 años de experiencia'],
+            warnings: [long, long],
+            reason: long,
+          }),
+        });
+        expect(text.length).toBeLessThanOrEqual(MAX);
+        expect(isEscaped(text)).toBe(true);
+        expect(text.split(`href="${url}"`)).toHaveLength(3);
+        expect(text).not.toMatch(/\p{Surrogate}/u);
+      },
+    );
+
+    it('writes a summary by level, each line with its score first', () => {
+      const url = (id: number) => `https://example.com/${id}`;
+      const scoredOpening = (
+        id: number,
+        score: number,
+        level: AlertedMatch['level'],
+        changes: Partial<AlertedOpening> = {},
+      ) =>
+        opening({
+          title: `Vacante ${id}`,
+          url: url(id),
+          match: matchOf({ score, level }),
+          ...changes,
+        });
+      expect(
+        summary([
+          opening({ title: 'Vacante 1', url: url(1) }),
+          scoredOpening(2, 60, 'try'),
+          scoredOpening(3, 80, 'apply'),
+          scoredOpening(4, 95, 'apply', { topic: 'data' }),
+          scoredOpening(5, 55, 'try', { closes: { on: '26/12', daysLeft: 0 } }),
+        ]),
+      ).toBe(
+        [
+          '📋 <b>5 vacantes abiertas para vos</b>',
+          '',
+          '⏰ <b>CIERRAN PRONTO</b>',
+          '• 55 · <a href="https://example.com/5">Vacante 5</a>',
+          '   BATEBOL S.A. · Santa Cruz · cierra HOY',
+          '',
+          '🟢 <b>APLICÁ YA</b>',
+          '• 95 · <a href="https://example.com/4">Vacante 4</a>',
+          '   BATEBOL S.A. · Santa Cruz',
+          '• 80 · <a href="https://example.com/3">Vacante 3</a>',
+          '   BATEBOL S.A. · Santa Cruz',
+          '',
+          '🟡 <b>PODÉS INTENTAR</b>',
+          '• 60 · <a href="https://example.com/2">Vacante 2</a>',
+          '   BATEBOL S.A. · Santa Cruz',
+          '',
+          '🤖 <b>SIN PUNTAJE TODAVÍA</b>',
+          '• <a href="https://example.com/1">Vacante 1</a>',
+          '   BATEBOL S.A. · Santa Cruz',
+        ].join('\n'),
+      );
+    });
+
+    it('says how many do not fit in a summary, the worst ones first', () => {
+      const openings = Array.from({ length: 80 }, (_, index) =>
+        opening({
+          url: `https://example.com/trabajo/${index}`,
+          match:
+            index < 40
+              ? matchOf({ score: 60, level: 'try' })
+              : matchOf({ score: 90 }),
+        }),
+      );
+      const text = summary(openings);
+      const lines = text.split('\n').filter((line) => line.startsWith('• '));
+      expect(text.length).toBeLessThanOrEqual(MAX);
+      expect(lines.length).toBeGreaterThan(15);
+      expect(lines.every((line) => line.startsWith('• 90 · '))).toBe(true);
+      expect(text).toContain(`… y ${80 - lines.length} más que no entran`);
+    });
+  });
+
   describe('of a job in two sources', () => {
     const analyst = opening({
       title: 'Senior Data Analyst',
@@ -224,6 +421,7 @@ describe('toTelegramMessage', () => {
           '📍 Santa Cruz de la Sierra',
           '📊 Datos e IA',
           '📅 Publicada el 22/12 · ⏳ Cierra el 16/01/2027 (faltan 21 días)',
+          '🤖 Sin puntaje todavía',
           '',
           '🔗 <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Ver en nexocorp.evaluar.com</a>',
           '🔗 <a href="https://www.trabajito.com.bo/trabajo/K62Y">Ver en trabajito.com.bo</a>',
