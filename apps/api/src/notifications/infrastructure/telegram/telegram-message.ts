@@ -1,14 +1,16 @@
+import type { Alert } from '../../domain/alert.js';
+import type { AlertedOpening } from '../../domain/opening-alerts.js';
 import type {
-  AlertedOpening,
-  OpeningAlert,
-} from '../../domain/opening-alerts.js';
+  DownSource,
+  RecoveredSource,
+} from '../../domain/source-alerts.js';
 
 /**
  * Telegram counts the characters without the markup. This counts them all, so
  * a message always fits and its links stay far below any other limit.
  */
 const MAX_LENGTH = 4096;
-/** Room for the last line of a summary, when some openings do not fit. */
+/** Room for the line that says how many do not fit in a list. */
 const REST_LENGTH = 60;
 
 /** Longest escaped texts of a message with one opening, and of a line. */
@@ -16,10 +18,17 @@ const ALONE = { title: 1000, other: 300 };
 const IN_LINE = { title: 200, other: 80 };
 
 /** The text of an alert, in the HTML that Telegram understands. */
-export function toTelegramMessage(alert: OpeningAlert): string {
-  return alert.kind === 'opening'
-    ? openingMessage(alert.openings[0])
-    : summaryMessage(alert.openings);
+export function toTelegramMessage(alert: Alert): string {
+  switch (alert.kind) {
+    case 'opening':
+      return openingMessage(alert.openings[0]);
+    case 'summary':
+      return summaryMessage(alert.openings);
+    case 'source-down':
+      return downMessage(alert.sources);
+    case 'source-recovered':
+      return recoveredMessage(alert.sources);
+  }
 }
 
 function openingMessage(opening: AlertedOpening): string {
@@ -39,19 +48,64 @@ function openingMessage(opening: AlertedOpening): string {
 
 function summaryMessage(openings: readonly AlertedOpening[]): string {
   const count = openings.length;
-  let text =
+  return listMessage(
     count === 1
-      ? '<b>Hay 1 vacante abierta que puede interesarte</b>\n'
-      : `<b>Hay ${count} vacantes abiertas que pueden interesarte</b>\n`;
+      ? 'Hay 1 vacante abierta que puede interesarte'
+      : `Hay ${count} vacantes abiertas que pueden interesarte`,
+    openings.map(summaryLine),
+  );
+}
+
+function downMessage(sources: readonly DownSource[]): string {
+  const count = sources.length;
+  return listMessage(
+    count === 1
+      ? 'Una fuente de vacantes tiene problemas'
+      : `${count} fuentes de vacantes tienen problemas`,
+    sources.map(({ name, since, problem }) => {
+      const what =
+        problem === 'empty'
+          ? 'de pronto no muestra ninguna vacante'
+          : 'falla al revisarla';
+      return `${toHtml(name, IN_LINE.other)}: ${what} (desde el ${since})`;
+    }),
+    'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
+  );
+}
+
+function recoveredMessage(sources: readonly RecoveredSource[]): string {
+  const count = sources.length;
+  return listMessage(
+    count === 1
+      ? 'Una fuente de vacantes ya no tiene problemas'
+      : `${count} fuentes de vacantes ya no tienen problemas`,
+    sources.map(({ name, hasOpenings }) => {
+      const what = hasOpenings
+        ? 'volvió a funcionar'
+        : 'responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas';
+      return `${toHtml(name, IN_LINE.other)}: ${what}`;
+    }),
+  );
+}
+
+/** With as many lines as fit. The title and the ending are not escaped. */
+function listMessage(
+  title: string,
+  lines: readonly string[],
+  ending?: string,
+): string {
+  const end = ending ? `\n\n${ending}` : '';
+  const maxLength = MAX_LENGTH - REST_LENGTH - end.length;
+  let text = `<b>${title}</b>\n`;
   let rest = 0;
-  for (const opening of openings) {
-    const line = `\n${summaryLine(opening)}`;
-    if (text.length + line.length + REST_LENGTH <= MAX_LENGTH) text += line;
+  for (const line of lines) {
+    const next = `${text}\n• ${line}`;
+    if (next.length <= maxLength) text = next;
     else rest++;
   }
-  if (rest === 0) return text;
+  if (rest === 0) return text + end;
   const verb = rest === 1 ? 'entra' : 'entran';
-  return `${text}\n\n… y ${rest} más que no ${verb} en este mensaje`;
+  return `${text}\n\n… y ${rest} más que no ${verb} en este mensaje${end}`;
 }
 
 function summaryLine(opening: AlertedOpening): string {
@@ -62,7 +116,7 @@ function summaryLine(opening: AlertedOpening): string {
     .join(', ');
   const closes = opening.closesOn ? `, cierra ${opening.closesOn}` : '';
   const dates = `(publicada ${opening.postedOn}${closes})`;
-  return `• ${title}${where && ` – ${where}`} ${dates}`;
+  return `${title}${where && ` – ${where}`} ${dates}`;
 }
 
 /** `html` is already escaped. */

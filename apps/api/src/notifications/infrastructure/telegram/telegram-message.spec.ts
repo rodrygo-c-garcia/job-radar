@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { AlertedOpening } from '../../domain/opening-alerts.js';
+import type {
+  DownSource,
+  RecoveredSource,
+} from '../../domain/source-alerts.js';
 import { toTelegramMessage } from './telegram-message.js';
 
 const MAX = 4096;
@@ -139,5 +143,93 @@ describe('toTelegramMessage', () => {
     expect(text.length).toBeLessThanOrEqual(MAX);
     expect(text).toContain('ANALISTA QA');
     expect(text).toMatch(/\n… y 1 más que no entra en este mensaje$/);
+  });
+
+  describe('of sources', () => {
+    const down = (changes: Partial<DownSource> = {}): DownSource => ({
+      sourceId: 'test:a',
+      incidentId: 1,
+      name: 'banco.example.com',
+      since: '10/03/2026 07:00',
+      problem: 'failed',
+      ...changes,
+    });
+    const recovered = (
+      changes: Partial<RecoveredSource> = {},
+    ): RecoveredSource => ({
+      sourceId: 'test:a',
+      incidentId: 1,
+      name: 'banco.example.com',
+      hasOpenings: true,
+      ...changes,
+    });
+    const downText = (...sources: DownSource[]) =>
+      toTelegramMessage({ kind: 'source-down', sources });
+    const recoveredText = (...sources: RecoveredSource[]) =>
+      toTelegramMessage({ kind: 'source-recovered', sources });
+
+    it('writes what is wrong with each source that is down', () => {
+      expect(
+        downText(
+          down(),
+          down({
+            name: 'otra.example.com',
+            since: '09/03/2026 19:00',
+            problem: 'empty',
+          }),
+        ),
+      ).toBe(
+        [
+          '<b>2 fuentes de vacantes tienen problemas</b>',
+          '',
+          '• banco.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
+          '• otra.example.com: de pronto no muestra ninguna vacante (desde el 09/03/2026 19:00)',
+          '',
+          'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
+        ].join('\n'),
+      );
+    });
+
+    it('writes each source that recovered, also one left without openings', () => {
+      expect(
+        recoveredText(
+          recovered(),
+          recovered({ name: 'otra.example.com', hasOpenings: false }),
+        ),
+      ).toBe(
+        [
+          '<b>2 fuentes de vacantes ya no tienen problemas</b>',
+          '',
+          '• banco.example.com: volvió a funcionar',
+          '• otra.example.com: responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
+        ].join('\n'),
+      );
+    });
+
+    it('writes one source in singular', () => {
+      expect(downText(down())).toMatch(
+        /^<b>Una fuente de vacantes tiene problemas<\/b>\n/,
+      );
+      expect(recoveredText(recovered())).toMatch(
+        /^<b>Una fuente de vacantes ya no tiene problemas<\/b>\n/,
+      );
+    });
+
+    it('escapes the names', () => {
+      const name = 'A & B <i>';
+      for (const text of [
+        downText(down({ name })),
+        recoveredText(recovered({ name })),
+      ]) {
+        expect(text).toContain('• A &amp; B &lt;i&gt;: ');
+      }
+    });
+
+    it('fits in a message, and keeps its last line', () => {
+      const text = downText(...Array.from({ length: 200 }, () => down()));
+      expect(text.length).toBeLessThanOrEqual(MAX);
+      expect(text).toMatch(/\n… y \d+ más que no entran en este mensaje\n/);
+      expect(text).toMatch(/cuando se solucione\.$/);
+    });
   });
 });

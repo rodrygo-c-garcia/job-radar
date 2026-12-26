@@ -28,6 +28,28 @@ describe('AlertLogger', () => {
     ]);
   });
 
+  it('writes the ids of the sources that broke or recovered', () => {
+    const { logger, reporter } = setup();
+    const source = { incidentId: 1, name: 'site.example.com' };
+    reporter.accepted({
+      kind: 'source-down',
+      sources: ['test:a', 'test:b'].map((sourceId) => ({
+        ...source,
+        sourceId,
+        since: '10/03/2026 07:00',
+        problem: 'failed' as const,
+      })),
+    });
+    reporter.accepted({
+      kind: 'source-recovered',
+      sources: [{ ...source, sourceId: 'test:a', hasOpenings: true }],
+    });
+    expect(logger.log.mock.calls).toEqual([
+      ['Alert sent: sources down (test:a, test:b)'],
+      ['Alert sent: sources recovered (test:a)'],
+    ]);
+  });
+
   it('writes which openings were in a rejected message', () => {
     const { logger, reporter } = setup();
     const summary = {
