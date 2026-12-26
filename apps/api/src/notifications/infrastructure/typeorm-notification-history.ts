@@ -16,12 +16,16 @@ export class TypeOrmNotificationHistory implements NotificationHistory {
     private readonly notifications: Repository<NotificationEntity>,
   ) {}
 
-  async findNotifiedOpenings(): Promise<Set<number>> {
+  async findNotifiedOpenings(): Promise<
+    Map<number, OpeningNotification['status']>
+  > {
     const rows = await this.notifications.find({
-      select: { id: true, subject: true },
+      select: { id: true, subject: true, status: true },
       where: { kind: 'opening' },
     });
-    return new Set(rows.map(({ subject }) => Number(subject)));
+    return new Map(
+      rows.map(({ subject, status }) => [Number(subject), status]),
+    );
   }
 
   async saveOpenings(
@@ -43,7 +47,7 @@ export class TypeOrmNotificationHistory implements NotificationHistory {
       where: { kind: In(['source-down', 'source-recovered']) },
     });
     return rows.flatMap(({ kind, subject, status }) => {
-      if (kind === 'opening') return [];
+      if (kind === 'opening' || status === 'repeated') return [];
       const space = subject.lastIndexOf(' ');
       return {
         kind,

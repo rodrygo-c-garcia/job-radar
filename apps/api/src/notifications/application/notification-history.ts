@@ -2,8 +2,13 @@ import type { NotifiedIncident } from '../domain/source-alerts.js';
 
 export interface OpeningNotification {
   openingId: number;
-  /** A rejected one is kept too, so it is not sent again. */
-  status: 'accepted' | 'rejected';
+  /**
+   * Whatever it is, the opening is not sent again:
+   * - `accepted`: a message with it was sent.
+   * - `rejected`: the channel refused its message, so nobody saw it.
+   * - `repeated`: without a message, because a twin was already notified.
+   */
+  status: 'accepted' | 'rejected' | 'repeated';
   createdAt: Date;
 }
 
@@ -14,7 +19,8 @@ export interface SourceNotification extends NotifiedIncident {
 
 /** What was already notified. */
 export interface NotificationHistory {
-  findNotifiedOpenings(): Promise<Set<number>>;
+  /** The status of each one, by the id of the opening. */
+  findNotifiedOpenings(): Promise<Map<number, OpeningNotification['status']>>;
 
   /**
    * All of them or none. One that is already saved stays as it is, so it is

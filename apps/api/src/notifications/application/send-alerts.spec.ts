@@ -75,8 +75,10 @@ class InMemoryHistory implements NotificationHistory {
   /** Rejects the next saves with this error. */
   error: Error | null = null;
 
-  findNotifiedOpenings(): Promise<Set<number>> {
-    return Promise.resolve(new Set(this.saved.map((one) => one.openingId)));
+  findNotifiedOpenings() {
+    return Promise.resolve(
+      new Map(this.saved.map((one) => [one.openingId, one.status])),
+    );
   }
 
   saveOpenings(notifications: OpeningNotification[]): Promise<void> {
