@@ -30,7 +30,9 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 You need Node 24 or newer, pnpm 12 and Docker. Create a `.env` file in the root, which git ignores:
 
 ```ini
-DATABASE_URL=postgres://job_radar:job_radar@127.0.0.1:5433/job_radar
+POSTGRES_USER=job_radar
+POSTGRES_PASSWORD='choose-a-password'
+POSTGRES_DB=job_radar
 ```
 
 Then:
@@ -45,13 +47,19 @@ pnpm dev
 
 ## Settings
 
+Docker Compose and the API read the same `.env` file.
+
 | Variable            | Default        | Use                                                            |
 | ------------------- | -------------- | -------------------------------------------------------------- |
-| `DATABASE_URL`      | none, required | PostgreSQL connection for the API                              |
+| `POSTGRES_USER`     | none, required | Database user                                                  |
+| `POSTGRES_PASSWORD` | none, required | Database password. Keep the single quotes if it has symbols    |
+| `POSTGRES_DB`       | none, required | Database name                                                  |
+| `POSTGRES_HOST`     | `127.0.0.1`    | Database address for `pnpm dev`                                |
+| `POSTGRES_PORT`     | `5433`         | Database port on your computer                                 |
 | `HOST`              | `127.0.0.1`    | Interface the API listens on. Keep it local: there is no login |
 | `PORT`              | `3000`         | API port                                                       |
-| `POSTGRES_PASSWORD` | `job_radar`    | Database password in Docker Compose                            |
-| `POSTGRES_PORT`     | `5433`         | Database port on your computer                                 |
+
+PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 
 ## Run everything in Docker
 

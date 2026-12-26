@@ -1,9 +1,15 @@
 import { z } from 'zod';
 
+const port = z.coerce.number().int().min(1).max(65535);
+
 const envSchema = z.object({
   HOST: z.string().min(1).default('127.0.0.1'),
-  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-  DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+  PORT: port.default(3000),
+  POSTGRES_HOST: z.string().min(1).default('127.0.0.1'),
+  POSTGRES_PORT: port.default(5433),
+  POSTGRES_USER: z.string().min(1),
+  POSTGRES_PASSWORD: z.string().min(1),
+  POSTGRES_DB: z.string().min(1),
 });
 
 export type Env = z.infer<typeof envSchema>;
