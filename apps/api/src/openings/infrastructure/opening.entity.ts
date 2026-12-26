@@ -44,6 +44,9 @@ export class OpeningEntity {
   @Column({ type: 'text' })
   url: string;
 
+  @Column({ name: 'source_updated_at', type: 'timestamptz', nullable: true })
+  sourceUpdatedAt: Date | null;
+
   @Column({ type: 'text' })
   topic: OpeningTopic;
 
