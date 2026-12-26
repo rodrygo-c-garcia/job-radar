@@ -23,6 +23,16 @@ export class InMemorySourceRuns implements SourceRunRepository {
     );
   }
 
+  findFirstOkStarts(): Promise<Map<string, Date>> {
+    const ok = this.saved.filter(({ status }) => status === 'ok');
+    // With a repeated key, a Map keeps the last value: here, the first run.
+    return Promise.resolve(
+      new Map(
+        ok.toReversed().map(({ sourceId, startedAt }) => [sourceId, startedAt]),
+      ),
+    );
+  }
+
   save(run: SourceRun): Promise<void> {
     this.saved.push(run);
     return Promise.resolve();

@@ -1,0 +1,426 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { defer } from '../../../test/support/deferred.js';
+import { ListOpenings } from '../../openings/application/list-openings.js';
+import type {
+  FoundOpenings,
+  OpeningFilters,
+  OpeningReader,
+  StoredOpening,
+} from '../../openings/application/opening-reader.js';
+import type { OpeningAlert } from '../domain/opening-alerts.js';
+import type { AlertReporter } from './alert-reporter.js';
+import type {
+  NotificationHistory,
+  OpeningNotification,
+} from './notification-history.js';
+import type { Delivery, Notifier } from './notifier.js';
+import { SendAlerts } from './send-alerts.js';
+
+const FIRST_OK = new Date('2026-03-10T07:00:00-04:00');
+const LATER = new Date('2026-03-10T11:00:00-04:00');
+const NOW = new Date('2026-03-10T11:01:00-04:00');
+const MINUTE_MS = 60_000;
+
+function stored(
+  id: number,
+  changes: Partial<StoredOpening> = {},
+): StoredOpening {
+  return {
+    id,
+    sourceId: 'source:a',
+    externalId: `${id}`,
+    title: `Vacante ${id}`,
+    company: 'Empresa Inventada',
+    location: 'COCHABAMBA',
+    country: 'BO',
+    remote: false,
+    description: 'Texto inventado.',
+    postedAt: new Date('2026-03-01T12:00:00Z'),
+    closesAt: null,
+    url: `https://example.com/${id}`,
+    topic: 'development',
+    acceptedPlace: true,
+    firstSeenAt: LATER,
+    closedAt: null,
+    ...changes,
+  };
+}
+
+/** Knows only the filters that the alerts use. */
+class InMemoryReader implements OpeningReader {
+  openings: StoredOpening[] = [];
+
+  find(filters: OpeningFilters): Promise<FoundOpenings> {
+    const { status, topics, acceptedPlace } = filters;
+    const items = this.openings.filter(
+      (opening) =>
+        (status !== 'open' || opening.closedAt === null) &&
+        (!topics || topics.includes(opening.topic)) &&
+        (acceptedPlace === undefined ||
+          opening.acceptedPlace === acceptedPlace),
+    );
+    return Promise.resolve({ items, total: items.length });
+  }
+
+  findById(): Promise<null> {
+    return Promise.resolve(null);
+  }
+}
+
+class InMemoryHistory implements NotificationHistory {
+  saved: OpeningNotification[] = [];
+  /** Rejects the next saves with this error. */
+  error: Error | null = null;
+
+  findNotifiedOpenings(): Promise<Set<number>> {
+    return Promise.resolve(new Set(this.saved.map((one) => one.openingId)));
+  }
+
+  saveOpenings(notifications: OpeningNotification[]): Promise<void> {
+    if (this.error) return Promise.reject(this.error);
+    this.saved.push(...notifications);
+    return Promise.resolve();
+  }
+}
+
+const textOf = ({ kind, openings }: OpeningAlert) =>
+  `${kind} ${openings.map(({ id }) => id).join(',')}`;
+
+/** Answers in order what the test wants, and then accepts everything. */
+class FakeNotifier implements Notifier {
+  readonly sent: string[] = [];
+  answers: (Delivery | Promise<Delivery>)[] = [];
+
+  send(alert: OpeningAlert): Promise<Delivery> {
+    this.sent.push(textOf(alert));
+    return Promise.resolve(this.answers.shift() ?? { status: 'accepted' });
+  }
+}
+
+class RecordingReporter implements AlertReporter {
+  readonly events: string[] = [];
+
+  accepted(alert: OpeningAlert): void {
+    this.events.push(`accepted ${textOf(alert)}`);
+  }
+
+  rejected(alert: OpeningAlert, reason: string): void {
+    this.events.push(`rejected ${textOf(alert)}: ${reason}`);
+  }
+
+  failed(reason: string): void {
+    this.events.push(`failed: ${reason}`);
+  }
+}
+
+describe('SendAlerts', () => {
+  let now: Date;
+  let reader: InMemoryReader;
+  let history: InMemoryHistory;
+  let notifier: FakeNotifier;
+  let reporter: RecordingReporter;
+  let collection: { isRunning: boolean };
+  let pauses: number[];
+  let duringPause: () => void;
+  let sendAlerts: SendAlerts;
+
+  beforeEach(() => {
+    now = NOW;
+    reader = new InMemoryReader();
+    history = new InMemoryHistory();
+    notifier = new FakeNotifier();
+    reporter = new RecordingReporter();
+    collection = { isRunning: false };
+    pauses = [];
+    duringPause = () => undefined;
+    sendAlerts = create();
+  });
+
+  /** Another one on the same history is like a restart of the app. */
+  function create() {
+    return new SendAlerts({
+      listOpenings: new ListOpenings(reader),
+      findFirstOkRuns: {
+        execute: () => Promise.resolve(new Map([['source:a', FIRST_OK]])),
+      },
+      collection,
+      notifier,
+      history,
+      reporter,
+      now: () => now,
+      pause: (ms) => {
+        pauses.push(ms);
+        duringPause();
+        return Promise.resolve();
+      },
+    });
+  }
+
+  /** An old notification, so the next openings are not a first summary. */
+  function notifyBefore(openingId = 1000) {
+    history.saved.push({ openingId, status: 'accepted', createdAt: FIRST_OK });
+  }
+
+  const savedNow = () =>
+    history.saved
+      .filter(({ createdAt }) => createdAt !== FIRST_OK)
+      .map(({ openingId, status }) => `${openingId} ${status}`);
+
+  describe('which openings', () => {
+    it('sends only the open ones of an alert topic in an accepted place', async () => {
+      notifyBefore();
+      reader.openings = [
+        stored(1),
+        stored(2, { topic: 'qa' }),
+        stored(3, { topic: 'data' }),
+        stored(4, { topic: 'other' }),
+        stored(5, { acceptedPlace: false }),
+        stored(6, { closedAt: LATER }),
+      ];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 3', 'opening 2', 'opening 1']);
+    });
+
+    it('sends each one once, also after a restart', async () => {
+      notifyBefore();
+      reader.openings = [stored(1)];
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+      expect(history.saved.at(-1)).toEqual({
+        openingId: 1,
+        status: 'accepted',
+        createdAt: NOW,
+      });
+    });
+
+    it('sends nothing when nothing is pending', async () => {
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      expect(reporter.events).toEqual([]);
+    });
+  });
+
+  describe('summary', () => {
+    it('has everything pending the first time, and saves each opening', async () => {
+      reader.openings = [stored(2), stored(1, { firstSeenAt: FIRST_OK })];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 2,1']);
+      expect(savedNow()).toEqual(['2 accepted', '1 accepted']);
+      expect(reporter.events).toEqual(['accepted summary 2,1']);
+    });
+
+    it('goes before the messages of one opening', async () => {
+      notifyBefore();
+      reader.openings = [
+        stored(3),
+        stored(2, { sourceId: 'source:new' }),
+        stored(1, { firstSeenAt: FIRST_OK }),
+      ];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 2,1', 'opening 3']);
+    });
+
+    it('is still one after a first try that failed', async () => {
+      reader.openings = [stored(2), stored(1)];
+      notifier.answers = [{ status: 'failed', reason: 'no network' }];
+      await sendAlerts.execute();
+      expect(history.saved).toEqual([]);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 2,1', 'summary 2,1']);
+    });
+  });
+
+  describe('while a collection runs', () => {
+    it('sends nothing, until the next check after it ends', async () => {
+      reader.openings = [stored(1)];
+      collection.isRunning = true;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+
+      collection.isRunning = false;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1']);
+    });
+
+    it('sends nothing if it started while the openings were read', async () => {
+      reader.openings = [stored(1)];
+      const checking = sendAlerts.execute();
+      collection.isRunning = true;
+      await checking;
+      expect(notifier.sent).toEqual([]);
+    });
+
+    it('leaves the rest of the messages for later', async () => {
+      notifyBefore();
+      reader.openings = [stored(2), stored(1)];
+      duringPause = () => (collection.isRunning = true);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+
+      collection.isRunning = false;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2']);
+    });
+  });
+
+  it('sends one by one, with a pause of a second between them', async () => {
+    notifyBefore();
+    reader.openings = [stored(3), stored(2), stored(1)];
+    const first = defer<Delivery>();
+    notifier.answers = [first.promise];
+    const sending = sendAlerts.execute();
+    await new Promise((resolve) => setImmediate(resolve));
+    expect(notifier.sent).toEqual(['opening 1']);
+    expect(savedNow()).toEqual([]);
+
+    first.resolve({ status: 'accepted' });
+    await sending;
+    expect(notifier.sent).toEqual(['opening 1', 'opening 2', 'opening 3']);
+    expect(pauses).toEqual([1000, 1000]);
+  });
+
+  describe('failures', () => {
+    beforeEach(() => {
+      notifyBefore();
+      reader.openings = [stored(3), stored(2), stored(1)];
+    });
+
+    it('stops the round and tries again at the next one', async () => {
+      notifier.answers = [
+        { status: 'accepted' },
+        { status: 'failed', reason: 'no network' },
+      ];
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2']);
+      expect(savedNow()).toEqual(['1 accepted']);
+
+      await sendAlerts.execute();
+      expect(notifier.sent.slice(2)).toEqual(['opening 2', 'opening 3']);
+      expect(savedNow()).toEqual(['1 accepted', '2 accepted', '3 accepted']);
+    });
+
+    it('waits as long as the channel asked', async () => {
+      notifier.answers = [
+        {
+          status: 'failed',
+          reason: 'too many messages',
+          retryAfterMs: 2.5 * MINUTE_MS,
+        },
+      ];
+      await sendAlerts.execute();
+      for (const minutes of [1, 2]) {
+        now = new Date(NOW.getTime() + minutes * MINUTE_MS);
+        await sendAlerts.execute();
+      }
+      expect(notifier.sent).toHaveLength(1);
+
+      now = new Date(NOW.getTime() + 3 * MINUTE_MS);
+      await sendAlerts.execute();
+      expect(notifier.sent).toHaveLength(4);
+    });
+
+    it('saves a message rejected by its content and goes on', async () => {
+      notifier.answers = [{ status: 'rejected', reason: 'bad text' }];
+      await sendAlerts.execute();
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2', 'opening 3']);
+      expect(savedNow()).toEqual(['1 rejected', '2 accepted', '3 accepted']);
+      expect(reporter.events[0]).toBe('rejected opening 1: bad text');
+    });
+
+    it('tells a problem once, and again only if it changes or comes back', async () => {
+      const token = { status: 'failed', reason: 'wrong token' } as const;
+      const network = { status: 'failed', reason: 'no network' } as const;
+      const accepted = { status: 'accepted' } as const;
+      notifier.answers = [token, token, token, network, accepted, network];
+      for (let round = 0; round < 5; round++) await sendAlerts.execute();
+      expect(reporter.events).toEqual([
+        'failed: wrong token',
+        'failed: no network',
+        'accepted opening 1',
+        'failed: no network',
+      ]);
+      expect(savedNow()).toEqual(['1 accepted']);
+    });
+
+    it('does not repeat an accepted message that could not be saved', async () => {
+      const error = new Error('no database');
+      history.error = error;
+      await expect(sendAlerts.execute()).rejects.toBe(error);
+      await expect(sendAlerts.execute()).rejects.toBe(error);
+      expect(notifier.sent).toEqual(['opening 1']);
+
+      history.error = null;
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 1', 'opening 2', 'opening 3']);
+      expect(savedNow()).toEqual(['1 accepted', '2 accepted', '3 accepted']);
+    });
+  });
+
+  it('does nothing while another round is running', async () => {
+    notifyBefore();
+    reader.openings = [stored(1)];
+    const answer = defer<Delivery>();
+    notifier.answers = [answer.promise];
+    const first = sendAlerts.execute();
+    await sendAlerts.execute();
+    answer.resolve({ status: 'accepted' });
+    await first;
+    expect(notifier.sent).toEqual(['opening 1']);
+  });
+
+  describe('stop', () => {
+    it('waits for the current message to be saved and skips the rest', async () => {
+      notifyBefore();
+      reader.openings = [stored(2), stored(1)];
+      const answer = defer<Delivery>();
+      notifier.answers = [answer.promise];
+      const sending = sendAlerts.execute();
+      await new Promise((resolve) => setImmediate(resolve));
+
+      let stopped = false;
+      const stopping = sendAlerts.stop().then(() => (stopped = true));
+      await new Promise((resolve) => setImmediate(resolve));
+      expect(stopped).toBe(false);
+
+      answer.resolve({ status: 'accepted' });
+      await stopping;
+      await sending;
+      expect(notifier.sent).toEqual(['opening 1']);
+      expect(savedNow()).toEqual(['1 accepted']);
+    });
+
+    it('ends at once when nothing runs, and nothing starts later', async () => {
+      reader.openings = [stored(1)];
+      await sendAlerts.stop();
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+    });
+
+    it('does not fail because of the round that was running', async () => {
+      reader.openings = [stored(1)];
+      const answer = defer<Delivery>();
+      notifier.answers = [answer.promise];
+      const sending = sendAlerts.execute();
+      await new Promise((resolve) => setImmediate(resolve));
+      const stopping = sendAlerts.stop();
+      history.error = new Error('no database');
+      answer.resolve({ status: 'accepted' });
+      await expect(sending).rejects.toThrow('no database');
+      await expect(stopping).resolves.toBeUndefined();
+    });
+
+    it('saves what the database refused before, so it is not repeated', async () => {
+      notifyBefore();
+      reader.openings = [stored(1)];
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      history.error = null;
+      await sendAlerts.stop();
+      await create().execute();
+      expect(notifier.sent).toEqual(['opening 1']);
+    });
+  });
+});

@@ -35,6 +35,20 @@ export class TypeOrmSourceRunRepository implements SourceRunRepository {
     return runs.map(({ status }) => status);
   }
 
+  async findFirstOkStarts(): Promise<Map<string, Date>> {
+    const runs = await this.runs
+      .createQueryBuilder('run')
+      .select(['run.id', 'run.sourceId', 'run.startedAt'])
+      .distinctOn(['run.sourceId'])
+      .where({ status: 'ok' })
+      .orderBy('run.sourceId')
+      .addOrderBy('run.id')
+      .getMany();
+    return new Map(
+      runs.map(({ sourceId, startedAt }) => [sourceId, startedAt]),
+    );
+  }
+
   async save(run: SourceRun): Promise<void> {
     await this.runs.insert(toRow(run));
   }

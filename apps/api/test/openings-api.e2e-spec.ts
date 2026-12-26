@@ -3,6 +3,7 @@ import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ListOpenings } from '../src/openings/application/list-openings.js';
 import {
   type PublishedOpening,
   RegisterOpenings,
@@ -130,6 +131,16 @@ describe('openings API', () => {
         limit: 50,
         offset: 0,
       });
+    });
+
+    it('does not read the descriptions, only the ones of a detail', async () => {
+      await register([publish('1')]);
+      const { items } = await app
+        .get(ListOpenings, { strict: false })
+        .execute({ status: 'open' }, { limit: 10, offset: 0 });
+      expect(items).toHaveLength(1);
+      expect(items[0]).toMatchObject({ externalId: '1' });
+      expect(items[0]).not.toHaveProperty('description');
     });
 
     it('goes from the newest posting to the oldest, then by id', async () => {
@@ -329,6 +340,9 @@ describe('openings API', () => {
       ['?city=%20', 'city'],
       ['?city=%00', 'city'],
       ['?city=a&city=b', 'city'],
+      // Only accents: without them nothing is left to search.
+      ['?city=%CC%81', 'city'],
+      ['?city=%CC%81%20%CC%83', 'city'],
       ['?status=pending', 'status'],
       ['?status=', 'status'],
       ['?from=05/03/2026', 'from'],
@@ -348,6 +362,8 @@ describe('openings API', () => {
       ['?offset=99999999999999999999', 'offset'],
       ['?page=2', 'page'],
       ['?City=oruro', 'City'],
+      // Only for the other modules, through ListOpenings.
+      ['?acceptedPlace=true', 'acceptedPlace'],
     ])('answers 400 to %s and names %s', async (query, name) => {
       const { status, body } = await get(`/openings${query}`);
       expect(status).toBe(400);
@@ -367,6 +383,42 @@ describe('openings API', () => {
           expect.stringMatching(/"page"/),
         ]),
       });
+    });
+  });
+
+  describe('ListOpenings, as the other modules use it', () => {
+    async function listed(...input: Parameters<ListOpenings['execute']>) {
+      const { items, total } = await app
+        .get(ListOpenings, { strict: false })
+        .execute(...input);
+      return { ids: items.map(({ externalId }) => externalId), total };
+    }
+
+    it('filters by accepted place, together with the other filters', async () => {
+      await register([
+        publish('accepted'),
+        publish('far', { location: 'LA PAZ' }),
+        publish('remote', { location: 'LA PAZ', remote: true }),
+        publish('cashier', { title: TITLES.other }),
+      ]);
+      const page = { limit: 10, offset: 0 };
+      const topics = ['development' as const];
+      expect(
+        await listed({ status: 'open', topics, acceptedPlace: true }, page),
+      ).toEqual({ ids: ['remote', 'accepted'], total: 2 });
+      expect(
+        await listed({ status: 'open', topics, acceptedPlace: false }, page),
+      ).toEqual({ ids: ['far'], total: 1 });
+      expect((await listed({ status: 'open' }, page)).total).toBe(4);
+    });
+
+    it('gives every opening when no page is asked', async () => {
+      await register(
+        Array.from({ length: 120 }, (_, i) => publish(`${i + 1}`)),
+      );
+      const { ids, total } = await listed({ status: 'open' });
+      expect(ids).toHaveLength(120);
+      expect(total).toBe(120);
     });
   });
 

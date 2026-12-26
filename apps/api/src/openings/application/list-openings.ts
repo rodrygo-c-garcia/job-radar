@@ -5,11 +5,11 @@ import type {
   PageRequest,
 } from './opening-reader.js';
 
-/** One page of the stored openings that pass the filters. */
+/** The stored openings that pass the filters, or only one page of them. */
 export class ListOpenings {
   constructor(private readonly reader: OpeningReader) {}
 
-  execute(filters: OpeningFilters, page: PageRequest): Promise<FoundOpenings> {
+  execute(filters: OpeningFilters, page?: PageRequest): Promise<FoundOpenings> {
     return this.reader.find(filters, page);
   }
 }

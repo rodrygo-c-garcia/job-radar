@@ -366,6 +366,18 @@ describe('CollectSources', () => {
     });
   });
 
+  it('says whether it is running', async () => {
+    expect(collectSources.isRunning).toBe(false);
+    const collecting = collectSources.execute();
+    expect(collectSources.isRunning).toBe(true);
+    await a.started;
+    finishAll();
+    await c.started;
+    expect(collectSources.isRunning).toBe(true);
+    await collecting;
+    expect(collectSources.isRunning).toBe(false);
+  });
+
   describe('stop', () => {
     it('waits for the current source and skips the rest', async () => {
       const collecting = collectSources.execute();

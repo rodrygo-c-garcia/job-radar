@@ -6,24 +6,29 @@ import { Test } from '@nestjs/testing';
 import { AppModule, settingsModule } from '../../src/app.module.js';
 import type { JobSource } from '../../src/collection/application/job-source.js';
 import { JOB_SOURCES } from '../../src/collection/collection.module.js';
+import { TELEGRAM_FETCH } from '../../src/notifications/notifications.module.js';
 import type { Env } from '../../src/shared/config/env.js';
 import { isTestDatabase } from './test-database.js';
 
 export interface TestAppOptions {
   /** Replace the real sources. Required to start with the collection on. */
   sources?: JobSource[];
+  /** Replaces the requests to Telegram. Required to start with the alerts on. */
+  telegram?: typeof fetch;
 }
 
 /**
  * Starts the whole app for an end-to-end suite. The app applies migrations and
  * the suites delete rows, so it only starts on a test database. With the
- * collection on it reads its sources, so it only starts with the ones given.
+ * collection on it reads its sources, so it only starts with the ones given,
+ * and with the alerts on it only starts with a false Telegram.
  */
-export async function startTestApp({ sources }: TestAppOptions = {}): Promise<
-  INestApplication<Server>
-> {
+export async function startTestApp({
+  sources,
+  telegram,
+}: TestAppOptions = {}): Promise<INestApplication<Server>> {
   // Checked before AppModule exists, because creating it already connects.
-  const { database, collects } = await configuredSettings();
+  const { database, collects, alerts } = await configuredSettings();
   if (!isTestDatabase(database)) {
     throw new Error(
       `Refusing to start on "${database}": it is not a test database`,
@@ -36,8 +41,15 @@ export async function startTestApp({ sources }: TestAppOptions = {}): Promise<
     );
   }
 
+  if (alerts && !telegram) {
+    throw new Error(
+      'Refusing to start: the alerts are on and would reach a real chat',
+    );
+  }
+
   const builder = Test.createTestingModule({ imports: [AppModule] });
   if (sources) builder.overrideProvider(JOB_SOURCES).useValue(sources);
+  if (telegram) builder.overrideProvider(TELEGRAM_FETCH).useValue(telegram);
   const module = await builder.compile();
   const app = module.createNestApplication<INestApplication<Server>>();
   await app.init();
@@ -52,6 +64,7 @@ async function configuredSettings() {
   const config = settings.get<ConfigService<Env, true>>(ConfigService);
   const database = config.get('POSTGRES_DB', { infer: true });
   const collects = config.get('COLLECTION_ENABLED', { infer: true });
+  const alerts = config.get('TELEGRAM_BOT_TOKEN', { infer: true }) !== '';
   await settings.close();
-  return { database, collects };
+  return { database, collects, alerts };
 }

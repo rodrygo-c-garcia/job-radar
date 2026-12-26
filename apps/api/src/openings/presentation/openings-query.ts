@@ -19,7 +19,15 @@ const topics = z.preprocess(
 const city = z
   .string()
   .trim()
-  .min(1, 'Must not be empty')
+  // The search ignores the accents, and an empty text is in every place.
+  .refine(
+    (text) =>
+      text
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim(),
+    'Must not be empty, nor only accents',
+  )
   .refine((text) => !text.includes('\0'), 'Must not have a zero character');
 const day = z.iso
   .date('Must be a date as YYYY-MM-DD')

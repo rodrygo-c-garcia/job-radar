@@ -5,6 +5,7 @@ import { RegisterOpenings } from '../openings/application/register-openings.js';
 import { OpeningsModule } from '../openings/openings.module.js';
 import { CollectSource } from './application/collect-source.js';
 import { CollectSources } from './application/collect-sources.js';
+import { FindFirstOkRuns } from './application/find-first-ok-runs.js';
 import type { JobSource } from './application/job-source.js';
 import type { SourceRunRepository } from './application/source-run-repository.js';
 import { createJobSources } from './infrastructure/job-sources.js';
@@ -35,6 +36,11 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
           () => new Date(),
         ),
     },
+    {
+      provide: FindFirstOkRuns,
+      inject: [TypeOrmSourceRunRepository],
+      useFactory: (runs: SourceRunRepository) => new FindFirstOkRuns(runs),
+    },
     { provide: JOB_SOURCES, useFactory: createJobSources },
     {
       provide: CollectSources,
@@ -54,6 +60,6 @@ export const JOB_SOURCES = Symbol('JOB_SOURCES');
     },
     ScheduledCollection,
   ],
-  exports: [CollectSource],
+  exports: [CollectSource, CollectSources, FindFirstOkRuns],
 })
 export class CollectionModule {}
