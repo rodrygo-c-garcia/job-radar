@@ -11,11 +11,14 @@ export interface SourceRead {
   now: Date;
 }
 
-/** Each opening is in one group at most. One without changes is in none. */
+/**
+ * Each opening is in one group at most. Only one that was already closed and
+ * is still missing from the read is in none.
+ */
 export interface OpeningChanges {
   /** Seen for the first time. Already closed if its closing date has passed. */
   added: Opening[];
-  /** Seen again, still open or still closed. */
+  /** Seen again, still open or still closed, even if nothing changed. */
   updated: Opening[];
   closed: Opening[];
   reopened: Opening[];
