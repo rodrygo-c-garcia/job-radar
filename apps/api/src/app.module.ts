@@ -7,6 +7,7 @@ import { AnalysisModule } from './analysis/analysis.module.js';
 import { CollectionModule } from './collection/collection.module.js';
 import { validateEnv } from './shared/config/env.js';
 import { DatabaseModule } from './shared/database/database.module.js';
+import { HostCheck } from './shared/security/host-check.js';
 import { PanelRequestGuard } from './shared/security/panel-request.guard.js';
 import { HealthModule } from './health/health.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -30,7 +31,7 @@ export const settingsModule = ConfigModule.forRoot({
     NotificationsModule,
     AnalysisModule,
   ],
-  // For every endpoint, so a new one cannot forget it.
-  providers: [{ provide: APP_GUARD, useClass: PanelRequestGuard }],
+  // For every endpoint, so a new one cannot forget them.
+  providers: [HostCheck, { provide: APP_GUARD, useClass: PanelRequestGuard }],
 })
 export class AppModule {}

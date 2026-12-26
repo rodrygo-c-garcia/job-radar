@@ -188,9 +188,45 @@ done
 - **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
 - **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
 
-The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change.
+The app reads the files when it starts and says in its log which version of the profile it has. The version changes only when something that can be sent changes. Without the three files everything else works, and the log says that the analysis is off. If only some are there, or one is wrong, only the analysis is off: the log names the file and the field, never its value. Restart the API after a change. [`GET /profile`](#see-the-profile) shows what it loaded.
 
 In Docker the folder is mounted read-only, and the image never has the files.
+
+### See the profile
+
+`GET /profile` shows the profile that the app is using, read only:
+
+```bash
+curl http://127.0.0.1:3000/profile
+```
+
+For the invented person of the examples, with the version and the profile shortened here:
+
+```json
+{
+  "version": "3f9a1c…",
+  "loadedAt": "2026-03-10T11:00:00.000Z",
+  "profile": {
+    "target": "Desarrolladora backend semi senior",
+    "yearsOfExperience": 3,
+    "strong": ["Java", "Spring Boot", "PostgreSQL", "Git"],
+    "notConfirmed": ["Kubernetes", "AWS"],
+    "cases": [{ "id": "inventario-simple", "name": "Inventario Simple" }]
+  },
+  "analysis": { "isOn": true, "model": "gemini-3.5-flash-lite" },
+  "minimumAlertScore": 50
+}
+```
+
+| Field               | Content                                                                                                                                          |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `version`           | The one in the log and in the stored analyses                                                                                                    |
+| `loadedAt`          | When the app read the files, which is when it started. It is not when they were edited: a change is not here, nor sent, until a restart          |
+| `profile`           | Exactly what is sent to the AI, with all its fields. It never has a `note`, `neverSend`, the `url` of a project, nor the fields it does not know |
+| `analysis`          | `isOn` says whether there is a usable profile and a key, so the openings are read. `model` is the one of the settings, also when it is off       |
+| `minimumAlertScore` | The lowest [score](#how-an-opening-is-scored) that sends an alert                                                                                |
+
+Without a profile, or when one of its files is wrong, `version`, `loadedAt` and `profile` are null and the answer is still 200. The log says which of the two it is.
 
 ## Ask Gemini
 
@@ -332,7 +368,7 @@ curl 'http://127.0.0.1:3000/analyses?level=apply,try'
 
 ## Read the openings
 
-Two endpoints answer in JSON. There is no login, so keep the API on your computer.
+Two endpoints answer in JSON. There is no login, so keep the API on your computer. It only answers to [its own names](#which-hosts-it-answers-to).
 
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
@@ -410,6 +446,19 @@ Every request that changes something needs the header `X-Job-Radar: panel`, or i
 
 There is no login, so without it any page open in your browser could send a `PUT` or a `POST` to the API. A browser lets another site send a header like this one only if the API allows it with CORS, which is off. It is not a password: a program on your computer can send it.
 
+### Which hosts it answers to
+
+Every request, also a `GET`, needs one of these names in its `Host` header, with any port. Any other one, or none, gets 403 before anything is read:
+
+| Host                              | Who uses it                                                        |
+| --------------------------------- | ------------------------------------------------------------------ |
+| `localhost`, `127.0.0.1`, `[::1]` | You, from this computer                                            |
+| `api`                             | The other containers of Docker Compose, where it is the API's name |
+
+A page can point the name of its own site to your computer, which is called DNS rebinding. Your browser then believes that the API is part of that site, so CORS and the header above do not stop it, and it could read everything. But the request still has the name of that site, and it is refused.
+
+So the API does not answer to the address of your computer in your network, such as `192.168.0.10`, even if you change `HOST`.
+
 ## See and control the sources
 
 `GET /sources` has every source, in the order it is read:
@@ -484,21 +533,21 @@ It answers 202 when the read starts, without waiting for its end. `GET /sources`
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default                 | Use                                                                                              |
-| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------ |
-| `POSTGRES_USER`      | none, required          | Database user                                                                                    |
-| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                      |
-| `POSTGRES_DB`        | none, required          | Database name                                                                                    |
-| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                  |
-| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                   |
-| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login                                   |
-| `PORT`               | `3000`                  | API port                                                                                         |
-| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
-| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                   |
-| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                          |
-| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app         |
-| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
-| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                             |
+| Variable             | Default                 | Use                                                                                                                                |
+| -------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`      | none, required          | Database user                                                                                                                      |
+| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                                                        |
+| `POSTGRES_DB`        | none, required          | Database name                                                                                                                      |
+| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                                                    |
+| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                                                     |
+| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login, and it only answers to [its own names](#which-hosts-it-answers-to) |
+| `PORT`               | `3000`                  | API port                                                                                                                           |
+| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                                                         |
+| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                                                     |
+| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                                                            |
+| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app                                           |
+| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off                                   |
+| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                                                               |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 

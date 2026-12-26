@@ -1,0 +1,49 @@
+import { describe, expect, it } from 'vitest';
+import type { CandidateProfile } from '../../domain/candidate-profile.js';
+import { levelOf } from '../../domain/match-score.js';
+import {
+  DescribeProfileUseCase,
+  type LoadedProfile,
+} from './describe-profile.use-case.js';
+
+const loaded: LoadedProfile = {
+  version: 'abc123',
+  loadedAt: new Date('2026-03-10T11:00:00Z'),
+  profile: { target: 'Desarrolladora backend' } as CandidateProfile,
+  caseUrls: new Map([['inventario', 'https://inventario.example.com/']]),
+};
+
+describe('DescribeProfileUseCase', () => {
+  it('gives the loaded profile itself, without the addresses', () => {
+    const analysis = { isOn: true, model: 'some-model' };
+    const described = new DescribeProfileUseCase(loaded, analysis).execute();
+    expect(described).toEqual({
+      version: 'abc123',
+      loadedAt: loaded.loadedAt,
+      profile: loaded.profile,
+      analysis,
+      minimumAlertScore: 50,
+    });
+    expect(described.profile).toBe(loaded.profile);
+  });
+
+  it('gives the rest without a profile', () => {
+    const analysis = { isOn: false, model: 'some-model' };
+    expect(new DescribeProfileUseCase(null, analysis).execute()).toEqual({
+      version: null,
+      loadedAt: null,
+      profile: null,
+      analysis,
+      minimumAlertScore: 50,
+    });
+  });
+
+  it('gives as minimum the first score that is not low', () => {
+    const { minimumAlertScore } = new DescribeProfileUseCase(null, {
+      isOn: false,
+      model: '',
+    }).execute();
+    expect(levelOf(minimumAlertScore)).not.toBe('low');
+    expect(levelOf(minimumAlertScore - 1)).toBe('low');
+  });
+});
