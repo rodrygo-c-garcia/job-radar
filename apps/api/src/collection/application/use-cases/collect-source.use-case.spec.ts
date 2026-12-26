@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
 import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { InMemorySourceSettings } from '../../../../test/support/in-memory-source-settings.js';
 import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
 import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import {
@@ -35,17 +36,20 @@ function collected(
 describe('CollectSourceUseCase', () => {
   let now: Date;
   let runs: InMemorySourceRuns;
+  let settings: InMemorySourceSettings;
   let openings: InMemoryOpenings;
   let collectSource: CollectSourceUseCase;
 
   beforeEach(() => {
     now = START;
     runs = new InMemorySourceRuns();
+    settings = new InMemorySourceSettings();
     openings = new InMemoryOpenings();
     collectSource = new CollectSourceUseCase(
       new RegisterOpeningsUseCase(openings),
       new CountOpenOpeningsUseCase(openings),
       runs,
+      settings,
       () => now,
     );
   });
@@ -54,6 +58,7 @@ describe('CollectSourceUseCase', () => {
   function collect(
     answer: () => CollectedOpening[] | Promise<CollectedOpening[]>,
     id = 'source:a',
+    isManual?: boolean,
   ) {
     const source = {
       id,
@@ -62,7 +67,9 @@ describe('CollectSourceUseCase', () => {
         return answer();
       },
     };
-    return collectSource.execute(source);
+    return isManual === undefined
+      ? collectSource.execute(source)
+      : collectSource.execute(source, { isManual });
   }
 
   const answers = (...ids: string[]) =>
@@ -110,6 +117,7 @@ describe('CollectSourceUseCase', () => {
       closed: 0,
       reopened: 0,
       error: null,
+      isManual: false,
     });
     expect(runs.saved).toEqual([run]);
     expect(added).toEqual(
@@ -157,6 +165,7 @@ describe('CollectSourceUseCase', () => {
       closed: 0,
       reopened: 0,
       error: 'source:a: page 1 answered HTTP 503',
+      isManual: false,
     });
     expect(runs.saved.at(-1)).toEqual(run);
     expect(added).toEqual([]);
@@ -232,6 +241,78 @@ describe('CollectSourceUseCase', () => {
     const fifth = await answersZero();
     expect(fifth.run).toMatchObject({ status: 'ok', closed: 0 });
     expect(fifth.incident).toBeNull();
+  });
+
+  describe('after the source was off', () => {
+    async function turnOffAndOn() {
+      await settings.save('source:a', { enabled: false, changedAt: now });
+      now = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
+      await settings.save('source:a', { enabled: true, changedAt: now });
+    }
+
+    it('counts the zeros again', async () => {
+      await answers('1');
+      for (let time = 0; time < 3; time++) await answersZero();
+      await turnOffAndOn();
+
+      for (let time = 0; time < 3; time++) {
+        expect((await answersZero()).run).toMatchObject({
+          status: 'empty',
+          closed: 0,
+        });
+      }
+      expect(openIds()).toEqual(['1']);
+      expect((await answersZero()).run).toMatchObject({
+        status: 'ok',
+        closed: 1,
+      });
+    });
+
+    it('still knows the first ok run and the incident of before', async () => {
+      await answers('1');
+      await breaks();
+      await turnOffAndOn();
+      expect(await answers('1')).toMatchObject({
+        firstOk: false,
+        incident: 'ended',
+      });
+    });
+  });
+
+  describe('by hand', () => {
+    const zeroByHand = () => collect(() => [], 'source:a', true);
+
+    it('registers the openings, and the run says who asked', async () => {
+      const { run, added } = await collect(
+        () => [collected('1')],
+        'source:a',
+        true,
+      );
+      expect(run).toMatchObject({ status: 'ok', added: 1, isManual: true });
+      expect(runs.saved).toEqual([run]);
+      expect(openings.all()).toEqual(added);
+    });
+
+    it('never closes the openings by a sudden zero, however often', async () => {
+      await answers('1', '2');
+      for (let read = 0; read < 6; read++) {
+        const { run, incident } = await zeroByHand();
+        expect(run).toMatchObject({ status: 'empty', closed: 0 });
+        expect(incident).toBeNull();
+      }
+      expect(openIds()).toEqual(['1', '2']);
+    });
+
+    it('does not count for the four zeros of the schedule', async () => {
+      await answers('1');
+      const statuses: string[] = [];
+      for (let time = 0; time < 4; time++) {
+        await zeroByHand();
+        statuses.push((await answersZero()).run.status);
+      }
+      expect(statuses).toEqual(['empty', 'empty', 'empty', 'ok']);
+      expect(openIds()).toEqual([]);
+    });
   });
 
   it('accepts zero openings when the source never had any', async () => {

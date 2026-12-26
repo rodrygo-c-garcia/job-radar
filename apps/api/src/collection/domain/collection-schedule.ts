@@ -38,6 +38,14 @@ export function lastScheduledTime(now: Date): Date {
   return new Date(now.getTime() - elapsed);
 }
 
+/** The first scheduled time after `now`. */
+export function nextScheduledTime(now: Date): Date {
+  const last = lastScheduledTime(now).getTime();
+  let next = last + HOUR_MS;
+  while (lastScheduledTime(new Date(next)).getTime() === last) next += HOUR_MS;
+  return new Date(next);
+}
+
 /**
  * Whether a source has to be collected, from the status of its runs since the
  * latest scheduled time. A failed one is tried again, because a computer that

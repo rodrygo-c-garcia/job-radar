@@ -25,7 +25,7 @@ Personal tool that watches job sources in Bolivia, keeps the software developmen
 - Do not store recruiter names or emails.
 - Always link to the original posting.
 
-The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API.
+The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API. You can also [read one now, or turn it off](#see-and-control-the-sources).
 
 ### evaluar.com
 
@@ -162,6 +162,8 @@ What arrives about the sources, such as `bnb.evaluar.com`:
 
 - **A warning** (⚠️) when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
 - **A recovery** (✅) when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
+
+A source that is turned off sends neither, and a read that you ask for only can send the recovery. [See and control the sources](#see-and-control-the-sources) explains both.
 
 Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
 
@@ -408,6 +410,76 @@ Every request that changes something needs the header `X-Job-Radar: panel`, or i
 
 There is no login, so without it any page open in your browser could send a `PUT` or a `POST` to the API. A browser lets another site send a header like this one only if the API allows it with CORS, which is off. It is not a password: a program on your computer can send it.
 
+## See and control the sources
+
+`GET /sources` has every source, in the order it is read:
+
+```bash
+curl http://127.0.0.1:3000/sources
+```
+
+```json
+[
+  {
+    "id": "evaluar:bnb",
+    "name": "bnb.evaluar.com",
+    "enabled": true,
+    "lastRun": {
+      "status": "ok",
+      "startedAt": "2026-03-10T15:00:04.000Z",
+      "finishedAt": "2026-03-10T15:00:06.000Z",
+      "found": 12,
+      "added": 1,
+      "closed": 0
+    },
+    "failingSince": null,
+    "isRunning": false,
+    "nextRunAt": "2026-03-10T19:00:00.000Z"
+  }
+]
+```
+
+| Field          | Content                                                                                                                                                                                                |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `lastRun`      | The last read, also one by hand, or null. `ok`, `failed`, or `empty` when it suddenly showed no openings, which closes none. The reason of a failure is only in the log                                |
+| `failingSince` | Since when it is down, as in [the warnings](#get-the-alerts-on-telegram): the 3 attempts of a scheduled time failed, or a scheduled read was `empty`, and no good read came later. Null when it is not |
+| `isRunning`    | Whether it is being read now                                                                                                                                                                           |
+| `nextRunAt`    | Its next visit: the next scheduled time, or now when it is due, which happens within 5 minutes or after the current read. Null when it is off or when the collection is. A read by hand is not in it   |
+
+Both of these need [the header](#the-header-x-job-radar) and answer the source as above. An unknown source answers 404.
+
+### Turn a source off
+
+```bash
+curl -X PUT http://127.0.0.1:3000/sources/evaluar:bnb \
+  -H 'X-Job-Radar: panel' -H 'Content-Type: application/json' \
+  -d '{"enabled": false}'
+```
+
+- **It is not visited,** also after a restart, until you send `{"enabled": true}`. If it is being read, that read ends.
+- **Its openings stay as they are.** Nobody sees that one was removed, so they stay open. The ones that wait for their analysis or alert still get them.
+- **It sends no warnings,** and its `failingSince` is null.
+- **When it is on again,** it follows the schedule, so it is read within 5 minutes if it missed the last time. What failed before does not count any more: only new failures send a warning, and the sudden zeros that close its openings are counted again from the first. If you were warned before, the recovery arrives after its first good read.
+
+Sending the value that it already has changes nothing. A wrong body answers 400.
+
+### Read a source now
+
+```bash
+curl -X POST http://127.0.0.1:3000/sources/evaluar:bnb/runs -H 'X-Job-Radar: panel'
+```
+
+It answers 202 when the read starts, without waiting for its end. `GET /sources` tells how it goes. It can also refuse:
+
+| Answer | When                                                                                                                                      |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| 409    | Another collection is running, by the schedule or by hand, the source is off, or `COLLECTION_ENABLED` is `false`                          |
+| 429    | Its last read, whatever its result, ended less than 15 minutes ago, to respect the site. The header `Retry-After` has the seconds to wait |
+
+- **A good read is like any other:** its new openings are analyzed and alerted, it ends a warning, and the schedule does not repeat it for the same time.
+- **A bad one does not count for the schedule:** it is not one of the 3 attempts, it sends no warning, and the scheduled visit still happens.
+- **A sudden zero by hand never closes the openings.** Only 4 scheduled ones in a row do, about one day.
+
 ## Settings
 
 Docker Compose and the API read the same `.env` file.
@@ -424,7 +496,7 @@ Docker Compose and the API read the same `.env` file.
 | `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                       |
 | `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                   |
 | `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                          |
-| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start and later. Other values stop the app                  |
+| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app         |
 | `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off |
 | `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                             |
 

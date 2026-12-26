@@ -1,5 +1,7 @@
+import type { Server } from 'node:http';
 import type { INestApplication } from '@nestjs/common';
 import { SchedulerRegistry } from '@nestjs/schedule';
+import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
@@ -7,11 +9,12 @@ import {
   type JobSource,
 } from '../src/collection/application/ports/job-source.port.js';
 import { COLLECTION_JOB } from '../src/collection/presentation/scheduled-collection.js';
+import type { SourceResponse } from '../src/collection/presentation/source-response.js';
 import { ControlledSource } from './support/controlled-source.js';
 import { startTestApp } from './support/start-test-app.js';
 
 describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
-  let app: INestApplication | undefined;
+  let app: INestApplication<Server> | undefined;
 
   beforeEach(() => {
     app = undefined;
@@ -35,6 +38,39 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
     expect(await app.get(DataSource).query('SELECT * FROM source_run')).toEqual(
       [],
     );
+  });
+
+  it('refuses a read by hand, and no source has a next one', async () => {
+    const source = new ControlledSource('source:a');
+    app = await startTestApp({ sources: [source] });
+    const read = await request(app.getHttpServer())
+      .post('/sources/source:a/runs')
+      .set('X-Job-Radar', 'panel');
+    expect(read.status).toBe(409);
+    expect(read.body).toEqual({
+      statusCode: 409,
+      error: 'Conflict',
+      message: 'The collection is turned off',
+    });
+    expect(source.reads).toBe(0);
+
+    const { body } = await request(app.getHttpServer()).get('/sources');
+    expect(body).toMatchObject([{ enabled: true, nextRunAt: null }]);
+  });
+
+  it('shows them in that order, with the name of the alerts', async () => {
+    app = await startTestApp();
+    const { body } = await request(app.getHttpServer()).get('/sources');
+    expect((body as SourceResponse[]).map(({ name }) => name)).toEqual([
+      'bancoganadero.evaluar.com',
+      'bancoeconomico.evaluar.com',
+      'nexocorp.evaluar.com',
+      'bancounion.evaluar.com',
+      'bnb.evaluar.com',
+      'embol.evaluar.com',
+      'grupokantutani.evaluar.com',
+      'trabajito.com.bo',
+    ]);
   });
 
   it('has the seven companies of evaluar.com and Trabajito as sources', async () => {

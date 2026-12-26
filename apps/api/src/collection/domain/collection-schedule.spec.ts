@@ -3,6 +3,7 @@ import {
   COLLECTION_SCHEDULE,
   isDue,
   lastScheduledTime,
+  nextScheduledTime,
 } from './collection-schedule.js';
 import type { RunStatus } from './source-run.js';
 
@@ -38,6 +39,23 @@ describe('lastScheduledTime', () => {
     ],
   ])('%s', (_, now, expected) => {
     expect(lastScheduledTime(now)).toEqual(expected);
+  });
+});
+
+describe('nextScheduledTime', () => {
+  it.each([
+    ['just before a time', at('06:59:59.999'), at('07:00:00')],
+    ['exactly at a time', at('07:00:00'), at('11:00:00')],
+    ['between two times', at('13:21:43.210'), at('15:00:00')],
+    ['after the last one', at('19:00:00.001'), at('07:00:00', '03-11')],
+    ['at midnight', at('00:00:00'), at('07:00:00')],
+    [
+      'on the last night of a month',
+      at('22:00:00', '02-28'),
+      at('07:00:00', '03-01'),
+    ],
+  ])('%s', (_, now, expected) => {
+    expect(nextScheduledTime(now)).toEqual(expected);
   });
 });
 

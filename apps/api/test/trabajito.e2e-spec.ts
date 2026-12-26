@@ -17,6 +17,11 @@ import {
   SOURCE_RUN_REPOSITORY,
   type SourceRunRepository,
 } from '../src/collection/application/ports/source-run-repository.port.js';
+import {
+  SOURCE_SETTING_REPOSITORY,
+  type SourceSettingRepository,
+} from '../src/collection/application/ports/source-setting-repository.port.js';
+import { SourceReader } from '../src/collection/application/source-reader.js';
 import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
 import { TrabajitoSource } from '../src/collection/infrastructure/trabajito/trabajito-source.js';
@@ -237,8 +242,11 @@ describe('Trabajito with PostgreSQL', () => {
     };
     const collectSources = new CollectSourcesUseCase(
       [source],
-      collectSource,
+      new SourceReader(collectSource, reporter, () => new Date()),
       app.get<SourceRunRepository>(SOURCE_RUN_REPOSITORY, { strict: false }),
+      app.get<SourceSettingRepository>(SOURCE_SETTING_REPOSITORY, {
+        strict: false,
+      }),
       reporter,
       () => new Date(),
     );

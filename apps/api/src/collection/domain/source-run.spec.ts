@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  countsForSchedule,
   findIncidentChange,
   isFirstOkRun,
   type RunStatus,
@@ -47,6 +48,32 @@ describe('statusOfRead', () => {
       const earlier: RunStatus[] = ['empty', 'empty', 'empty', 'ok'];
       expect(statusOfRead(suddenZero, earlier)).toBe('empty');
     });
+  });
+});
+
+describe('a read by hand', () => {
+  it('counts for the schedule only when it is ok', () => {
+    const counts = (status: RunStatus, isManual: boolean) =>
+      countsForSchedule({ status, isManual });
+    const all: RunStatus[] = ['ok', 'failed', 'empty'];
+    expect(all.map((status) => counts(status, false))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(all.map((status) => counts(status, true))).toEqual([
+      true,
+      false,
+      false,
+    ]);
+  });
+
+  it('never believes a sudden zero', () => {
+    const earlier: RunStatus[] = ['ok', 'empty', 'empty', 'empty'];
+    const read = { found: 0, open: 1, isManual: true };
+    expect(statusOfRead(read, earlier)).toBe('empty');
+    expect(statusOfRead({ ...read, open: 0 }, earlier)).toBe('ok');
+    expect(statusOfRead({ ...read, found: 1 }, earlier)).toBe('ok');
   });
 });
 

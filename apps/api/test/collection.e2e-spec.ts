@@ -63,7 +63,7 @@ describe('CollectSourceUseCase with PostgreSQL', () => {
     return database.query(
       `SELECT source_id AS "sourceId", started_at AS "startedAt",
               finished_at AS "finishedAt", status, found, added, updated,
-              closed, reopened, error
+              closed, reopened, error, is_manual AS "isManual"
        FROM source_run ORDER BY id`,
     );
   }

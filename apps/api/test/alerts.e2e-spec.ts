@@ -16,6 +16,7 @@ import {
 } from 'vitest';
 import type { CollectedOpening } from '../src/collection/application/ports/job-source.port.js';
 import { CollectSourceUseCase } from '../src/collection/application/use-cases/collect-source.use-case.js';
+import { SwitchSourceUseCase } from '../src/collection/application/use-cases/switch-source.use-case.js';
 import { CollectSourcesUseCase } from '../src/collection/application/use-cases/collect-sources.use-case.js';
 import {
   NOTIFICATION_HISTORY,
@@ -86,6 +87,7 @@ describe('alerts with PostgreSQL', () => {
   beforeEach(async () => {
     await database.query('DELETE FROM notification');
     await database.query('DELETE FROM source_run');
+    await database.query('DELETE FROM source_setting');
     await database.query('DELETE FROM job_opening');
     telegram.mockReset();
     telegram.mockImplementation(async () => ACCEPTED());
@@ -755,6 +757,57 @@ describe('alerts with PostgreSQL', () => {
       await check();
       expect(telegram).toHaveBeenCalledTimes(1);
       await collectFrom('source:a', [cashier]);
+      await check();
+      expect(titles()).toEqual([DOWN, RECOVERED]);
+    });
+
+    const turn = (id: string, enabled: boolean) =>
+      running()
+        .get(SwitchSourceUseCase, { strict: false })
+        .execute(id, enabled);
+
+    it('says nothing about a source that is off, nor about that time later', async () => {
+      await fail('source:a');
+      await turn('source:a', false);
+      await check();
+      await turn('source:a', true);
+      await check();
+      expect(telegram).not.toHaveBeenCalled();
+
+      await collectFrom('source:a', []);
+      await check();
+      expect(titles()).toEqual([DOWN]);
+    });
+
+    it('does not take off or on for a recovery, only a good read', async () => {
+      await fail('source:a');
+      await check();
+      await turn('source:a', false);
+      await check();
+      await turn('source:a', true);
+      await check();
+      expect(titles()).toEqual([DOWN]);
+
+      await collectFrom('source:a', [cashier]);
+      await check();
+      expect(titles()).toEqual([DOWN, RECOVERED]);
+    });
+
+    it('does not warn about the reads by hand, only that one worked', async () => {
+      const byHand = (answer: CollectedOpening[]) =>
+        running()
+          .get(CollectSourceUseCase, { strict: false })
+          .execute(
+            { id: 'source:a', fetchOpenings: () => Promise.resolve(answer) },
+            { isManual: true },
+          );
+      for (let time = 0; time < 4; time++) await byHand([]);
+      await check();
+      expect(telegram).not.toHaveBeenCalled();
+
+      await fail('source:a');
+      await check();
+      await byHand([cashier]);
       await check();
       expect(titles()).toEqual([DOWN, RECOVERED]);
     });
