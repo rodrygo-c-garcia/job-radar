@@ -7,6 +7,8 @@ export interface OpeningPlace extends RemoteWorkText {
   country: string;
 }
 
+type NamedPlace = Pick<OpeningPlace, 'country' | 'location'>;
+
 interface AcceptedCity {
   /** ISO 3166-1 alpha-2 code. A city needs it: names repeat abroad. */
   country: string;
@@ -88,10 +90,23 @@ export function isAcceptedPlace(opening: OpeningPlace): boolean {
  * The accepted cities that the place names, always in the same order. Next to a
  * town, "Santa Cruz" is its department: "Warnes, Santa Cruz" is only Warnes.
  */
-export function findAcceptedCities({
+export function findAcceptedCities(place: NamedPlace): string[] {
+  return matchCities(place).flatMap(({ names }) => names);
+}
+
+/**
+ * The main cities that the place belongs to, always in the same order. A town
+ * is its city here: "Montero" is Santa Cruz.
+ */
+export function findMainCities(place: NamedPlace): string[] {
+  return matchCities(place).map(({ city }) => city);
+}
+
+/** Each main city that the place names, by itself or by its towns. */
+function matchCities({
   country,
   location,
-}: Pick<OpeningPlace, 'country' | 'location'>): string[] {
+}: NamedPlace): { city: string; names: string[] }[] {
   const place = normalizeText(
     // Only with its bar: "Of. C, Santa Cruz" is not a street.
     normalizeText(location.replace(/\bC\//gi, 'calle ')).replace(STREET, ' '),
@@ -104,9 +119,9 @@ export function findAcceptedCities({
           isNamed(town) && !hasAny(place, OTHER_DEPARTMENTS[town] ?? []),
       );
       const cityName = found.length > 0 ? fullName : city;
-      return cityName !== undefined && isNamed(cityName)
-        ? [city, ...found]
-        : found;
+      const names =
+        cityName !== undefined && isNamed(cityName) ? [city, ...found] : found;
+      return names.length > 0 ? [{ city, names }] : [];
     },
   );
 }

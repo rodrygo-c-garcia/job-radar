@@ -117,7 +117,7 @@ describe('OpeningDetail', () => {
           evidence: 'must reside in <b>Mexico</b>',
         },
       },
-      { location: 'LATAM' },
+      { location: 'LATAM', acceptedCities: [] },
     );
     expect(texts('app-job-facts')[0]).toContain('Latam, Remoto');
     expect(texts('.limit')).toEqual([

@@ -14,6 +14,8 @@ export interface Opening {
   postedAt: string;
   closesAt: string | null;
   acceptedPlace: boolean;
+  /** His main cities that the place belongs to: a town is its city. */
+  acceptedCities: string[];
   status: OpeningStatus;
 }
 
