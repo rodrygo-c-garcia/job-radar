@@ -11,8 +11,9 @@ describe('findCountries', () => {
     ['Remote USA', ['US']],
     ['LATAM', []],
     ['Hybrid', []],
-    // Streets and cities of Bolivia, and also islands.
-    ['Av. San Martín, Santa Lucía', []],
+    ['Santa Cruz, Cochabamba or Bogota, Colombia', ['CO']],
+    // A street, and cities of Bolivia that are also islands.
+    ['Calle Jordán, Santa Lucía', []],
   ])('finds in "%s" %j', (place, expected) => {
     expect(findCountries(place)).toEqual(expected);
   });

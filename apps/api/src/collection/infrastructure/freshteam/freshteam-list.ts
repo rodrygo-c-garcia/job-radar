@@ -1,4 +1,4 @@
-import { findCountries } from '../../../openings/application/place-names.js';
+import { countryOfPlace } from '../../../openings/application/place-names.js';
 import type { BoardJob } from '../job-board.js';
 import { loadList, requiredText, shortenPlace } from '../list-html.js';
 import { removeEmails } from '../remove-emails.js';
@@ -54,7 +54,7 @@ export function readFreshteamJobs(
         requiredText(link.find('.job-title').text(), 'title'),
       ),
       location,
-      country: findCountries(location)[0] ?? country,
+      country: countryOfPlace(location, country),
       remote: remote === 'true',
     };
   });

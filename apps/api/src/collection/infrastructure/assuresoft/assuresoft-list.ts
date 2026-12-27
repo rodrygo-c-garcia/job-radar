@@ -1,5 +1,5 @@
 import {
-  findCountries,
+  countryOfPlace,
   isWideRegion,
 } from '../../../openings/application/place-names.js';
 import type { BoardJob } from '../job-board.js';
@@ -34,7 +34,6 @@ export function readOpenPositions(html: string): BoardJob[] {
     const location = removeEmails(
       requiredText(item.find('.country').text(), 'place'),
     );
-    const countries = findCountries(location);
     return {
       externalId,
       url: url.origin + url.pathname,
@@ -42,9 +41,7 @@ export function readOpenPositions(html: string): BoardJob[] {
         requiredText(item.find('.job-title-card').text(), 'title'),
       ),
       location,
-      country: countries.includes(COUNTRY)
-        ? COUNTRY
-        : (countries[0] ?? COUNTRY),
+      country: countryOfPlace(location, COUNTRY),
       remote: isRemote(location),
     };
   });

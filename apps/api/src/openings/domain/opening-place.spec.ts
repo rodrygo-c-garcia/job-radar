@@ -49,97 +49,123 @@ describe('isAcceptedPlace', () => {
     'Portachuelo',
     'Mineros',
     'Camiri - Bolivia',
+    'Pailón',
+    'Charagua',
+    'Comarapa',
     'Quillacollo',
     'Sacaba, Cochabamba',
     'Tiquipaya',
     'Colcapirhua',
     'Vinto',
     'Montero y La Paz',
+    'Ciudad de Montero',
+    'Montero Bolivia',
+    'Parque Industrial Warnes',
+    'Zona Santa Cruz',
+    'Zona: Santa Cruz',
+    'Avda. Brasil 120, Cochabamba',
+    'C/ España, Cochabamba',
+    'Edif. Panamá, Santa Cruz',
+    'Edif. Panamá, Of. C, Santa Cruz',
+    'Av. Cochabamba, Santa Cruz',
+    'Cochabamba, Plazuela Colombia',
+    'Cochabamba, calle Jordán',
+    // A country beside it never takes it away.
+    'Santa Cruz o Lima, Perú',
+    'Santa Cruz, Cochabamba or Bogota, Colombia',
   ])('accepts %s in the three ways of working', (location) => {
     for (const [, mode] of modes) {
       expect(isAcceptedPlace({ ...elsewhere, ...mode, location })).toBe(true);
     }
   });
 
-  it.each(['La Paz', 'El Alto', 'Tarija', 'Vinto, Oruro', ''])(
-    'accepts "%s" only when it is fully remote',
-    (location) => {
-      expect(
-        modes.map(([, mode]) =>
-          isAcceptedPlace({ ...elsewhere, ...mode, location }),
-        ),
-      ).toEqual([false, false, true]);
-    },
-  );
+  it.each([
+    'La Paz',
+    'El Alto',
+    'Tarija',
+    'Vinto, Oruro',
+    '',
+    'La Paz, Edif. Santa Cruz',
+    'La Paz, C/ Santa Cruz 120',
+    'Calle Santa Cruz, La Paz',
+    'Av. Warnes, La Paz',
+    'Av. Warnes 123, La Paz',
+    'Calle Ignacio Warnes, La Paz',
+    'Edificio Montero, La Paz',
+    'Centros mineros, Potosí',
+  ])('accepts "%s" only when it is remote', (location) => {
+    expect(
+      modes.map(([, mode]) =>
+        isAcceptedPlace({ ...elsewhere, ...mode, location }),
+      ),
+    ).toEqual([false, false, true]);
+  });
 
   it.each([
-    ['La Guardia', 'US'],
+    ['La Guardia, New York', 'US'],
     ['La Guardia', 'VE'],
     ['Montero', 'MX'],
     ['Santa Cruz', 'CL'],
-    // The source did not say the country, but the place does.
-    ['Santa Cruz, Chile', 'BO'],
-    ['Santa Cruz de Tenerife', 'BO'],
-    // A street or a person.
-    ['Av. Warnes 123, La Paz', 'BO'],
-    ['Calle Ignacio Warnes, La Paz', 'BO'],
-    ['Edificio Montero, La Paz', 'BO'],
-    ['Calle Santa Cruz, La Paz', 'BO'],
-    ['Centros mineros, Potosí', 'BO'],
+    ['Santa Cruz de Tenerife', 'ES'],
   ])('is not fooled by "%s" in %s', (location, country) => {
     expect(isAcceptedPlace({ ...elsewhere, location, country })).toBe(false);
   });
 
-  it('accepts remote work that can be done from Bolivia', () => {
-    expect(isAcceptedPlace({ ...elsewhere, remote: true })).toBe(true);
-    expect(isAcceptedPlace({ ...elsewhere, description: '100% remoto' })).toBe(
-      true,
-    );
-    const region = { ...elsewhere, country: 'US', location: 'LATAM' };
-    expect(isAcceptedPlace({ ...region, remote: true })).toBe(true);
-    expect(isAcceptedPlace(region)).toBe(false);
-  });
+  describe('outside his cities', () => {
+    it.each<Partial<OpeningPlace>>([
+      { location: 'La Paz (híbrido)' },
+      { location: 'El Alto', title: 'Developer (Hybrid)' },
+      { location: 'Hybrid' },
+    ])('does not take hybrid for remote in %j', (changes) => {
+      expect(isAcceptedPlace({ ...elsewhere, ...changes })).toBe(false);
+    });
 
-  it.each([
-    'Cochabamba, calle Jordán',
-    'Calle Jordán 0345, Cochabamba',
-    'Santa Cruz, Av. Brasil',
-    'Warnes, zona Chile',
-  ])('does not take the street of "%s" for a country', (location) => {
-    expect(isAcceptedPlace({ ...elsewhere, location })).toBe(true);
-  });
+    it.each<Partial<OpeningPlace>>([
+      { location: 'Remoto / Híbrido' },
+      { location: 'Remote/Hybrid' },
+      { title: 'Desarrollador Mobile Híbrido (Remoto)' },
+      { description: '100% remoto' },
+      { country: 'US', location: 'Remote' },
+      { country: 'PE', location: 'Lima', remote: true },
+      { country: 'US', location: 'LATAM', remote: true },
+      {
+        country: 'MX',
+        location: 'Mexico',
+        title: 'QA Engineer (Remote LATAM)',
+      },
+    ])('accepts the remote job %j', (changes) => {
+      expect(isAcceptedPlace({ ...elsewhere, ...changes })).toBe(true);
+    });
 
-  it('does not take a street for the country of a remote job', () => {
-    const location = 'La Paz, calle México';
-    expect(isAcceptedPlace({ ...elsewhere, location, remote: true })).toBe(
-      true,
-    );
-  });
+    it.each<Partial<OpeningPlace>>([
+      { location: 'Remote - Mexico' },
+      { location: 'Remoto (solo Colombia)' },
+      { location: 'Bogotá, Colombia', country: 'CO', remote: true },
+      { location: 'Bogotá, Colombia', description: '100% remoto' },
+    ])('rejects the job of another country %j', (changes) => {
+      expect(isAcceptedPlace({ ...elsewhere, ...changes })).toBe(false);
+    });
 
-  it('does not take a time zone for a street', () => {
-    const abroad = { ...elsewhere, country: 'US', remote: true };
-    expect(isAcceptedPlace({ ...abroad, location: 'Zona LATAM' })).toBe(true);
-    expect(
-      isAcceptedPlace({ ...abroad, location: 'Zona horaria de Perú' }),
-    ).toBe(false);
-  });
-
-  it('rejects remote work that is only for another country', () => {
-    const abroad = { ...elsewhere, country: 'PE', location: 'Lima' };
-    expect(isAcceptedPlace({ ...abroad, remote: true })).toBe(false);
-    expect(isAcceptedPlace({ ...abroad, description: '100% remoto' })).toBe(
-      false,
-    );
-    expect(isAcceptedPlace({ ...elsewhere, location: 'Remote - Mexico' })).toBe(
-      false,
-    );
-  });
-
-  it('keeps an accepted city whatever its text says of other countries', () => {
-    const description = 'Remoto. Residir en Chile.';
-    expect(
-      isAcceptedPlace({ ...elsewhere, location: 'Cochabamba', description }),
-    ).toBe(true);
+    it.each([
+      'Hybrid option available for people in Santa Cruz',
+      'Hybrid frameworks are a plus',
+      '15 días de vacaciones',
+      '3 días presenciales en La Paz',
+      'We are a fully remote, US-based company',
+      'Must be authorized to work in the US',
+      'Deseable vivir en Colombia',
+      'You must reside in Colombia. US only.',
+      'Modalidad híbrida, no es remoto',
+    ])('never loses a remote job for its text "%s"', (description) => {
+      const job = { ...elsewhere, description };
+      expect(isAcceptedPlace({ ...job, remote: true })).toBe(true);
+      expect(isAcceptedPlace({ ...job, title: 'Developer (Remote)' })).toBe(
+        true,
+      );
+      expect(
+        isAcceptedPlace({ ...job, country: 'US', location: 'Remote' }),
+      ).toBe(true);
+    });
   });
 });
 
@@ -151,6 +177,7 @@ describe('findAcceptedCities', () => {
     ['Warnes, Santa Cruz', ['Warnes']],
     ['Quillacollo - Cochabamba', ['Quillacollo']],
     ['Warnes, Santa Cruz de la Sierra', ['Santa Cruz', 'Warnes']],
+    ['Ciudad de Montero', ['Montero']],
     ['La Paz', []],
   ])('finds in "%s" %j', (location, expected) => {
     expect(findAcceptedCities({ location, country: 'BO' })).toEqual(expected);

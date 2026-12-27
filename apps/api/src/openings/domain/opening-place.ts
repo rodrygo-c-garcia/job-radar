@@ -1,6 +1,5 @@
-import { hasAny, normalizeText, removePhrases } from './normalize-text.js';
-import { findCountries } from './place-names.js';
-import { canBeDoneFrom } from './remote-reach.js';
+import { hasAny, normalizeText } from './normalize-text.js';
+import { isForAnotherCountry } from './remote-reach.js';
 import { isRemoteWork, type RemoteWorkText } from './remote-work.js';
 
 export interface OpeningPlace extends RemoteWorkText {
@@ -35,6 +34,9 @@ const ACCEPTED_CITIES: readonly AcceptedCity[] = [
       'Portachuelo',
       'Mineros',
       'Camiri',
+      'Charagua',
+      'Comarapa',
+      'Pailón',
       'Yapacaní',
       'San Julián',
       'San Ignacio de Velasco',
@@ -55,33 +57,30 @@ const ACCEPTED_CITIES: readonly AcceptedCity[] = [
   },
 ];
 
-/** Their names are inside the ones of other places. */
-const OTHER_PLACES = [
-  'santa cruz de tenerife',
-  'santa cruz de la palma',
-  'santa cruz do sul',
-];
-/** "Calle Santa Cruz" can be in any city. */
-const STREET =
-  /\b(?:calle|avenida|av|pasaje|plaza|edificio|zona|barrio) (?:santa cruz|cochabamba)\b/g;
-/** There is another Vinto next to the city of Oruro. */
-const OTHER_VINTO = 'oruro';
-/** Between the names of a place, as in "Warnes, Santa Cruz" or "Montero y La Paz". */
-const SEPARATORS = /[,;/|()\-–—]|\s(?:y|o|and|or)\s/i;
+/** In these departments, the name of a town is another place or a word. */
+const OTHER_DEPARTMENTS: Partial<Record<string, readonly string[]>> = {
+  Vinto: ['oruro'],
+  Mineros: ['oruro', 'potosi'],
+};
 
-/** A remote job has to be possible from one of them. */
-const HOME_COUNTRIES = [
-  ...new Set(ACCEPTED_CITIES.map(({ country }) => country)),
-];
+/** "C/ Santa Cruz" and "Av. Warnes" can be in any city. */
+const STREET = new RegExp(
+  '\\b(?:calle|avenida|avda|av|pasaje|plaza|plazuela|edificio|edif) (?:ignacio )?' +
+    `(?:${ACCEPTED_CITIES.flatMap(({ city, towns }) => [city, ...towns])
+      .map(normalizeText)
+      .join('|')})\\b`,
+  'g',
+);
 
 /**
  * Whether the opening is in an accepted city, whatever its way of working, or is
- * fully remote and can be done from the country of one.
+ * remote and not only for another country. In doubt it passes: the description
+ * never takes a job away.
  */
 export function isAcceptedPlace(opening: OpeningPlace): boolean {
   return (
     findAcceptedCities(opening).length > 0 ||
-    (isRemoteWork(opening) && canBeDoneFrom(HOME_COUNTRIES, opening))
+    (isRemoteWork(opening) && !isForAnotherCountry(opening))
   );
 }
 
@@ -93,26 +92,21 @@ export function findAcceptedCities({
   country,
   location,
 }: Pick<OpeningPlace, 'country' | 'location'>): string[] {
-  const named = findCountries(location);
-  if (named.length > 0 && !named.includes(country)) return [];
-
-  const place = removePhrases(
-    normalizeText(location).replace(STREET, ' '),
-    OTHER_PLACES,
+  const place = normalizeText(
+    // Only with its bar: "Of. C, Santa Cruz" is not a street.
+    normalizeText(location.replace(/\bC\//gi, 'calle ')).replace(STREET, ' '),
   );
-  // The name of a town is also a surname or a word, so it has to be alone.
-  const parts = location.split(SEPARATORS).map(normalizeText);
+  const isNamed = (name: string) => hasAny(place, [normalizeText(name)]);
   return ACCEPTED_CITIES.filter((one) => one.country === country).flatMap(
     ({ city, fullName, towns }) => {
-      const found = towns.filter((town) => {
-        const name = normalizeText(town);
-        if (name === 'vinto' && hasAny(place, [OTHER_VINTO])) return false;
-        return parts.includes(name);
-      });
+      const found = towns.filter(
+        (town) =>
+          isNamed(town) && !hasAny(place, OTHER_DEPARTMENTS[town] ?? []),
+      );
       const cityName = found.length > 0 ? fullName : city;
-      const hasCity =
-        cityName !== undefined && hasAny(place, [normalizeText(cityName)]);
-      return hasCity ? [city, ...found] : found;
+      return cityName !== undefined && isNamed(cityName)
+        ? [city, ...found]
+        : found;
     },
   );
 }

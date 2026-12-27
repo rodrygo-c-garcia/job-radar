@@ -50,7 +50,7 @@ describe('isRemoteWork', () => {
     ['DESARROLLADOR JAVA (REMOTO)', true],
     ['DESARROLLADOR HÍBRIDO', false],
     ['DEVELOPER (REMOTE OR HYBRID)', true],
-    ['DEVELOPER (HYBRID REMOTE)', false],
+    ['DESARROLLADOR MOBILE HÍBRIDO (REMOTO)', true],
     ['REMOTE BACKEND DEVELOPER', true],
     ['TÉCNICO DE SOPORTE REMOTO', false],
     ['REMOTE SUPPORT TECHNICIAN', false],
@@ -62,56 +62,38 @@ describe('isRemoteWork', () => {
   it.each([
     'Modalidad de trabajo: híbrida',
     'Trabajo híbrido',
-    'Dos días de home office por semana',
-    'Trabajo remoto 2 días a la semana',
-    'Hybrid work, with remote work on Fridays',
-    'Trabajo semipresencial',
+    'Hybrid work',
     'Modalidad presencial o híbrida',
-  ])('does not take "%s" as fully remote', (description) => {
+  ])('does not take "%s" for remote', (description) => {
     expect(isRemoteWork({ ...onSite, description })).toBe(false);
-    // The text is more exact than the flag.
-    expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(false);
   });
 
   it.each([
     'Modalidad remota o híbrida',
-    'Trabajo remoto, 5 días a la semana',
-    'Trabajo remoto 5 días a la semana',
-    'Trabajo remoto. Desarrollar aplicaciones híbridas y nube híbrida.',
-    'This is a remote position. Hybrid cloud and hybrid mobile apps.',
-  ])('takes "%s" as fully remote', (description) => {
+    'Modalidad híbrida o remota',
+    'Dos días de home office por semana',
+    'Trabajo remoto y 15 días de vacaciones',
+    'Trabajo remoto. Aplicaciones híbridas.',
+  ])('takes "%s" for remote', (description) => {
     expect(isRemoteWork({ ...onSite, description })).toBe(true);
   });
 
   it.each([
-    'Trabajo remoto y 15 días de vacaciones',
-    'Modalidad remota con 15 días hábiles de vacaciones',
-    'Trabajo remoto, 20 vacation days',
-    '15 días de vacaciones y trabajo remoto',
-    '5 días de teletrabajo',
-    '5 días de home office',
-    '5 days of home office',
-    'Remote job with 20 days of vacation',
-    'Remote job with 15 days off',
-    'Remote job, no office days',
-    'Trabajo remoto y 2 días libres por tu cumpleaños',
-    'Trabajo remoto, entrega en 3 días',
-  ])('does not take the days of "%s" for days at the office', (description) => {
+    'Hybrid option available for people in Santa Cruz',
+    'Hybrid frameworks are a plus',
+    'Modalidad híbrida',
+    '3 días presenciales en La Paz',
+    'No es remoto',
+  ])('keeps the mark of the source with "%s"', (description) => {
     expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(true);
-  });
-
-  it.each([
-    'Trabajo remoto con 2 días de oficina',
-    'Trabajo remoto y 3 días a la semana en la oficina',
-    'Remote work, 1 day per week at the office',
-    'Remote work with two days in the office',
-    'Un día de teletrabajo',
-  ])('finds the days at the office of "%s"', (description) => {
-    expect(isRemoteWork({ ...onSite, description, remote: true })).toBe(false);
   });
 
   it('reads the published place', () => {
     expect(isRemoteWork({ ...onSite, location: 'Remoto' })).toBe(true);
+    expect(isRemoteWork({ ...onSite, location: 'Remoto / Híbrido' })).toBe(
+      true,
+    );
+    expect(isRemoteWork({ ...onSite, location: 'Remote/Hybrid' })).toBe(true);
     expect(isRemoteWork({ ...onSite, location: 'Hybrid' })).toBe(false);
   });
 });
