@@ -45,8 +45,17 @@ h1 {
   gap: 6px;
   justify-items: end;
 
-  @media (width <= 760px) {
-    justify-items: start;
+  /* It does not fit next to the greeting, so it is a line under it. */
+  @media (width <= 1280px) {
+    display: flex;
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 20px;
+
+    .circle {
+      order: -1;
+    }
   }
 }
 
