@@ -65,6 +65,7 @@ const scored = (score: number): Partial<FoundMatches['openings'][number]> => ({
     yearsOfExperience: 3,
     reason: '',
     warnings: [],
+    workplace: null,
   } satisfies ExplainedMatch,
 });
 

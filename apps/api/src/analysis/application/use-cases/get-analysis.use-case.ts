@@ -2,8 +2,8 @@ import type { FindMarksUseCase } from '../../../openings/application/use-cases/f
 import type { FindOpeningsByIdUseCase } from '../../../openings/application/use-cases/find-openings-by-id.use-case.js';
 import type { FindSameJobUseCase } from '../../../openings/application/use-cases/find-same-job.use-case.js';
 import type { GetOpeningUseCase } from '../../../openings/application/use-cases/get-opening.use-case.js';
-import { scoreJob } from '../../domain/match-score.js';
 import { findUsableProfile, freshnessOf } from '../analysis-freshness.js';
+import { scoreAnalysis } from '../analysis-score.js';
 import { chooseAnalysis } from '../job-analysis.js';
 import type { AnalysisRepository } from '../ports/analysis-repository.port.js';
 import type { GetCandidateProfileUseCase } from './get-candidate-profile.use-case.js';
@@ -58,7 +58,7 @@ export class GetAnalysisUseCase {
       mark,
       sameJob,
       ...freshnessOf(analysis, source, profile),
-      match: scoreJob(analysis.reading, analysis),
+      match: scoreAnalysis(analysis, source),
       bestCaseUrl:
         profile?.caseUrls.get(analysis.reading.bestCase ?? '') ?? null,
     };

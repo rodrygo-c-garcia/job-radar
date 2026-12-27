@@ -5,7 +5,7 @@ import type { JobLevel, JobRole, RequirementStatus } from './job-reading.js';
  * change, so the stored scores are computed again.
  */
 export const SCORE_RULES = {
-  version: 1,
+  version: 2,
 
   /** The maximum of each group. Together they are 100. */
   weights: {
@@ -48,6 +48,7 @@ export const SCORE_RULES = {
 
   /** The highest score that a job can have when the brake acts. */
   brakes: {
+    'not-from-here': 45,
     'main-technology-missing': 45,
     'unpaid-internship': 45,
     'internship-pay-unknown': 45,

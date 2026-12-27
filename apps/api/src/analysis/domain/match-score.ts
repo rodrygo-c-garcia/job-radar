@@ -1,5 +1,4 @@
-import type { CandidateProfile } from './candidate-profile.js';
-import type { JobReading } from './job-reading.js';
+import type { JobReading, Workplace } from './job-reading.js';
 import { groupPoints, scoreOf, type ScoreGroup } from './score-groups.js';
 import { SCORE_RULES } from './score-rules.js';
 
@@ -35,13 +34,20 @@ export interface MatchScore {
   rulesVersion: number;
 }
 
+/** What the score needs, and the reading does not say. */
+export interface ScoreContext {
+  yearsOfExperience: number;
+  /** Whether the job is where he can go to an office. The AI never says it. */
+  isInHisCities: boolean;
+}
+
 export function scoreJob(
   reading: JobReading,
-  { yearsOfExperience }: Pick<CandidateProfile, 'yearsOfExperience'>,
+  context: ScoreContext,
 ): MatchScore {
-  const groups = groupPoints(reading, yearsOfExperience);
+  const groups = groupPoints(reading, context.yearsOfExperience);
   const scoreBeforeBrakes = scoreOf(groups);
-  const brakes = findBrakes(reading, yearsOfExperience)
+  const brakes = findBrakes(reading, context)
     .map((name) => ({ name, limit: SCORE_RULES.brakes[name] }))
     .filter(({ limit }) => limit < scoreBeforeBrakes)
     .toSorted((one, other) => one.limit - other.limit);
@@ -66,12 +72,14 @@ export function levelOf(score: number): MatchLevel {
 /** Every brake of the job, even if its score is already lower. */
 function findBrakes(
   reading: JobReading,
-  yearsOfExperience: number,
+  { yearsOfExperience, isInHisCities }: ScoreContext,
 ): BrakeName[] {
   const { requirements, level, isPaid } = reading;
   const technologies = requirements.filter(({ kind }) => kind === 'technology');
   const brakes: BrakeName[] = [];
 
+  // First: nothing that he learns changes it.
+  if (!isInHisCities && isAway(reading.workplace)) brakes.push('not-from-here');
   if (technologies.some(({ isMain, status }) => isMain && status === 'missing'))
     brakes.push('main-technology-missing');
   if (level === 'intern' && isPaid === false) brakes.push('unpaid-internship');
@@ -81,6 +89,13 @@ function findBrakes(
     brakes.push('above-his-experience');
   if (technologies.length === 0) brakes.push('no-technologies');
   return brakes;
+}
+
+/** For a job out of his cities. What the posting does not say is no limit. */
+function isAway(workplace: Workplace | null): boolean {
+  if (!workplace) return false;
+  const { mode, fromBolivia } = workplace;
+  return fromBolivia === 'no' || mode === 'hybrid' || mode === 'on-site';
 }
 
 /** As in the groups, the level counts only when the job does not say years. */

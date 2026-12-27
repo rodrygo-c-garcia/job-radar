@@ -29,6 +29,11 @@ function reading(changes: Partial<JobReading> = {}): JobReading {
     level: 'unknown',
     yearsRequired: null,
     isPaid: null,
+    workplace: {
+      mode: 'unknown',
+      fromBolivia: 'unknown',
+      evidence: '',
+    },
     reason: '',
     warnings: [],
     cvHighlights: [],

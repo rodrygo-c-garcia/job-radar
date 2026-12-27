@@ -12,6 +12,12 @@ export interface AnalysisReporter {
     tokens: TokenUsage | null,
   ): void;
 
+  /**
+   * These jobs were read before the AI said how and from where a job is done,
+   * and need one request each. Once while the app runs.
+   */
+  askedAgain(jobs: number): void;
+
   /** Without a request. Both ids are equal when a change was undone. */
   reused(openingId: number, readOpeningId: number): void;
 

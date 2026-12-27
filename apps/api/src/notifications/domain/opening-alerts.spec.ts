@@ -44,6 +44,7 @@ function matchOf(score: number, level: JobMatch['level']): JobMatch {
     yearsOfExperience: 3,
     reason: 'Texto de la IA.',
     warnings: [],
+    workplace: null,
   };
 }
 
@@ -199,6 +200,27 @@ describe('findOpeningAlerts', () => {
       });
       expect(alerts[1]?.openings[0]?.match).toBeNull();
     });
+
+    it.each([
+      ['SANTA CRUZ', 'hybrid', 'Santa Cruz, Híbrido'],
+      ['Cochabamba', 'on-site', 'Cochabamba, Presencial'],
+      ['LATAM', 'remote', 'Latam, Remoto'],
+      ['Santa Cruz', 'unknown', 'Santa Cruz'],
+      ['', 'remote', 'Remoto'],
+      ['Remoto', 'remote', 'Remoto'],
+      ['Remote - LATAM', 'remote', 'Remote - LATAM'],
+      ['La Paz (Híbrido)', 'hybrid', 'La Paz (Híbrido)'],
+    ] as const)(
+      'says with the place "%s" that it is %s',
+      (location, mode, city) => {
+        const match = {
+          ...APPLY.match,
+          workplace: { mode, fromBolivia: 'unknown' as const },
+        };
+        const [alert] = find([pending(1, { location, match })]);
+        expect(alert?.openings[0]?.city).toBe(city);
+      },
+    );
 
     it('keeps the summary whole until none of its openings waits', () => {
       const old = { firstSeenAt: FIRST_OK };

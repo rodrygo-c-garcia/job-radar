@@ -24,19 +24,23 @@ const PARTIAL = { status: 'partial' } as const;
 
 type AlertedLevel = JobMatch & { level: AlertLevel };
 
-function alerted(changes: Partial<AlertedLevel> = {}) {
-  return toAlertedMatch({
-    score: 60,
-    level: 'try',
-    brakes: [],
-    requirements: [],
-    jobLevel: 'unknown',
-    yearsRequired: null,
-    yearsOfExperience: 3,
-    reason: 'Tenés lo principal.',
-    warnings: [],
-    ...changes,
-  });
+function alerted(changes: Partial<AlertedLevel> = {}, city = 'La Paz') {
+  return toAlertedMatch(
+    {
+      score: 60,
+      level: 'try',
+      brakes: [],
+      requirements: [],
+      jobLevel: 'unknown',
+      yearsRequired: null,
+      yearsOfExperience: 3,
+      reason: 'Tenés lo principal.',
+      warnings: [],
+      workplace: null,
+      ...changes,
+    },
+    city,
+  );
 }
 
 const met = (...requirements: MatchedRequirement[]) =>
@@ -144,6 +148,27 @@ describe('toAlertedMatch', () => {
     ] as const)('say %s in words', (name, text) => {
       expect(alerted({ brakes: [name] }).brakes).toEqual([text]);
     });
+
+    it.each([
+      ['remote', 'no', 'Ciudad de México', 'No se puede hacer desde Bolivia'],
+      ['unknown', 'no', '', 'No se puede hacer desde Bolivia'],
+      ['hybrid', 'yes', 'La Paz', 'Pide ir a la oficina en La Paz'],
+      ['on-site', 'unknown', 'La Paz', 'Pide ir a la oficina en La Paz'],
+      // True wherever the office is.
+      ['on-site', 'no', 'Bogotá', 'Pide ir a la oficina en Bogotá'],
+      ['hybrid', 'unknown', '', 'Pide ir a la oficina'],
+      ['hybrid', 'unknown', 'Remoto', 'Pide ir a la oficina'],
+    ] as const)(
+      'say the place: %s, %s, "%s"',
+      (mode, fromBolivia, city, text) => {
+        expect(
+          alerted(
+            { brakes: ['not-from-here'], workplace: { mode, fromBolivia } },
+            city,
+          ).brakes,
+        ).toEqual([text]);
+      },
+    );
 
     it('are all there, in the same order', () => {
       expect(

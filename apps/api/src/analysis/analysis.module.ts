@@ -211,9 +211,11 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
     },
     {
       provide: RescoreAnalysesUseCase,
-      inject: [ANALYSIS_REPOSITORY],
-      useFactory: (analyses: AnalysisRepository) =>
-        new RescoreAnalysesUseCase(analyses),
+      inject: [ANALYSIS_REPOSITORY, FindOpeningsByIdUseCase],
+      useFactory: (
+        analyses: AnalysisRepository,
+        findOpenings: FindOpeningsByIdUseCase,
+      ) => new RescoreAnalysesUseCase(analyses, findOpenings),
     },
     {
       provide: ListAnalysesUseCase,

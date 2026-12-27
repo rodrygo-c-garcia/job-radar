@@ -73,6 +73,11 @@ const reading: JobReading = {
   level: 'unknown',
   yearsRequired: null,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Pide lo que ya usa.',
   warnings: ['Pide viajar'],
   cvHighlights: ['Java'],
@@ -276,6 +281,7 @@ describe('analyses API', () => {
             brakes: [],
             level: 'apply',
             reason: 'Pide lo que ya usa.',
+            workplace: reading.workplace,
             model: 'some-model',
             analyzedAt: '2026-03-10T11:00:00.000Z',
             isProfileOutdated: false,
@@ -838,6 +844,58 @@ describe('analyses API', () => {
         SCORE_RULES.version = version;
         SCORE_RULES.brakes = brakes;
       }
+    });
+
+    it('keeps the score of a reading without the place, and limits the others', async () => {
+      const away: JobReading = {
+        ...reading,
+        workplace: { mode: 'hybrid', fromBolivia: 'yes', evidence: 'Híbrido' },
+      };
+      await register([
+        publish('1', { location: 'LA PAZ', remote: true }),
+        publish('2', { location: 'LA PAZ', remote: true, title: 'QA' }),
+        publish('3', { location: 'WARNES' }),
+      ]);
+      await analyze('1');
+      await analyze('2', away);
+      await analyze('3', away);
+      // As the version before left them.
+      await database.query(
+        `UPDATE job_analysis SET score = 100, level = 'apply', rules_version = 1`,
+      );
+      await database.query(
+        `UPDATE job_analysis SET reading = reading - 'workplace'
+         WHERE opening_id = $1`,
+        [await idOf('1')],
+      );
+      await restart();
+      const { version } = SCORE_RULES;
+      expect(await stored()).toEqual([
+        { score: 100, level: 'apply', rules_version: version },
+        { score: 45, level: 'low', rules_version: version },
+        { score: 100, level: 'apply', rules_version: version },
+      ]);
+      expect(updates()).toEqual([
+        'The rules of the score changed: 3 analyses computed again, 1 changed',
+      ]);
+      expect(failed).not.toHaveBeenCalled();
+      // The list scores again by itself, and must say the same.
+      const { items } = await list();
+      expect(
+        Object.fromEntries(
+          items.map(({ opening, ...item }) => [opening.id, item]),
+        ),
+      ).toMatchObject({
+        [await idOf('1')]: { score: 100, brakes: [], workplace: null },
+        [await idOf('2')]: {
+          score: 45,
+          brakes: [{ name: 'not-from-here', limit: 45 }],
+          workplace: away.workplace,
+        },
+        [await idOf('3')]: { score: 100, brakes: [] },
+      });
+      const { body } = await get(`/analyses/${await idOf('2')}`);
+      expect(body).toMatchObject({ score: 45, workplace: away.workplace });
     });
 
     it('leaves the ones made with the current rules', async () => {

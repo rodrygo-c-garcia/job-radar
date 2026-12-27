@@ -11,6 +11,8 @@ export interface AnalysisVersions {
 export interface StoredVersions extends AnalysisVersions {
   /** False when the stored reading is damaged. */
   isReadable: boolean;
+  /** False when it was made before the AI said how and from where. */
+  hasWorkplace: boolean;
 }
 
 export interface ComparedOpening {
@@ -32,7 +34,8 @@ export interface MissingAnalyses<T> {
  * The openings of one job, which are twins, whose current analysis is not of
  * the current profile and content. A twin that arrives later gets the reading
  * of the other one. One that was edited is read again, because nobody knows if
- * the other one says the same. A damaged reading is as if it was not there.
+ * the other one says the same. A damaged reading is as if it was not there, and
+ * so is one without the place, which stays stored until the new one replaces it.
  */
 export function findMissing<T extends ComparedOpening>(
   job: readonly T[],
@@ -45,7 +48,7 @@ export function findMissing<T extends ComparedOpening>(
     const own = findOwn(opening, profileVersion);
     if (own && own === opening.analyses.at(-1)) continue;
     const wasRead = opening.analyses.some(
-      (one) => one.isReadable && one.profileVersion === profileVersion,
+      (one) => isComplete(one) && one.profileVersion === profileVersion,
     );
     // Its own one is not the current one when a change was undone.
     const from = own ?? (wasRead ? undefined : ofJob[0]);
@@ -55,14 +58,39 @@ export function findMissing<T extends ComparedOpening>(
   return missing;
 }
 
-function findOwn(
-  { analyses, contentVersion }: ComparedOpening,
+/** Whether it is read again only because its reading does not say the place. */
+export function lacksWorkplace(
+  opening: ComparedOpening,
   profileVersion: string,
-): AnalysisVersions | undefined {
-  return analyses.find(
+): boolean {
+  return opening.analyses.some(
     (one) =>
       one.isReadable &&
-      one.profileVersion === profileVersion &&
-      one.contentVersion === contentVersion,
+      !one.hasWorkplace &&
+      isOfNow(one, opening, profileVersion),
+  );
+}
+
+function findOwn(
+  opening: ComparedOpening,
+  profileVersion: string,
+): AnalysisVersions | undefined {
+  return opening.analyses.find(
+    (one) => isComplete(one) && isOfNow(one, opening, profileVersion),
+  );
+}
+
+function isComplete({ isReadable, hasWorkplace }: StoredVersions): boolean {
+  return isReadable && hasWorkplace;
+}
+
+function isOfNow(
+  analysis: AnalysisVersions,
+  { contentVersion }: ComparedOpening,
+  profileVersion: string,
+): boolean {
+  return (
+    analysis.profileVersion === profileVersion &&
+    analysis.contentVersion === contentVersion
   );
 }

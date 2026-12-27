@@ -274,6 +274,7 @@ describe('GET /profile', () => {
               yearsOfExperience: 3,
               reason: '',
               warnings: [],
+              workplace: null,
             },
           },
         ],

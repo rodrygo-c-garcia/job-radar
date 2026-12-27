@@ -4,8 +4,21 @@ import {
   type CandidateProfile,
   type ProfileSources,
 } from './candidate-profile.js';
-import type { JobReading, JobRequirement } from './job-reading.js';
-import { correctReading } from './reading-corrections.js';
+import type { JobReading, JobRequirement, Workplace } from './job-reading.js';
+import type { OpeningContent } from './opening-content.js';
+import { correctReading as correct } from './reading-corrections.js';
+
+const posting: OpeningContent = {
+  title: 'Backend Developer - Remote (LATAM)',
+  company: 'Empresa Inventada',
+  location: 'Ciudad Inventada, México',
+  remote: true,
+  description:
+    'Trabajo 100% remoto.\nCandidates must reside in Mexico; no exceptions.',
+};
+
+const correctReading = (reading: JobReading, profile: CandidateProfile) =>
+  correct(reading, profile, posting);
 
 function profileWith(
   profile: Partial<ProfileSources['profile']> = {},
@@ -85,6 +98,11 @@ function readingWith(changes: Partial<JobReading> = {}): JobReading {
     level: 'semi-senior',
     yearsRequired: 3,
     isPaid: null,
+    workplace: {
+      mode: 'unknown',
+      fromBolivia: 'unknown',
+      evidence: '',
+    },
     reason: 'Es lo que ya hacés.',
     warnings: ['Es presencial.'],
     cvHighlights: ['Java'],
@@ -99,6 +117,7 @@ const NONE = {
   unknownCase: 0,
   impossibleYears: 0,
   contradictoryText: 0,
+  unprovenPlace: 0,
 };
 
 /** Corrects one requirement for a technology with that text. */
@@ -390,6 +409,108 @@ describe('correctReading', () => {
     });
   });
 
+  describe('where he lives, which the profile does not say', () => {
+    const correctedReason = (reason: string) =>
+      correctReading(readingWith({ reason }), profileWith());
+
+    it.each([
+      'Cumplís con Java. Además, residís en Santa Cruz, donde se ubica el puesto.',
+      'Es en Santa Cruz, donde vivís.',
+      'Encaja bien al residir en Cochabamba.',
+      'El puesto está en tu ciudad.',
+      'Resides en Bolivia, como piden.',
+    ])('is not shown: "%s"', (reason) => {
+      const { reading, corrections } = correctedReason(reason);
+      expect(reading.reason).toBe('');
+      expect(corrections).toEqual({ ...NONE, contradictoryText: 1 });
+    });
+
+    it.each([
+      'El puesto es en Santa Cruz, una de las ciudades donde buscás.',
+      'Exige residir en Colombia.',
+      'Piden que vivas en La Paz.',
+      'Si no vivís en La Paz, tendrías que mudarte.',
+      'Podés trabajar desde tu ciudad.',
+      'Usaste Java en proyectos que siguen vivos.',
+    ])('is not what a posting asks for: "%s"', (reason) => {
+      const { reading, corrections } = correctedReason(reason);
+      expect(reading.reason).toBe(reason);
+      expect(corrections).toEqual(NONE);
+    });
+
+    it('leaves out only the warning that says it', () => {
+      const { reading } = correctReading(
+        readingWith({ warnings: ['Vivís en Santa Cruz.', 'Es presencial.'] }),
+        profileWith(),
+      );
+      expect(reading.warnings).toEqual(['Es presencial.']);
+    });
+  });
+
+  describe('how and from where it can be done', () => {
+    const UNKNOWN = { mode: 'unknown', fromBolivia: 'unknown', evidence: '' };
+    const correctPlace = (workplace: Workplace | null) =>
+      correctReading(readingWith({ workplace }), profileWith());
+
+    it.each([
+      'must reside in Mexico',
+      'MUST RESIDE IN MÉXICO.',
+      '"100% remoto"',
+      // From the title and from the place.
+      'Remote (LATAM)',
+      'Ciudad Inventada, Mexico',
+      // Two places of the posting.
+      'Trabajo 100% remoto ... must reside in Mexico',
+      '100% remoto… LATAM',
+    ])('stays with the words of the posting: %s', (evidence) => {
+      const workplace: Workplace = {
+        mode: 'remote',
+        fromBolivia: 'no',
+        evidence,
+      };
+      const { reading, corrections } = correctPlace(workplace);
+      expect(reading.workplace).toEqual(workplace);
+      expect(corrections).toEqual(NONE);
+    });
+
+    it.each([
+      '',
+      ' ... ',
+      'No',
+      'N/A',
+      'must reside in Colombia',
+      // One of the two is invented.
+      '100% remoto ... only in Colombia',
+      // Only a part of a word.
+      'must reside in Mex',
+      'remote: true',
+      // Who publishes it is not where it is done.
+      'Empresa Inventada',
+    ])('is unknown without them: "%s"', (evidence) => {
+      const { reading, corrections } = correctPlace({
+        mode: 'remote',
+        fromBolivia: 'no',
+        evidence,
+      });
+      expect(reading.workplace).toEqual(UNKNOWN);
+      expect(corrections).toEqual({ ...NONE, unprovenPlace: 1 });
+    });
+
+    it('has no evidence when it says nothing, which is no correction', () => {
+      const { reading, corrections } = correctPlace({
+        mode: 'unknown',
+        fromBolivia: 'unknown',
+        evidence: 'No lo dice',
+      });
+      expect(reading.workplace).toEqual(UNKNOWN);
+      expect(corrections).toEqual(NONE);
+    });
+
+    it('stays unasked in a reading made before', () => {
+      expect(correctPlace(null).reading.workplace).toBeNull();
+    });
+  });
+
   it('counts every correction', () => {
     const { corrections } = correctReading(
       readingWith({
@@ -410,6 +531,7 @@ describe('correctReading', () => {
       unknownCase: 1,
       impossibleYears: 1,
       contradictoryText: 0,
+      unprovenPlace: 0,
     });
   });
 });

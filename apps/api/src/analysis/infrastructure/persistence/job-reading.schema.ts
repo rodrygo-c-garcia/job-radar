@@ -1,15 +1,23 @@
 import { z } from 'zod';
 import {
+  FROM_BOLIVIA,
   JOB_LEVELS,
   JOB_ROLES,
   REQUIREMENT_IMPORTANCES,
   REQUIREMENT_KINDS,
   REQUIREMENT_STATUSES,
   type JobReading,
+  WORK_MODES,
 } from '../../domain/job-reading.js';
 
-/** The shape of a stored reading. */
-export const jobReadingSchema: z.ZodType<JobReading> = z.object({
+const workplaceSchema = z.object({
+  mode: z.enum(WORK_MODES),
+  fromBolivia: z.enum(FROM_BOLIVIA),
+  evidence: z.string(),
+});
+
+/** The shape that is asked for: what the AI must answer. */
+export const jobAnswerSchema = z.object({
   requirements: z.array(
     z.object({
       text: z.string(),
@@ -24,8 +32,14 @@ export const jobReadingSchema: z.ZodType<JobReading> = z.object({
   level: z.enum(JOB_LEVELS),
   yearsRequired: z.number().nullable(),
   isPaid: z.boolean().nullable(),
+  workplace: workplaceSchema,
   reason: z.string(),
   warnings: z.array(z.string()),
   cvHighlights: z.array(z.string()),
   bestCase: z.string().nullable(),
+});
+
+/** The shape of a stored one. The old ones do not say the workplace. */
+export const jobReadingSchema: z.ZodType<JobReading> = jobAnswerSchema.extend({
+  workplace: workplaceSchema.nullable().default(null),
 });

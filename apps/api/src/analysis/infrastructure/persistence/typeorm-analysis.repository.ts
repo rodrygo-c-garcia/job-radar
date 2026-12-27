@@ -69,12 +69,16 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       order: { analyzedAt: 'ASC', id: 'ASC' },
     });
     return entities.map(
-      ({ openingId, profileVersion, contentVersion, reading }) => ({
-        openingId,
-        profileVersion,
-        contentVersion,
-        isReadable: jobReadingSchema.safeParse(reading).success,
-      }),
+      ({ openingId, profileVersion, contentVersion, reading }) => {
+        const { data } = jobReadingSchema.safeParse(reading);
+        return {
+          openingId,
+          profileVersion,
+          contentVersion,
+          isReadable: data !== undefined,
+          hasWorkplace: Boolean(data?.workplace),
+        };
+      },
     );
   }
 
@@ -97,7 +101,7 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
 
   async rescore(
     rulesVersion: number,
-    score: (analysis: Analysis) => MatchScore,
+    score: (analysis: Analysis) => Promise<MatchScore>,
   ): Promise<RescoredAnalyses> {
     const result = { rescored: 0, changed: 0 };
     let lastId = 0;
@@ -114,7 +118,7 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       for (const entity of entities) {
         const analysis = this.read(entity);
         if (!analysis) continue;
-        const match = score(analysis);
+        const match = await score(analysis);
         const { affected } = await this.analyses.update(
           // Not one that was replaced after it was read.
           { id: entity.id, rulesVersion: entity.rulesVersion },

@@ -3,17 +3,20 @@ import {
   type StoredVersions,
   type ComparedOpening,
   findMissing,
+  lacksWorkplace,
 } from './pending-analysis.js';
 
-/** An analysis as "opening profile content", such as "7 p1 c1", or "7 p1 c1 damaged". */
+/** An analysis as "opening profile content", such as "7 p1 c1", "7 p1 c1 damaged"
+ * or "7 p1 c1 placeless". */
 const made = (text: string): StoredVersions => {
-  const [id, profileVersion = '', contentVersion = '', damaged] =
+  const [id, profileVersion = '', contentVersion = '', problem] =
     text.split(' ');
   return {
     openingId: Number(id),
     profileVersion,
     contentVersion,
-    isReadable: damaged === undefined,
+    isReadable: problem !== 'damaged',
+    hasWorkplace: problem === undefined,
   };
 };
 
@@ -65,6 +68,35 @@ describe('findMissing', () => {
     expect(
       missing(opening(7, 'a', '7 p1 a', '7 p1 b damaged')).reusable,
     ).toEqual([{ id: 7, from: made('7 p1 a') }]);
+  });
+
+  describe('made before the place was read', () => {
+    it('is asked again', () => {
+      expect(missing(opening(7, 'a', '7 p1 a placeless')).unread).toEqual([7]);
+      expect(missing(opening(7, 'a', '7 p1 a'))).toEqual(NOTHING);
+    });
+
+    it('is asked once for twins, although one took it from the other', () => {
+      const other = opening(9, 'b', '9 p1 b placeless');
+      expect(
+        missing(other, opening(7, 'a', '7 p1 a placeless')).unread,
+      ).toEqual([9, 7]);
+      // The app stopped after it saved the first one.
+      expect(missing(other, opening(7, 'a', '7 p1 a'))).toEqual({
+        reusable: [{ id: 9, from: made('7 p1 a') }],
+        unread: [],
+      });
+    });
+
+    it('is known apart from a damaged one, and from one of before a change', () => {
+      const isAskedAgain = (contentVersion: string, analysis: string) =>
+        lacksWorkplace(opening(7, contentVersion, analysis), 'p1');
+      expect(isAskedAgain('a', '7 p1 a placeless')).toBe(true);
+      expect(isAskedAgain('a', '7 p1 a')).toBe(false);
+      expect(isAskedAgain('a', '7 p1 a damaged')).toBe(false);
+      expect(isAskedAgain('b', '7 p1 a placeless')).toBe(false);
+      expect(isAskedAgain('a', '7 p0 a placeless')).toBe(false);
+    });
   });
 
   describe('with twins', () => {

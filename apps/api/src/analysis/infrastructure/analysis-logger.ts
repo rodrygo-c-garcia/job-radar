@@ -13,6 +13,7 @@ const CORRECTION_NAMES: Record<keyof ReadingCorrections, string> = {
   unknownCase: 'unknown case',
   impossibleYears: 'impossible years',
   contradictoryText: 'contradictory text',
+  unprovenPlace: 'place without evidence',
 };
 
 /**
@@ -35,6 +36,16 @@ export class AnalysisLogger implements AnalysisReporter {
       : 'not told';
     this.logger.log(
       `Opening ${openingIds.join('+')} analyzed: ${score} (${level}). Tokens: ${used}${describe(corrections)}`,
+    );
+  }
+
+  askedAgain(jobs: number): void {
+    const [who, whose] =
+      jobs === 1
+        ? ['job is', 'its analysis does not say how and from where it']
+        : ['jobs are', 'their analysis does not say how and from where they'];
+    this.logger.log(
+      `${jobs} open ${who} asked again, once: ${whose} can be done. Until then it stays as it was`,
     );
   }
 

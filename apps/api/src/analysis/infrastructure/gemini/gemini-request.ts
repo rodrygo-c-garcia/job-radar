@@ -7,7 +7,7 @@ import {
   serializeContent,
   type OpeningContent,
 } from '../../domain/opening-content.js';
-import { jobReadingSchema } from '../persistence/job-reading.schema.js';
+import { jobAnswerSchema } from '../persistence/job-reading.schema.js';
 import { GEMINI_INSTRUCTIONS } from './gemini-instructions.js';
 
 /** `minimal`, `low`, `medium` or `high`. What it thinks is paid as output. */
@@ -16,7 +16,7 @@ const THINKING_LEVEL = 'low';
 const MAX_OUTPUT_TOKENS = 8192;
 
 /** From the schema that checks the answer, so both always say the same. */
-const { $schema: _, ...READING_JSON_SCHEMA } = z.toJSONSchema(jobReadingSchema);
+const { $schema: _, ...READING_JSON_SCHEMA } = z.toJSONSchema(jobAnswerSchema);
 
 /** The body of one request of the Interactions API. */
 export function toGeminiRequest(

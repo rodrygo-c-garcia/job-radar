@@ -56,6 +56,6 @@ export interface AnalysisRepository {
   /** Scores again the analyses made with other rules, current or not. */
   rescore(
     rulesVersion: number,
-    score: (analysis: Analysis) => MatchScore,
+    score: (analysis: Analysis) => Promise<MatchScore>,
   ): Promise<RescoredAnalyses>;
 }
