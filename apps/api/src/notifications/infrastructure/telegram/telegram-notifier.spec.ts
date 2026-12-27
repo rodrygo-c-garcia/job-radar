@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, type Mock, vi } from 'vitest';
+import type { Alert } from '../../domain/alert.js';
 import type { OpeningAlert } from '../../domain/opening-alerts.js';
 import { toTelegramMessage } from './telegram-message.js';
 import { TelegramNotifier } from './telegram-notifier.js';
@@ -25,24 +26,45 @@ const ALERT: OpeningAlert = {
 };
 
 /** Sends one alert to a Telegram that does what the test wants. */
-function send(telegram: typeof fetch, timeoutMs?: number) {
+function send(
+  telegram: typeof fetch,
+  timeoutMs?: number,
+  alert: Alert = ALERT,
+) {
   const settings = { token: TOKEN, chatId: '-1001' };
   return new TelegramNotifier(settings, { fetch: telegram, timeoutMs }).send(
-    ALERT,
+    alert,
   );
 }
 
-function refuse(status: number, description: string, parameters?: object) {
-  return send(async () =>
-    Response.json(
-      { ok: false, error_code: status, description, parameters },
-      { status },
-    ),
+const refusal = (status: number, description: string, parameters?: object) =>
+  Response.json(
+    { ok: false, error_code: status, description, parameters },
+    { status },
   );
+
+/** The same answer to every request. Only the buttons deserve a second one. */
+async function refuse(
+  status: number,
+  text: string,
+  parameters?: object,
+  requests = 1,
+) {
+  const telegram = vi.fn<typeof fetch>(async () =>
+    refusal(status, text, parameters),
+  );
+  const delivery = await send(telegram);
+  expect(telegram).toHaveBeenCalledTimes(requests);
+  return delivery;
 }
+
+const bodies = (telegram: Mock<typeof fetch>) =>
+  telegram.mock.calls.map(
+    ([, request]) => JSON.parse(request?.body as string) as unknown,
+  );
 
 describe('TelegramNotifier', () => {
-  it('sends the message as HTML, without a link preview', async () => {
+  it('sends the message as HTML with its button, without a link preview', async () => {
     const telegram = vi.fn<typeof fetch>(async () =>
       Response.json({ ok: true, result: { message_id: 1 } }),
     );
@@ -56,16 +78,149 @@ describe('TelegramNotifier', () => {
       headers: { 'Content-Type': 'application/json' },
       signal: expect.any(AbortSignal),
     });
-    expect(JSON.parse(request?.body as string)).toEqual({
-      chat_id: '-1001',
-      text: toTelegramMessage(ALERT),
-      parse_mode: 'HTML',
-      link_preview_options: { is_disabled: true },
+    expect(bodies(telegram)).toEqual([
+      {
+        chat_id: '-1001',
+        text: toTelegramMessage(ALERT).text,
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: 'Ver el aviso en example.com',
+                url: 'https://example.com/1',
+              },
+            ],
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('has one row of buttons for each site', async () => {
+    const telegram = vi.fn<typeof fetch>(async () =>
+      Response.json({ ok: true }),
+    );
+    const [opening] = ALERT.openings;
+    const url = 'https://www.trabajito.com.bo/2';
+    await send(telegram, undefined, {
+      kind: 'opening',
+      openings: [{ ...opening, twins: [{ id: 2, url }] }],
+    });
+    expect(bodies(telegram)).toMatchObject([
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [{ url: 'https://example.com/1' }],
+            [{ text: 'Ver el aviso en trabajito.com.bo', url }],
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('sends no keyboard without buttons, nor twice if it is refused', async () => {
+    const text = 'Bad Request: BUTTON_URL_INVALID';
+    const telegram = vi.fn<typeof fetch>(async () => refusal(400, text));
+    const delivery = await send(telegram, undefined, {
+      kind: 'summary',
+      openings: ALERT.openings,
+    });
+    expect(delivery).toEqual({
+      status: 'failed',
+      reason: `Telegram answered HTTP 400: ${text}`,
+    });
+    expect(telegram).toHaveBeenCalledTimes(1);
+    expect(bodies(telegram)[0]).not.toHaveProperty('reply_markup');
+  });
+
+  describe('when Telegram refuses the buttons', () => {
+    const BUTTON = 'Bad Request: BUTTON_URL_INVALID';
+
+    it.each([
+      BUTTON,
+      "Bad Request: inline keyboard button URL 'https://x' is invalid: Wrong HTTP URL",
+      'Bad Request: wrong HTTP URL specified',
+      "Bad Request: can't parse inline keyboard button",
+      'Bad Request: SOMETHING_NEW_INVALID',
+      'Bad Request: object expected as reply markup',
+      'Bad Request: REPLY_MARKUP_INVALID',
+    ])('sends it at once with the links in the text: %s', async (text) => {
+      const telegram = vi
+        .fn<typeof fetch>(async () => Response.json({ ok: true }))
+        .mockResolvedValueOnce(refusal(400, text));
+      expect(await send(telegram)).toEqual({ status: 'accepted' });
+
+      expect(telegram).toHaveBeenCalledTimes(2);
+      expect(telegram.mock.calls[1]?.[0]).toBe(ADDRESS);
+      const { textWithLinks } = toTelegramMessage(ALERT);
+      expect(textWithLinks).toContain('href="https://example.com/1"');
+      expect(bodies(telegram)[1]).toEqual({
+        chat_id: '-1001',
+        text: textWithLinks,
+        parse_mode: 'HTML',
+        link_preview_options: { is_disabled: true },
+      });
+    });
+
+    it('counts only the second answer, and there is no third one', async () => {
+      for (const [answer, delivery] of [
+        [
+          refusal(400, 'Bad Request: message is too long'),
+          {
+            status: 'rejected',
+            reason:
+              'Telegram answered HTTP 400: Bad Request: message is too long',
+          },
+        ],
+        [
+          refusal(429, 'Too Many Requests', { retry_after: 35 }),
+          {
+            status: 'failed',
+            reason: 'Telegram answered HTTP 429: too many messages',
+            retryAfterMs: 35_000,
+          },
+        ],
+        [
+          refusal(400, BUTTON),
+          { status: 'failed', reason: `Telegram answered HTTP 400: ${BUTTON}` },
+        ],
+      ] as const) {
+        const telegram = vi
+          .fn<typeof fetch>()
+          .mockResolvedValueOnce(refusal(400, BUTTON))
+          .mockResolvedValueOnce(answer);
+        expect(await send(telegram)).toEqual(delivery);
+        expect(telegram).toHaveBeenCalledTimes(2);
+      }
+    });
+
+    it('never tells the token of the second request', async () => {
+      const telegram = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(refusal(400, `${BUTTON} ${ADDRESS}`))
+        .mockRejectedValueOnce(new Error(`Failed to parse ${ADDRESS}`));
+      expect(await send(telegram)).toStrictEqual({
+        status: 'failed',
+        reason: 'Telegram could not be reached',
+      });
+
+      telegram
+        .mockResolvedValueOnce(refusal(400, BUTTON))
+        .mockResolvedValueOnce(refusal(500, `Bad: ${ADDRESS}`));
+      expect(await send(telegram)).toStrictEqual({
+        status: 'failed',
+        reason:
+          'Telegram answered HTTP 500: Bad: https://api.telegram.org/bot***/sendMessage',
+      });
     });
   });
 
   it.each([
     'Bad Request: can\'t parse entities: Unsupported start tag "chat"',
+    // Not about a button, so it is not sent twice.
+    'Bad Request: can\'t parse entities: Unsupported start tag "button"',
     'Bad Request: message is too long',
     'Bad Request: message text is empty',
   ])('is rejected by its content: %s', async (description) => {
@@ -96,7 +251,8 @@ describe('TelegramNotifier', () => {
 
   it('fails when it does not know the problem, so nothing is lost', async () => {
     const text = 'Bad Request: CHANNEL_PRIVATE';
-    expect(await refuse(400, text)).toEqual({
+    // It may be a button, so it is sent again without them.
+    expect(await refuse(400, text, undefined, 2)).toEqual({
       status: 'failed',
       reason: `Telegram answered HTTP 400: ${text}`,
     });
@@ -178,7 +334,9 @@ describe('TelegramNotifier', () => {
     });
 
     it.each([400, 401, 500])('nor when HTTP %i repeats it', async (status) => {
-      const delivery = await refuse(status, `Bad: ${ADDRESS}\n`);
+      const requests = status === 400 ? 2 : 1;
+      const text = `Bad: ${ADDRESS}\n`;
+      const delivery = await refuse(status, text, undefined, requests);
       expect(JSON.stringify(delivery)).toContain('/bot***/sendMessage');
       expect(JSON.stringify(delivery)).not.toContain('invented-token');
     });

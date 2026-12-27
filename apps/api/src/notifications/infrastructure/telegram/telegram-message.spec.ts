@@ -38,52 +38,89 @@ function matchOf(changes: Partial<AlertedMatch> = {}): AlertedMatch {
   };
 }
 
-const alone = (changes?: Partial<AlertedOpening>) =>
+const messageOf = (changes?: Partial<AlertedOpening>) =>
   toTelegramMessage({ kind: 'opening', openings: [opening(changes)] });
+const alone = (changes?: Partial<AlertedOpening>) => messageOf(changes).text;
 const summary = (openings: AlertedOpening[]) =>
-  toTelegramMessage({ kind: 'summary', openings });
+  toTelegramMessage({ kind: 'summary', openings }).text;
 
 /** Whether every & starts one of the entities that Telegram knows. */
 const isEscaped = (text: string) => !/&(?!(lt|gt|amp|quot);)/.test(text);
 
+/** Each bold, italic, link and quote. */
+const entitiesIn = (text: string) => text.match(/<[a-z]/g)?.length ?? 0;
+
+/** What Telegram needs to take a text, with every tag closed in its order. */
+function expectToFit(text: string) {
+  expect(text.length).toBeLessThanOrEqual(MAX);
+  expect(entitiesIn(text)).toBeLessThanOrEqual(100);
+  expect(isEscaped(text)).toBe(true);
+  expect(text).not.toMatch(/\p{Surrogate}/u);
+  const open: string[] = [];
+  for (const [, end, name = ''] of text.matchAll(/<(\/?)([a-z]+)[^>]*>/g)) {
+    if (end) expect(open.pop()).toBe(name);
+    else open.push(name);
+  }
+  expect(open).toEqual([]);
+}
+
+/** The titles of a summary. */
+const itemsOf = (text: string) =>
+  text
+    .split('\n')
+    .filter((line) =>
+      /^(<blockquote>)?(<b>\d+<\/b> · )?<a href="[^"]*">/.test(line),
+    );
+
 describe('toTelegramMessage', () => {
   it('writes everything about one opening', () => {
-    expect(alone({ closes: { on: '22/01', daysLeft: 27 } })).toBe(
-      [
-        '🆕 <b>Programador Full Stack</b>',
+    expect(messageOf({ closes: { on: '22/01', daysLeft: 27 } })).toMatchObject({
+      text: [
+        '🆕 <b>VACANTE NUEVA</b>',
+        '',
+        '<b>Programador Full Stack</b>',
         '🏢 BATEBOL S.A.',
         '📍 Santa Cruz',
         '💻 Desarrollo',
-        '📅 Publicada el 22/12 · ⏳ Cierra el 22/01 (faltan 27 días)',
-        '🤖 Sin puntaje todavía',
+        '⏳ Cierra <b>el 22/01</b>, en 27 días',
         '',
-        '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
+        '🤖 <i>Sin puntaje todavía</i>',
+        '',
+        '🗓 <i>Publicada el 22/12</i>',
       ].join('\n'),
-    );
+      buttons: [
+        {
+          text: 'Ver el aviso en trabajito.com.bo',
+          url: 'https://www.trabajito.com.bo/trabajo/1',
+        },
+      ],
+    });
   });
 
   it('leaves out what the source did not publish', () => {
     expect(alone({ company: ' ', city: '' })).toBe(
       [
-        '🆕 <b>Programador Full Stack</b>',
-        '💻 Desarrollo',
-        '📅 Publicada el 22/12',
-        '🤖 Sin puntaje todavía',
+        '🆕 <b>VACANTE NUEVA</b>',
         '',
-        '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
+        '<b>Programador Full Stack</b>',
+        '💻 Desarrollo',
+        '',
+        '🤖 <i>Sin puntaje todavía</i>',
+        '',
+        '🗓 <i>Publicada el 22/12</i>',
       ].join('\n'),
     );
   });
 
   it.each([
-    [0, 'Cierra HOY', 'cierra HOY'],
-    [1, 'Cierra mañana', 'cierra mañana'],
-    [2, 'Cierra el 28/12 (faltan 2 días)', 'cierra 28/12'],
+    [0, '<b>HOY</b>', '<b>HOY</b>'],
+    [1, '<b>mañana</b>', '<b>mañana</b>'],
+    [2, '<b>el 28/12</b>, en 2 días', 'el 28/12'],
   ])('tells how near the closing day is: %i', (daysLeft, long, short) => {
     const closes = { on: '28/12', daysLeft };
-    expect(alone({ closes })).toContain(`📅 Publicada el 22/12 · ⏳ ${long}\n`);
-    expect(summary([opening({ closes })])).toMatch(
-      new RegExp(` · Santa Cruz · ${short}$`),
+    expect(alone({ closes })).toContain(`\n⏳ Cierra ${long}\n\n`);
+    expect(summary([opening({ closes })])).toContain(
+      `Santa Cruz\n⏳ Cierra ${short}</blockquote>`,
     );
   });
 
@@ -99,18 +136,51 @@ describe('toTelegramMessage', () => {
       city: '<COCHABAMBA>',
       url: 'https://example.com/?a=1&b="><i>',
     };
-    const text = alone(risky);
+    const { text, textWithLinks } = messageOf(risky);
     expect(text).toContain(
       '<b>&lt;b&gt;Java&lt;/b&gt; &amp; &quot;SQL&quot; &amp;lt;</b>',
     );
     expect(text).toContain('🏢 A &amp; B\n📍 &lt;COCHABAMBA&gt;\n');
-    expect(text).toContain(
+    expect(textWithLinks).toContain(
       '<a href="https://example.com/?a=1&amp;b=&quot;&gt;&lt;i&gt;">',
     );
     expect(summary([opening(risky)])).toContain(
       '<a href="https://example.com/?a=1&amp;b=&quot;&gt;&lt;i&gt;">&lt;b&gt;Java',
     );
   });
+
+  it('does not escape a button, which is not HTML', () => {
+    const url = 'https://a&b.example.com/?a=1&b=2';
+    expect(messageOf({ url }).buttons).toEqual([
+      { text: 'Ver el aviso en a&b.example.com', url },
+    ]);
+  });
+
+  it('has the same text with the links in it, for a chat without buttons', () => {
+    const { text, textWithLinks } = messageOf();
+    expect(textWithLinks).toBe(
+      `${text}\n\n🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>`,
+    );
+  });
+
+  it.each(['not an address', 'ftp://example.com/1', '/trabajo/1', 'https://'])(
+    'writes a link in the text when a button cannot open "%s"',
+    (url) => {
+      const good = 'https://example.com/2';
+      const { text, buttons, textWithLinks } = messageOf({
+        url,
+        twins: [{ id: 2, url: good }],
+      });
+      expect(buttons).toEqual([
+        { text: 'Ver el aviso en example.com', url: good },
+      ]);
+      expect(text).toMatch(/22\/12<\/i>\n\n🔗 [^\n]*$/);
+      expect(text).toContain(`🔗 <a href="${url}">Ver en `);
+      expect(textWithLinks).toBe(
+        `${text}\n🔗 <a href="${good}">Ver en example.com</a>`,
+      );
+    },
+  );
 
   it('keeps each text in one line', () => {
     expect(alone({ title: ' JEFE\n DE   QA ' })).toContain('<b>JEFE DE QA</b>');
@@ -120,12 +190,14 @@ describe('toTelegramMessage', () => {
     'cuts a title of 5000 "%s" without breaking it',
     (character) => {
       const title = character.repeat(5000);
-      for (const text of [alone({ title }), summary([opening({ title })])]) {
-        expect(text.length).toBeLessThanOrEqual(MAX);
-        expect(text).toContain('…<');
-        expect(text).toContain('https://www.trabajito.com.bo/trabajo/1');
-        expect(isEscaped(text)).toBe(true);
-        expect(text).not.toMatch(/\p{Surrogate}/u);
+      const { text, textWithLinks } = messageOf({ title });
+      const list = summary([opening({ title })]);
+      for (const one of [text, textWithLinks, list]) {
+        expectToFit(one);
+        expect(one).toContain('…<');
+      }
+      for (const one of [textWithLinks, list]) {
+        expect(one).toContain('https://www.trabajito.com.bo/trabajo/1');
       }
     },
   );
@@ -134,55 +206,66 @@ describe('toTelegramMessage', () => {
     const soon = { on: '26/12', daysLeft: 0 };
     const url = (id: number) => `https://example.com/${id}`;
     expect(
-      summary([
-        opening({
-          title: 'Data Engineer',
-          topic: 'data',
-          city: '',
-          url: url(1),
-        }),
-        opening({ closes: { on: '22/01', daysLeft: 27 }, url: url(2) }),
-        opening({ title: 'Desarrollador Backend', url: url(3) }),
-        opening({ title: 'Tester', topic: 'qa', url: url(4) }),
-        opening({
-          title: 'Desarrollador(a) Full Stack Semi Senior',
-          company: 'Conecta Redes',
-          closes: soon,
-          url: url(5),
-        }),
-      ]),
-    ).toBe(
-      [
-        '📋 <b>5 vacantes abiertas para vos</b>',
+      toTelegramMessage({
+        kind: 'summary',
+        openings: [
+          opening({
+            title: 'Data Engineer',
+            topic: 'data',
+            city: '',
+            url: url(1),
+          }),
+          opening({ closes: { on: '22/01', daysLeft: 27 }, url: url(2) }),
+          opening({ title: 'Desarrollador Backend', url: url(3) }),
+          opening({ title: 'Tester', topic: 'qa', url: url(4) }),
+          opening({
+            title: 'Desarrollador(a) Full Stack Semi Senior',
+            company: 'Conecta Redes',
+            closes: soon,
+            url: url(5),
+          }),
+        ],
+      }),
+    ).toMatchObject({
+      text: [
+        '📡 <b>5 vacantes para vos</b>',
         '',
         '⏰ <b>CIERRAN PRONTO</b>',
-        '• <a href="https://example.com/5">Desarrollador(a) Full Stack Semi Senior</a>',
-        '   Conecta Redes · Santa Cruz · cierra HOY',
+        '<blockquote><a href="https://example.com/5">Desarrollador(a) Full Stack Semi Senior</a>',
+        'Conecta Redes · Santa Cruz',
+        '⏳ Cierra <b>HOY</b></blockquote>',
         '',
         '💻 <b>DESARROLLO</b>',
-        '• <a href="https://example.com/2">Programador Full Stack</a>',
-        '   BATEBOL S.A. · Santa Cruz · cierra 22/01',
-        '• <a href="https://example.com/3">Desarrollador Backend</a>',
-        '   BATEBOL S.A. · Santa Cruz',
+        '<blockquote><a href="https://example.com/2">Programador Full Stack</a>',
+        'BATEBOL S.A. · Santa Cruz',
+        '⏳ Cierra el 22/01',
+        '',
+        '<a href="https://example.com/3">Desarrollador Backend</a>',
+        'BATEBOL S.A. · Santa Cruz</blockquote>',
         '',
         '🧪 <b>QA</b>',
-        '• <a href="https://example.com/4">Tester</a>',
-        '   BATEBOL S.A. · Santa Cruz',
+        '<blockquote><a href="https://example.com/4">Tester</a>',
+        'BATEBOL S.A. · Santa Cruz</blockquote>',
         '',
         '📊 <b>DATOS E IA</b>',
-        '• <a href="https://example.com/1">Data Engineer</a>',
-        '   BATEBOL S.A.',
+        '<blockquote><a href="https://example.com/1">Data Engineer</a>',
+        'BATEBOL S.A.</blockquote>',
+        '',
+        '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
-    );
+      buttons: [],
+    });
   });
 
   it('writes a summary of one opening in singular, without empty groups', () => {
     expect(summary([opening({ company: '', city: '' })])).toBe(
       [
-        '📋 <b>1 vacante abierta para vos</b>',
+        '📡 <b>1 vacante para vos</b>',
         '',
         '💻 <b>DESARROLLO</b>',
-        '• <a href="https://www.trabajito.com.bo/trabajo/1">Programador Full Stack</a>',
+        '<blockquote><a href="https://www.trabajito.com.bo/trabajo/1">Programador Full Stack</a></blockquote>',
+        '',
+        '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
     );
   });
@@ -198,28 +281,52 @@ describe('toTelegramMessage', () => {
       }),
     );
     const text = summary(openings);
-    expect(text.length).toBeLessThanOrEqual(MAX);
-    expect(text).toMatch(/^📋 <b>104 vacantes abiertas/);
+    expectToFit(text);
+    expect(text).toMatch(/^📡 <b>104 vacantes para vos/);
     expect(text.match(/>Urgente</g)).toHaveLength(10);
-    const lines = text.split('\n').filter((line) => line.startsWith('• '));
-    expect(lines.length).toBeGreaterThan(15);
+    const items = itemsOf(text);
+    expect(items.length).toBeGreaterThan(15);
     // No group is left with only its name.
     expect(text).not.toContain('DATOS E IA');
     expect(text).toMatch(
       new RegExp(
-        `BATEBOL S\\.A\\. · Santa Cruz\n\n… y ${104 - lines.length} más que no entran en este mensaje$`,
+        `BATEBOL S\\.A\\. · Santa Cruz</blockquote>\n\n… y ${104 - items.length} más que no entran en este mensaje\n\n<i>Tocá [^\n]*</i>$`,
       ),
     );
   });
 
-  it('skips only the line that is too long', () => {
+  it('has at most 100 entities, as Telegram ignores the links after them', () => {
+    const openings = Array.from({ length: 60 }, () =>
+      opening({
+        title: 'A',
+        company: '',
+        city: '',
+        url: 'https://a.bo/1',
+        twins: [{ id: 2, url: 'https://b.bo/1' }],
+        closes: { on: '28/12', daysLeft: 1 },
+        match: matchOf(),
+      }),
+    );
+    const text = summary(openings);
+    expectToFit(text);
+    // Four of the message and its group, and four of each opening.
+    expect(entitiesIn(text)).toBe(100);
+    expect(itemsOf(text)).toHaveLength(24);
+    // It was not cut by its length.
+    expect(text.length).toBeLessThan(MAX - 500);
+    expect(text).toContain(
+      '</blockquote>\n\n… y 36 más que no entran en este mensaje\n\n<i>',
+    );
+  });
+
+  it('skips only the opening that is too long', () => {
     const text = summary([
       opening({ url: `https://example.com/${'a'.repeat(MAX)}` }),
       opening({ title: 'Analista BI' }),
     ]);
-    expect(text.length).toBeLessThanOrEqual(MAX);
+    expectToFit(text);
     expect(text).toContain('Analista BI');
-    expect(text).toMatch(/\n… y 1 más que no entra en este mensaje$/);
+    expect(text).toContain('\n… y 1 más que no entra en este mensaje\n');
   });
 
   describe('with a score', () => {
@@ -228,61 +335,78 @@ describe('toTelegramMessage', () => {
 
     it('writes how the opening fits him', () => {
       expect(
-        alone({
+        messageOf({
           title: 'Ingeniero de Software',
           company: 'Glow',
           postedOn: '02/12',
           closes: { on: '02/01', daysLeft: 7 },
-          match: matchOf(),
+          match: matchOf({ warnings: ['Pide viajar'] }),
         }),
-      ).toBe(
-        [
-          '🟢 <b>95 · Aplicá ya</b>',
+      ).toMatchObject({
+        text: [
+          '🟢 <b>95 · APLICÁ YA</b>',
+          '',
           '<b>Ingeniero de Software</b>',
           '🏢 Glow',
           '📍 Santa Cruz',
-          '📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)',
+          '⏳ Cierra <b>el 02/01</b>, en 7 días',
           '',
-          '✅ Cumplís: TypeScript, React y Next.js, PostgreSQL, APIs REST',
-          '⚠️ Te falta: Supabase (deseable)',
-          '💬 Tenés experiencia sólida en TypeScript, React y PostgreSQL.',
+          '✅ <b>Cumplís</b>',
+          '<blockquote>• TypeScript',
+          '• React y Next.js',
+          '• PostgreSQL',
+          '• APIs REST</blockquote>',
           '',
-          '🔗 <a href="https://www.trabajito.com.bo/trabajo/1">Ver en trabajito.com.bo</a>',
+          '🧩 <b>Te falta</b>',
+          '<blockquote>• Supabase <i>(deseable)</i></blockquote>',
+          '',
+          '👀 <b>Tené en cuenta</b>',
+          '<blockquote>• Pide viajar</blockquote>',
+          '',
+          '💬 <i>Tenés experiencia sólida en TypeScript, React y PostgreSQL.</i>',
+          '',
+          '🗓 <i>Publicada el 02/12</i>',
         ].join('\n'),
-      );
+        buttons: [{ text: 'Ver el aviso en trabajito.com.bo' }],
+      });
     });
 
-    it('writes the brakes and the warnings, each in one line', () => {
-      expect(
-        scored({
-          score: 60,
-          level: 'try',
-          missing: [
-            { text: 'Kafka', isDesirable: false },
-            { text: 'Redis', isDesirable: true },
-          ],
-          brakes: [
-            'Piden 5 años y tenés 3',
-            'El aviso no nombra ninguna tecnología',
-          ],
-          warnings: ['Hay turnos', 'Pide viajar'],
-        }),
-      ).toMatch(
-        new RegExp(
-          [
-            '^🟡 <b>60 · Podés intentar</b>\n[^]*',
-            '⚠️ Te falta: Kafka, Redis \\(deseable\\)',
-            '✋ Piden 5 años y tenés 3 · El aviso no nombra ninguna tecnología',
-            '👀 Tené en cuenta: Hay turnos · Pide viajar',
-            '💬 Tenés',
-          ].join('\n'),
-        ),
+    it('writes the brakes together, each in its line', () => {
+      const text = scored({
+        score: 60,
+        level: 'try',
+        missing: [
+          { text: 'Kafka', isDesirable: false },
+          { text: 'Redis', isDesirable: true },
+        ],
+        brakes: [
+          'Piden 5 años y tenés 3',
+          'El aviso no nombra ninguna tecnología',
+        ],
+        warnings: ['Hay turnos', 'Pide viajar'],
+      });
+      expect(text).toMatch(/^🟡 <b>60 · PODÉS INTENTAR<\/b>\n\n<b>Programador/);
+      expect(text).toContain(
+        [
+          '🧩 <b>Te falta</b>',
+          '<blockquote>• Kafka',
+          '• Redis <i>(deseable)</i></blockquote>',
+          '',
+          '✋ Piden 5 años y tenés 3',
+          '✋ El aviso no nombra ninguna tecnología',
+          '',
+          '👀 <b>Tené en cuenta</b>',
+          '<blockquote>• Hay turnos',
+          '• Pide viajar</blockquote>',
+          '',
+          '💬 <i>Tenés',
+        ].join('\n'),
       );
     });
 
     it('leaves out what it does not know', () => {
       const text = scored({ met: [], missing: [], reason: ' ' });
-      expect(text).toMatch(/Publicada el 22\/12\n\n🔗 [^\n]*$/);
+      expect(text).toMatch(/📍 Santa Cruz\n\n🗓 <i>Publicada el 22\/12<\/i>$/);
       expect(text).not.toContain('Sin puntaje');
     });
 
@@ -305,7 +429,7 @@ describe('toTelegramMessage', () => {
       expect(
         scored({ missing: [{ text: careers, isDesirable: true }] }),
       ).toMatch(
-        /\n⚠️ Te falta: Licenciatura en Ingeniería de Sistemas[^\n]{0,25}… \(deseable\)\n/,
+        />• Licenciatura en Ingeniería de Sistemas[^\n]{0,25}… <i>\(deseable\)<\/i><\/blockquote>\n/,
       );
     });
 
@@ -314,7 +438,7 @@ describe('toTelegramMessage', () => {
       (character) => {
         const long = character.repeat(5000);
         const url = `https://example.com/${'a'.repeat(300)}`;
-        const text = alone({
+        const { text, textWithLinks } = messageOf({
           title: long,
           company: long,
           city: long,
@@ -329,12 +453,25 @@ describe('toTelegramMessage', () => {
             reason: long,
           }),
         });
-        expect(text.length).toBeLessThanOrEqual(MAX);
-        expect(isEscaped(text)).toBe(true);
-        expect(text.split(`href="${url}"`)).toHaveLength(3);
-        expect(text).not.toMatch(/\p{Surrogate}/u);
+        expectToFit(text);
+        expectToFit(textWithLinks);
+        expect(textWithLinks.split(`href="${url}"`)).toHaveLength(3);
       },
     );
+
+    it('leaves out only the links that do not fit in the text', () => {
+      const long = `https://example.com/${'a'.repeat(MAX)}`;
+      const { buttons, textWithLinks } = messageOf({
+        twins: [
+          { id: 2, url: long },
+          { id: 3, url: 'https://example.com/3' },
+        ],
+      });
+      expect(buttons).toHaveLength(3);
+      expectToFit(textWithLinks);
+      expect(textWithLinks.match(/🔗/g)).toHaveLength(2);
+      expect(textWithLinks).toContain('href="https://example.com/3"');
+    });
 
     it('writes a summary by level, each line with its score first', () => {
       const url = (id: number) => `https://example.com/${id}`;
@@ -353,32 +490,47 @@ describe('toTelegramMessage', () => {
       expect(
         summary([
           opening({ title: 'Vacante 1', url: url(1) }),
-          scoredOpening(2, 60, 'try'),
+          scoredOpening(2, 60, 'try', {
+            match: matchOf({
+              score: 60,
+              level: 'try',
+              brakes: ['Piden 5 años y tenés 3', 'Es <una> pasantía'],
+            }),
+            closes: { on: '22/01', daysLeft: 27 },
+            twins: [{ id: 9, url: 'https://www.trabajito.com.bo/9' }],
+          }),
           scoredOpening(3, 80, 'apply'),
           scoredOpening(4, 95, 'apply', { topic: 'data' }),
           scoredOpening(5, 55, 'try', { closes: { on: '26/12', daysLeft: 0 } }),
         ]),
       ).toBe(
         [
-          '📋 <b>5 vacantes abiertas para vos</b>',
+          '📡 <b>5 vacantes para vos</b>',
           '',
           '⏰ <b>CIERRAN PRONTO</b>',
-          '• 55 · <a href="https://example.com/5">Vacante 5</a>',
-          '   BATEBOL S.A. · Santa Cruz · cierra HOY',
+          '<blockquote><b>55</b> · <a href="https://example.com/5">Vacante 5</a>',
+          'BATEBOL S.A. · Santa Cruz',
+          '⏳ Cierra <b>HOY</b></blockquote>',
           '',
           '🟢 <b>APLICÁ YA</b>',
-          '• 95 · <a href="https://example.com/4">Vacante 4</a>',
-          '   BATEBOL S.A. · Santa Cruz',
-          '• 80 · <a href="https://example.com/3">Vacante 3</a>',
-          '   BATEBOL S.A. · Santa Cruz',
+          '<blockquote><b>95</b> · <a href="https://example.com/4">Vacante 4</a>',
+          'BATEBOL S.A. · Santa Cruz',
+          '',
+          '<b>80</b> · <a href="https://example.com/3">Vacante 3</a>',
+          'BATEBOL S.A. · Santa Cruz</blockquote>',
           '',
           '🟡 <b>PODÉS INTENTAR</b>',
-          '• 60 · <a href="https://example.com/2">Vacante 2</a>',
-          '   BATEBOL S.A. · Santa Cruz',
+          '<blockquote><b>60</b> · <a href="https://example.com/2">Vacante 2</a>',
+          'BATEBOL S.A. · Santa Cruz',
+          '⏳ Cierra el 22/01',
+          '✋ Piden 5 años y tenés 3 · Es &lt;una&gt; pasantía',
+          '🔗 También en <a href="https://www.trabajito.com.bo/9">trabajito.com.bo</a></blockquote>',
           '',
           '🤖 <b>SIN PUNTAJE TODAVÍA</b>',
-          '• <a href="https://example.com/1">Vacante 1</a>',
-          '   BATEBOL S.A. · Santa Cruz',
+          '<blockquote><a href="https://example.com/1">Vacante 1</a>',
+          'BATEBOL S.A. · Santa Cruz</blockquote>',
+          '',
+          '<i>Tocá un título para abrir el aviso.</i>',
         ].join('\n'),
       );
     });
@@ -394,11 +546,11 @@ describe('toTelegramMessage', () => {
         }),
       );
       const text = summary(openings);
-      const lines = text.split('\n').filter((line) => line.startsWith('• '));
-      expect(text.length).toBeLessThanOrEqual(MAX);
-      expect(lines.length).toBeGreaterThan(15);
-      expect(lines.every((line) => line.startsWith('• 90 · '))).toBe(true);
-      expect(text).toContain(`… y ${80 - lines.length} más que no entran`);
+      const items = itemsOf(text);
+      expectToFit(text);
+      expect(items.length).toBeGreaterThan(15);
+      expect(items.every((item) => item.includes('<b>90</b> · '))).toBe(true);
+      expect(text).toContain(`… y ${80 - items.length} más que no entran`);
     });
   });
 
@@ -413,15 +565,22 @@ describe('toTelegramMessage', () => {
       twins: [{ id: 2, url: 'https://www.trabajito.com.bo/trabajo/K62Y' }],
     });
 
-    it('writes one link for each site', () => {
-      expect(alone(analyst)).toBe(
+    it('has one button for each site', () => {
+      const { text, buttons, textWithLinks } = messageOf(analyst);
+      expect(text).not.toContain('https://');
+      expect(buttons).toEqual([
+        {
+          text: 'Ver el aviso en nexocorp.evaluar.com',
+          url: 'https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
+        },
+        {
+          text: 'Ver el aviso en trabajito.com.bo',
+          url: 'https://www.trabajito.com.bo/trabajo/K62Y',
+        },
+      ]);
+      expect(textWithLinks).toBe(
         [
-          '🆕 <b>Senior Data Analyst</b>',
-          '🏢 NEXOCORP',
-          '📍 Santa Cruz de la Sierra',
-          '📊 Datos e IA',
-          '📅 Publicada el 22/12 · ⏳ Cierra el 16/01/2027 (faltan 21 días)',
-          '🤖 Sin puntaje todavía',
+          text,
           '',
           '🔗 <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Ver en nexocorp.evaluar.com</a>',
           '🔗 <a href="https://www.trabajito.com.bo/trabajo/K62Y">Ver en trabajito.com.bo</a>',
@@ -432,11 +591,15 @@ describe('toTelegramMessage', () => {
     it('is one opening of a summary, with the other link too', () => {
       expect(summary([analyst])).toBe(
         [
-          '📋 <b>1 vacante abierta para vos</b>',
+          '📡 <b>1 vacante para vos</b>',
           '',
           '📊 <b>DATOS E IA</b>',
-          '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
-          '   NEXOCORP · Santa Cruz de la Sierra · cierra 16/01/2027 · también en <a href="https://www.trabajito.com.bo/trabajo/K62Y">trabajito.com.bo</a>',
+          '<blockquote><a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
+          'NEXOCORP · Santa Cruz de la Sierra',
+          '⏳ Cierra el 16/01/2027',
+          '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/K62Y">trabajito.com.bo</a></blockquote>',
+          '',
+          '<i>Tocá un título para abrir el aviso.</i>',
         ].join('\n'),
       );
     });
@@ -446,19 +609,22 @@ describe('toTelegramMessage', () => {
       const risky = { url, twins: [{ id: 2, url }] };
       const escaped =
         'href="https://example.com/?a=1&amp;b=&quot;&gt;&lt;i&gt;"';
-      for (const text of [alone(risky), summary([opening(risky)])]) {
+      for (const text of [
+        messageOf(risky).textWithLinks,
+        summary([opening(risky)]),
+      ]) {
         expect(text.split(escaped)).toHaveLength(3);
       }
     });
 
     it('fits in a message, and never cuts an opening in two', () => {
       const text = summary(Array.from({ length: 60 }, () => analyst));
-      expect(text.length).toBeLessThanOrEqual(MAX);
-      const lines = text.split('\n').filter((line) => line.startsWith('• '));
-      expect(text.match(/trabajito\.com\.bo<\/a>\n/g)).toHaveLength(
-        lines.length,
-      );
-      expect(text).toContain(`… y ${60 - lines.length} más que no entran`);
+      expectToFit(text);
+      const items = itemsOf(text);
+      expect(
+        text.match(/🔗 También en .*trabajito\.com\.bo<\/a>/g),
+      ).toHaveLength(items.length);
+      expect(text).toContain(`… y ${60 - items.length} más que no entran`);
     });
   });
 
@@ -481,9 +647,9 @@ describe('toTelegramMessage', () => {
       ...changes,
     });
     const downText = (...sources: DownSource[]) =>
-      toTelegramMessage({ kind: 'source-down', sources });
+      toTelegramMessage({ kind: 'source-down', sources }).text;
     const recoveredText = (...sources: RecoveredSource[]) =>
-      toTelegramMessage({ kind: 'source-recovered', sources });
+      toTelegramMessage({ kind: 'source-recovered', sources }).text;
 
     it('writes what is wrong with each source that is down', () => {
       expect(
@@ -497,12 +663,15 @@ describe('toTelegramMessage', () => {
         ),
       ).toBe(
         [
-          '⚠️ <b>2 fuentes de vacantes tienen problemas</b>',
+          '🔌 <b>2 fuentes de vacantes tienen problemas</b>',
           '',
-          '• banco.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
-          '• otra.example.com: de pronto no muestra ninguna vacante (desde el 09/03/2026 19:00)',
+          '<blockquote><b>banco.example.com</b>',
+          'Falla al revisarla, desde el 10/03/2026 07:00',
           '',
-          'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
+          '<b>otra.example.com</b>',
+          'De pronto no muestra ninguna vacante, desde el 09/03/2026 19:00</blockquote>',
+          '',
+          '<i>Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.</i>',
         ].join('\n'),
       );
     });
@@ -517,15 +686,18 @@ describe('toTelegramMessage', () => {
         [
           '✅ <b>2 fuentes de vacantes ya no tienen problemas</b>',
           '',
-          '• banco.example.com: volvió a funcionar',
-          '• otra.example.com: responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
+          '<blockquote><b>banco.example.com</b>',
+          'Volvió a funcionar',
+          '',
+          '<b>otra.example.com</b>',
+          'Responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas</blockquote>',
         ].join('\n'),
       );
     });
 
     it('writes one source in singular', () => {
       expect(downText(down())).toMatch(
-        /^⚠️ <b>Una fuente de vacantes tiene problemas<\/b>\n/,
+        /^🔌 <b>Una fuente de vacantes tiene problemas<\/b>\n/,
       );
       expect(recoveredText(recovered())).toMatch(
         /^✅ <b>Una fuente de vacantes ya no tiene problemas<\/b>\n/,
@@ -538,15 +710,17 @@ describe('toTelegramMessage', () => {
         downText(down({ name })),
         recoveredText(recovered({ name })),
       ]) {
-        expect(text).toContain('• A &amp; B &lt;i&gt;: ');
+        expect(text).toContain('<b>A &amp; B &lt;i&gt;</b>\n');
       }
     });
 
     it('fits in a message, and keeps its last line', () => {
       const text = downText(...Array.from({ length: 200 }, () => down()));
-      expect(text.length).toBeLessThanOrEqual(MAX);
-      expect(text).toMatch(/\n… y \d+ más que no entran en este mensaje\n/);
-      expect(text).toMatch(/cuando se solucione\.$/);
+      expectToFit(text);
+      expect(text).toMatch(
+        /<\/blockquote>\n\n… y \d+ más que no entran en este mensaje\n/,
+      );
+      expect(text).toMatch(/cuando se solucione\.<\/i>$/);
     });
   });
 });
