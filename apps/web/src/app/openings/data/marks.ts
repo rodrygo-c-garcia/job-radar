@@ -2,7 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { catchError, firstValueFrom, of } from 'rxjs';
 import { SavedChanges } from '../../core/saved-changes';
-import { SAVE_FAILED, Toaster } from '../../core/toaster';
+import { SAVE_FAILED, type ToastAction, Toaster } from '../../core/toaster';
 import { idsOf } from '../domain/join-jobs';
 import { changeMessage } from '../domain/mark';
 import type { Job, Mark } from '../domain/opening';
@@ -32,12 +32,12 @@ export class Marks {
   decide(job: MarkedJob, mark: Mark): void {
     const previous = this.of(job);
     this.change(job, mark);
-    this.toaster.show(changeMessage(previous.status, mark.status), {
+    this.tell(job, changeMessage(previous.status, mark.status), {
       name: 'Deshacer',
       run: () => {
         // The API has the new mark now, and the job was read before it.
         this.change({ ...job, mark }, previous);
-        this.toaster.show('Listo, quedó como antes');
+        this.tell(job, 'Listo, quedó como antes');
       },
     });
   }
@@ -66,7 +66,7 @@ export class Marks {
   private change(
     job: MarkedJob,
     value: Mark,
-    onFailure = () => this.toaster.show(SAVE_FAILED),
+    onFailure = () => this.tell(job, SAVE_FAILED),
   ): void {
     void this.changes.change(keyOf(job), job.mark, {
       value,
@@ -75,13 +75,23 @@ export class Marks {
     });
   }
 
+  /** One message for each job, so another mark does not take away its undo. */
+  private tell(job: MarkedJob, text: string, action?: ToastAction): void {
+    this.toaster.show(text, action, `mark:${keyOf(job)}`);
+  }
+
   private save(
     openingId: number,
     { status, reason }: Mark,
   ): Promise<Mark | null> {
     return firstValueFrom(
       this.http
-        .put<Mark>(`/api/openings/${openingId}/mark`, { status, reason })
+        .put<Mark>(
+          `/api/openings/${openingId}/mark`,
+          { status, reason },
+          // The browser finishes it although the tab closes.
+          { keepalive: true },
+        )
         .pipe(catchError(() => of(null))),
     );
   }

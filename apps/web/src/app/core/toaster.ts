@@ -1,4 +1,4 @@
-import { Service, signal } from '@angular/core';
+import { computed, Service, signal } from '@angular/core';
 
 export interface ToastAction {
   name: string;
@@ -14,31 +14,74 @@ export const SAVE_FAILED = 'No se pudo guardar. Probá de nuevo.';
 
 const VISIBLE_MS = 8000;
 
-/** One short message at a time, over any page. */
+/** More of them would cover a phone. */
+const MAX_TOASTS = 3;
+
+interface TopicToast {
+  topic: string;
+  toast: Toast;
+}
+
+/**
+ * Short messages over any page. A new one replaces the one of its topic, so what
+ * it says is always true, and stays next to the ones of the others.
+ */
 @Service()
 export class Toaster {
-  private readonly shown = signal<Toast | null>(null);
-  readonly toast = this.shown.asReadonly();
+  private readonly shown = signal<readonly TopicToast[]>([]);
+  /** The oldest first. */
+  readonly toasts = computed(() => this.shown().map(({ toast }) => toast));
+  /** The newest one. */
+  readonly toast = computed(() => this.toasts().at(-1) ?? null);
 
-  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly timers = new Map<Toast, ReturnType<typeof setTimeout>>();
 
-  show(text: string, action?: ToastAction): void {
-    this.shown.set(action ? { text, action } : { text });
-    this.release();
+  /** The ones without a topic have the same one. */
+  show(text: string, action?: ToastAction, topic = ''): void {
+    const toast: Toast = action
+      ? { text, action: { ...action, run: () => this.run(toast, action) } }
+      : { text };
+    const others = this.shown().filter((one) => one.topic !== topic);
+    this.keep([...others, { topic, toast }].slice(-MAX_TOASTS));
+    this.start(toast);
   }
 
-  /** While the user is on it, so that it does not leave under the pointer. */
+  /** While the user is on one, so that none leaves under the pointer. */
   hold(): void {
-    clearTimeout(this.timer);
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
   }
 
   release(): void {
-    this.hold();
-    this.timer = setTimeout(() => this.close(), VISIBLE_MS);
+    for (const toast of this.toasts()) this.start(toast);
   }
 
-  close(): void {
-    this.hold();
-    this.shown.set(null);
+  /** The newest one, or another one. */
+  close(toast = this.toast()): void {
+    this.keep(this.shown().filter((one) => one.toast !== toast));
+  }
+
+  private run(toast: Toast, action: ToastAction): void {
+    this.close(toast);
+    action.run();
+  }
+
+  private start(toast: Toast): void {
+    clearTimeout(this.timers.get(toast));
+    this.timers.set(
+      toast,
+      setTimeout(() => this.close(toast), VISIBLE_MS),
+    );
+  }
+
+  /** The rest goes away, with its time. */
+  private keep(shown: readonly TopicToast[]): void {
+    this.shown.set(shown);
+    const kept = this.toasts();
+    for (const [toast, timer] of this.timers) {
+      if (kept.includes(toast)) continue;
+      clearTimeout(timer);
+      this.timers.delete(toast);
+    }
   }
 }

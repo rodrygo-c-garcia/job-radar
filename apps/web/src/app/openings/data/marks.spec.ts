@@ -65,6 +65,51 @@ describe('Marks', () => {
     expect(marks.of(job).status).toBe('interested');
   });
 
+  it('is sent although the tab closes meanwhile', () => {
+    marks.decide(job, markOf('interested'));
+    expect(save().request.keepalive).toBe(true);
+  });
+
+  it('can undo two marks, made one after the other', async () => {
+    const other = aJob(2, 80);
+    marks.decide(job, markOf('interested'));
+    save(1).flush(markOf('interested'));
+    marks.decide(other, markOf('applied'));
+    save(2).flush(markOf('applied'));
+    await turn();
+    expect(toaster.toasts().map(({ text }) => text)).toEqual([
+      'Guardada en Me interesan',
+      'Quedó como postulada. ¡Suerte!',
+    ]);
+
+    toaster.toasts()[0]!.action!.run();
+    expect(marks.of(job).status).toBe('new');
+    expect(marks.of(other).status).toBe('applied');
+    toaster.toasts()[0]!.action!.run();
+    expect(marks.of(other).status).toBe('new');
+    expect(save(1).request.body).toEqual(markOf('new'));
+    expect(save(2).request.body).toEqual(markOf('new'));
+  });
+
+  it('takes away the undo of a mark that failed, and not the other one', async () => {
+    marks.decide(job, markOf('interested'));
+    marks.decide(aJob(2, 80), markOf('applied'));
+    save(2).flush(markOf('applied'));
+    save(1).flush('', FAILED);
+    await turn();
+    expect(toaster.toasts()).toMatchObject([
+      { text: 'Quedó como postulada. ¡Suerte!', action: { name: 'Deshacer' } },
+      { text: 'No se pudo guardar. Probá de nuevo.' },
+    ]);
+  });
+
+  it('has one message for each job', () => {
+    marks.decide(job, markOf('interested'));
+    marks.decide(job, markOf('applied'));
+    save();
+    expect(toaster.toasts()).toHaveLength(1);
+  });
+
   it('sends the reason of a discarded one', async () => {
     marks.decide(job, markOf('discarded', 'No es mi stack'));
     const { body } = await answer(markOf('discarded', 'No es mi stack'));
