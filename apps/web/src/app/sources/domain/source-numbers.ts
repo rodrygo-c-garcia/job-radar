@@ -9,7 +9,7 @@ export interface JobCounts {
 export interface SourceNumbers {
   /** Null when it is not known how many fit him. */
   headline: string | null;
-  /** Where that number comes from, only with what is known. */
+  /** The ones that it is chosen from, only with what is known. */
   steps: { count: number; label: string }[];
 }
 
@@ -39,7 +39,6 @@ export function numbersOf(
     steps: [
       ...published,
       { count: counts.software, label: 'de software en tus lugares' },
-      { count: fits, label },
     ],
   };
 }

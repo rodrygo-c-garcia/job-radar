@@ -64,10 +64,8 @@ describe('SourcesPage', () => {
       expect(texts('.path li')).toEqual([
         '32 publicadas',
         '3 de software en tus lugares',
-        '2 encajan con tu CV',
         '1 publicada',
         '0 de software en tus lugares',
-        '0 encajan con tu CV',
       ]);
       const [first, second] = cardsOf(page);
       expect(first?.textContent).not.toMatch(/Nuevas|vuelve a buscar/);
