@@ -115,7 +115,9 @@ describe('Sources', () => {
       });
       sources.refresh();
       await answer([aSource({ id: 'a:1', lastRun })]);
-      expect(toastText()).toBe('empleos.example: leída, 2 vacantes nuevas de todo tipo');
+      expect(toastText()).toBe(
+        'empleos.example: leída, 2 vacantes nuevas de todo tipo',
+      );
 
       // Only once.
       toaster.close();
