@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 3 in progress. The adapters of evaluar.com, Trabajito and eight software companies, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
+**Status:** first version. It reads 27 sources, filters them by software and by city, scores each opening against the profile of the candidate with Gemini, alerts on Telegram and shows everything in a panel. It runs on your own computer.
 
 ## Structure
 
