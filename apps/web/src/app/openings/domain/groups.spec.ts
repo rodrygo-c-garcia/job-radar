@@ -102,9 +102,12 @@ describe('noteOf', () => {
       brakes: [{ name: 'not-from-here', limit: 45 }],
       workplace: { mode: 'hybrid', fromBolivia: 'yes', evidence: 'Híbrido' },
     });
-    expect(noteOf(aJob(1, 45, { location: 'LA PAZ' }, { match }), now)).toBe(
-      'Pide ir a la oficina en La Paz',
-    );
+    expect(
+      noteOf(
+        aJob(1, 45, { location: 'LA PAZ', acceptedCities: [] }, { match }),
+        now,
+      ),
+    ).toBe('Pide ir a la oficina en La Paz');
   });
 
   it('has words for a low one without a brake that it knows', () => {

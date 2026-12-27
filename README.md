@@ -411,7 +411,7 @@ The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http
 
 - **The cover** says how many jobs there are to apply to now, which ones close today, when the sites were last read and when they will be again. The logo goes back to it.
 - **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the ones that close within 14 days, and a radar with every open analyzed job, nearer to the center with a better score.
-- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters.
+- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters. The places are Santa Cruz and Cochabamba, each with [all its cities](#accepted-places), and Remoto: a job in Montero is in Santa Cruz, and also in Remoto only when it is remote.
 - **The detail** explains a score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
 - **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
 - **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, and goes back alone if it could not be saved. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
@@ -425,7 +425,7 @@ Without a login, it answers only on this computer and only to the names `localho
 
 Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
 
-- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening.
+- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening, with the same `acceptedCities` as in [the openings](#read-the-openings).
 - `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
 
 | Parameter | Default | Use                                                                          |
@@ -469,6 +469,8 @@ Two endpoints answer in JSON. There is no login, so keep the API on your compute
 - `GET /openings/:id`: one opening with its description, or 404.
 
 Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
+
+Its `acceptedCities` are the main cities that its place belongs to, by the list of [accepted places](#accepted-places): `["Santa Cruz"]` for Montero, `["Cochabamba"]` for Quillacollo, both for "Santa Cruz / Cochabamba", and an empty list for La Paz or LATAM. The filter `city` does not use it: it looks for the published words.
 
 Every parameter of the list is optional, and an opening must pass all the ones given:
 

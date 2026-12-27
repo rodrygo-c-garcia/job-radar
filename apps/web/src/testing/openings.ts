@@ -19,6 +19,7 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     postedAt: '2026-12-01T15:00:00.000Z',
     closesAt: null,
     acceptedPlace: true,
+    acceptedCities: ['Santa Cruz'],
     status: 'open',
     ...changes,
   };

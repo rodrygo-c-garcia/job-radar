@@ -150,6 +150,7 @@ describe('Desk', () => {
         aJob(2, 90, {
           title: 'DESARROLLADOR .NET',
           location: 'COCHABAMBA',
+          acceptedCities: ['Cochabamba'],
           remote: true,
         }),
         aJob(3, 60),
@@ -201,10 +202,14 @@ describe('Desk', () => {
   });
 
   describe('filters', () => {
+    const inCochabamba = {
+      location: 'Quillacollo',
+      acceptedCities: ['Cochabamba'],
+    };
     const jobs = [
       aJob(1, 90),
-      aJob(2, 80, { location: 'COCHABAMBA', title: 'Programación web' }),
-      aJob(3, 70, { location: 'Cochabamba' }, { status: 'discarded' }),
+      aJob(2, 80, { ...inCochabamba, title: 'Programación web' }),
+      aJob(3, 70, inCochabamba, { status: 'discarded' }),
     ];
 
     it('come from the URL, and its links keep them', async () => {

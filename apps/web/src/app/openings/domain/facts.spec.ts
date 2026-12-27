@@ -30,13 +30,27 @@ describe('factsOf', () => {
   });
 
   it('knows a remote job, also with a city', () => {
-    const placeOf = (location: string) =>
-      factsOf(anOpening({ location, remote: true }), ['place'], now);
-    expect(placeOf('')).toEqual([
+    const placeOf = (location: string, acceptedCities: string[]) =>
+      factsOf(
+        anOpening({ location, acceptedCities, remote: true }),
+        ['place'],
+        now,
+      );
+    expect(placeOf('', [])).toEqual([
       { kind: 'remote', text: 'Remoto', isUrgent: false },
     ]);
-    expect(placeOf('COCHABAMBA')).toEqual([
+    expect(placeOf('COCHABAMBA', ['Cochabamba'])).toEqual([
       { kind: 'remote', text: 'Cochabamba, Remoto', isUrgent: false },
+    ]);
+  });
+
+  it('does not take a town of his cities for a remote job', () => {
+    const opening = anOpening({
+      location: 'MONTERO',
+      acceptedCities: ['Santa Cruz'],
+    });
+    expect(factsOf(opening, ['place'], now)).toEqual([
+      { kind: 'place', text: 'Montero', isUrgent: false },
     ]);
   });
 
@@ -67,6 +81,7 @@ describe('factsOf', () => {
       company: ' ',
       location: '',
       acceptedPlace: false,
+      acceptedCities: [],
     });
     expect(factsOf(opening, ['company', 'place'], now)).toEqual([]);
   });
