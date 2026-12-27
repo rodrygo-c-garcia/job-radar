@@ -1,0 +1,19 @@
+p {
+  margin: 10px 0 20px;
+  color: var(--ink-soft);
+  text-align: center;
+}
+
+.pills {
+  margin-bottom: 24px;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+
+  .button {
+    padding-inline: 12px;
+  }
+}

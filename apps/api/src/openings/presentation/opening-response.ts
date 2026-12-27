@@ -1,0 +1,94 @@
+import type {
+  ListedOpening,
+  StoredOpening,
+} from '../application/ports/opening-reader.port.js';
+import { findMainCities } from '../application/place-names.js';
+import type { SameJobLink } from '../application/same-job.js';
+import type { OpeningMark } from '../domain/opening-mark.js';
+
+/** What the candidate thinks of an opening. */
+export interface MarkResponse extends Omit<OpeningMark, 'changedAt'> {
+  /** Null while it is new. */
+  changedAt: string | null;
+}
+
+/** An opening in the list. Times are ISO 8601, in UTC. */
+export interface OpeningItem {
+  id: number;
+  sourceId: string;
+  externalId: string;
+  title: string;
+  company: string;
+  location: string;
+  country: string;
+  remote: boolean;
+  /** The original posting. */
+  url: string;
+  postedAt: string;
+  closesAt: string | null;
+  topic: string;
+  acceptedPlace: boolean;
+  /** His main cities that the place belongs to: Montero is Santa Cruz. */
+  acceptedCities: string[];
+  status: 'open' | 'closed';
+  firstSeenAt: string;
+  closedAt: string | null;
+  /** The same in every posting of its job. */
+  mark: MarkResponse;
+  /** The other postings of the same job. Empty without any. */
+  sameJob: SameJobLink[];
+}
+
+export interface OpeningDetail extends OpeningItem {
+  description: string;
+}
+
+export interface OpeningsPage {
+  items: OpeningItem[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export function toMark(mark: OpeningMark): MarkResponse {
+  return { ...mark, changedAt: mark.changedAt?.toISOString() ?? null };
+}
+
+export function toItem(
+  opening: ListedOpening,
+  mark: OpeningMark,
+  sameJob: SameJobLink[],
+): OpeningItem {
+  return {
+    id: opening.id,
+    sourceId: opening.sourceId,
+    externalId: opening.externalId,
+    title: opening.title,
+    company: opening.company,
+    location: opening.location,
+    country: opening.country,
+    remote: opening.remote,
+    url: opening.url,
+    postedAt: opening.postedAt.toISOString(),
+    closesAt: opening.closesAt?.toISOString() ?? null,
+    topic: opening.topic,
+    acceptedPlace: opening.acceptedPlace,
+    acceptedCities: findMainCities(opening),
+    status: opening.closedAt === null ? 'open' : 'closed',
+    firstSeenAt: opening.firstSeenAt.toISOString(),
+    closedAt: opening.closedAt?.toISOString() ?? null,
+    mark: toMark(mark),
+    sameJob,
+  };
+}
+
+export function toDetail(
+  opening: StoredOpening,
+  mark: OpeningMark,
+  sameJob: SameJobLink[],
+): OpeningDetail {
+  return {
+    ...toItem(opening, mark, sameJob),
+    description: opening.description,
+  };
+}

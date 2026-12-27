@@ -1,0 +1,210 @@
+<div class="wide">
+  <header class="page-head waits-tag enters">
+    @if (known(); as known) {
+      <span class="tag" [class.low]="!known.profile">
+        {{ known.loaded || 'Sin perfil' }}
+      </span>
+    }
+    <h1>Lo que la IA sabe de vos</h1>
+    <p>
+      Con esto compara cada aviso. Nunca le llegan tu nombre, tu teléfono ni tu
+      correo.
+    </p>
+  </header>
+
+  @if (source.hasFailed()) {
+    <app-load-error
+      message="No pudimos leer tu perfil. Fijate que la API esté corriendo."
+      (retry)="source.refresh()"
+    />
+  }
+
+  @if (known(); as known) {
+    <div class="columns">
+      @if (known.profile; as profile) {
+        <section class="card enters">
+          @if (profile.skills.main.length > 0) {
+            <h2>Lo que más usás</h2>
+            <ul class="main-skills">
+              @for (name of profile.skills.main; track $index) {
+                <li>
+                  <app-technology-sign [name]="name" />
+                  <span>{{ breakable(name) }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @for (list of profile.skills.others; track list.title) {
+            <h3>{{ list.title }}</h3>
+            <ul class="skills">
+              @for (name of list.names; track $index) {
+                <li>
+                  <app-technology-sign [name]="name" />
+                  <span>{{ breakable(name) }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (profile.skills.practices.length > 0) {
+            <h3>Cómo trabajás</h3>
+            <p>{{ profile.skills.practices.join(', ') }}</p>
+          }
+          @if (profile.notConfirmed.length > 0) {
+            <section class="unsure">
+              <h3>Todavía sin confirmar</h3>
+              <p>Si un aviso pide esto, cuenta como que te falta.</p>
+              <ul class="skills">
+                @for (name of profile.notConfirmed; track $index) {
+                  <li>
+                    <app-technology-sign [name]="name" />
+                    <span>{{ breakable(name) }}</span>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+          @if (profile.limits.length > 0) {
+            <h3>Límites que tiene en cuenta</h3>
+            <ul class="lines">
+              @for (limit of profile.limits; track $index) {
+                <li>{{ limit }}</li>
+              }
+            </ul>
+          }
+        </section>
+      } @else {
+        <section class="card enters">
+          <h2>Todavía no hay un perfil</h2>
+          <p>
+            Sin él, la IA no lee los avisos y te llegan sin puntaje. Para
+            agregarlo:
+          </p>
+          <ol class="steps">
+            <li>
+              En la carpeta <code>config</code>, copiá
+              <code>profile.example.json</code>, <code>cv.example.json</code> y
+              <code>portfolio.example.json</code> con el final
+              <code>.local.json</code>.
+            </li>
+            <li>
+              Completalos con lo tuyo, sin tu nombre, tu teléfono ni tu correo.
+              Son privados: git los ignora.
+            </li>
+            <li>Reiniciá la API.</li>
+          </ol>
+          <p class="note">
+            ¿Ya los agregaste? Entonces uno tiene un error: el registro de la
+            API dice cuál y en qué campo.
+          </p>
+        </section>
+      }
+
+      <div class="side">
+        <section class="card enters" style="--step: 1">
+          <div class="analysis">
+            <h2>El análisis</h2>
+            <p class="status" [class.on]="known.analysis.isOn">
+              {{ known.analysis.isOn ? 'Activo' : 'Apagado' }}
+            </p>
+          </div>
+          @if (known.analysis.isOn) {
+            <p>
+              Lee cada aviso nuevo, lo compara con este perfil y le pone un
+              puntaje.
+            </p>
+            <p class="note">Modelo: {{ known.analysis.model }}</p>
+          } @else if (known.profile) {
+            <p>
+              Falta <code>GEMINI_API_KEY</code> en los ajustes de la API. Los
+              avisos te llegan sin puntaje.
+            </p>
+          } @else {
+            <p>Se prende cuando haya un perfil.</p>
+          }
+        </section>
+
+        <section
+          class="card cream enters"
+          style="--step: 2"
+          [style.--from.%]="known.minimumScore"
+          [style.--apply.%]="applyScore"
+        >
+          <h2>Cuándo te avisa</h2>
+          <div class="range" aria-hidden="true"></div>
+          <ul class="levels">
+            <li>
+              <b>Menos de {{ known.minimumScore }}</b> Se guarda
+            </li>
+            <li>
+              <b>{{ known.minimumScore }} a {{ applyScore - 1 }}</b> Te avisa
+            </li>
+            <li>
+              <b>{{ applyScore }} o más</b> Aplicá ya
+            </li>
+          </ul>
+        </section>
+
+        @if (known.profile; as profile) {
+          <section class="card enters" style="--step: 3">
+            <h2>Qué buscás</h2>
+            <dl>
+              @for (fact of profile.facts; track fact.name) {
+                <div>
+                  <dt>
+                    <app-icon [name]="factIcons[fact.kind]" />
+                    {{ fact.name }}
+                  </dt>
+                  <dd>{{ fact.value }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+          @if (profile.experience.length > 0) {
+            <section class="card enters" style="--step: 4">
+              <h2>Dónde trabajaste</h2>
+              <ol class="timeline">
+                @for (job of profile.experience; track $index) {
+                  <li [class.current]="isCurrent(job.dates)">
+                    <strong>{{ job.role }}</strong>
+                    <p>{{ job.company }}</p>
+                    <p class="note">{{ job.dates }}</p>
+                  </li>
+                }
+              </ol>
+              @if (profile.domain.length > 0) {
+                <p class="note">
+                  Rubros que conocés: {{ profile.domain.join(', ') }}
+                </p>
+              }
+            </section>
+          }
+        }
+      </div>
+    </div>
+
+    @if (known.profile?.projects; as projects) {
+      @if (projects.length > 0) {
+        <section aria-labelledby="proyectos">
+          <h2 class="projects" id="proyectos">Proyectos que puede citar</h2>
+          <ul class="cards">
+            @for (item of projects; track item.project.id) {
+              <li
+                class="card enters"
+                [class.hoverable]="item.url"
+                [style.--step]="$index + 3"
+              >
+                <app-project-card [project]="item.project" [url]="item.url" />
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    }
+  } @else if (!source.hasFailed()) {
+    <p class="visually-hidden" role="status">Leyendo tu perfil…</p>
+    <div class="columns appears-late" aria-hidden="true">
+      <div class="card waiting"></div>
+      <div class="side"><div class="card waiting"></div></div>
+    </div>
+  }
+</div>

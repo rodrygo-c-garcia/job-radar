@@ -1,0 +1,139 @@
+<dialog #dialog aria-labelledby="score-help-title">
+  <form method="dialog">
+    <!-- With the focus here it is read from its start, and not from its end. -->
+    <h2 id="score-help-title" tabindex="-1" autofocus>
+      Qué significa el puntaje
+    </h2>
+    <p class="lead">
+      Va de 0 a 100 y dice cuánto encaja un aviso con tu perfil. Según en qué
+      zona cae, el panel te avisa o solo lo guarda.
+    </p>
+
+    <section class="scale" [class.has-mark]="marked()">
+      <h3 class="visually-hidden">Las tres zonas</h3>
+      <div class="bar" aria-hidden="true">
+        @for (zone of zones; track zone.level) {
+          <span
+            class="zone"
+            [class]="zone.level"
+            [style.width.%]="zone.width"
+            >{{ zone.name }}</span
+          >
+        }
+        @if (marked(); as marked) {
+          <b class="marked-score" [style.--at.%]="marked.score"
+            >Este aviso: {{ marked.score }}</b
+          >
+          <span class="mark" [style.--at.%]="marked.score"></span>
+        }
+      </div>
+      <div class="limits" aria-hidden="true">
+        @for (limit of limits; track limit) {
+          <span [style.--at.%]="limit">{{ limit }}</span>
+        }
+      </div>
+
+      <ul class="zones">
+        @for (zone of zones; track zone.level) {
+          <li [class.here]="marked()?.level === zone.level">
+            <p class="tag" [class]="zone.level">
+              {{ zone.from }} a {{ zone.to }}
+            </p>
+            <h4>{{ zone.name }}</h4>
+            @if (marked(); as marked) {
+              @if (marked.level === zone.level) {
+                <p class="visually-hidden">
+                  Este aviso tiene {{ marked.score }}.
+                </p>
+              }
+            }
+            <p>{{ zone.means }}</p>
+            <p class="then">
+              <strong>{{
+                zone.warns ? 'Te avisa por Telegram.' : 'No te avisa.'
+              }}</strong>
+              @if (zone.list === zone.name) {
+                Está en la lista con ese nombre.
+              } @else {
+                Está en “{{ zone.list }}”.
+              }
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="block">
+      <h3>Un ejemplo, paso a paso</h3>
+      <ol class="steps">
+        <li>
+          <p><strong>La IA lee el aviso</strong> y mira qué cumplís.</p>
+          <ul class="parts">
+            @for (part of example.parts; track part.name) {
+              <li [style.--tone]="part.tone">
+                <span>
+                  <strong>{{ part.label }}.</strong> {{ part.why }}.
+                </span>
+                <b>{{ part.points }} de {{ part.maximum }}</b>
+              </li>
+            }
+          </ul>
+        </li>
+        <li>
+          <p>
+            <strong>Se suman las partes.</strong> Dan {{ example.sum }} puntos.
+          </p>
+        </li>
+        <li>
+          <p>
+            <strong>Se mira si hay un tope.</strong> Te faltan 2 años, así que
+            no pasa de {{ example.limit }}: queda en “{{ example.level }}”.
+          </p>
+        </li>
+      </ol>
+    </section>
+
+    <div class="two">
+      <section class="block">
+        <h3>Cuánto pesa cada parte</h3>
+        <ul class="weights">
+          @for (group of groups; track group.name) {
+            <li [style.--tone]="group.tone">
+              <p>
+                <strong>{{ group.label }}</strong> <b>{{ group.weight }}</b>
+              </p>
+              <span class="meter" aria-hidden="true"
+                ><i [style.width.%]="barOf(group.weight)"></i
+              ></span>
+              <p class="meaning">{{ group.meaning }}</p>
+            </li>
+          }
+        </ul>
+        <p class="aside">
+          Lo que cumplís en parte vale la mitad. Si el aviso no menciona una
+          parte, sus puntos se reparten entre las demás.
+        </p>
+      </section>
+
+      <section class="block">
+        <h3>Cuándo hay un tope</h3>
+        <ul class="brakes">
+          @for (brake of brakes; track brake.when) {
+            <li>
+              <span class="limit" aria-hidden="true">{{ brake.limit }}</span>
+              <p>
+                <strong>{{ brake.when }}</strong>, no pasa de {{ brake.limit }},
+                {{ brake.why }}.
+              </p>
+            </li>
+          }
+        </ul>
+        <p class="aside">Con más de uno, vale el más bajo.</p>
+      </section>
+    </div>
+
+    <div class="answers">
+      <button class="button strong caps">Entendido</button>
+    </div>
+  </form>
+</dialog>

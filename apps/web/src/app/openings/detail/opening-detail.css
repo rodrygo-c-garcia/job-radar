@@ -1,0 +1,246 @@
+/* The circle of this one goes back instead of turning. */
+.back {
+  margin: 6px 0 10px 6px;
+
+  &:hover .circle app-icon {
+    transform: translateX(-3px);
+  }
+
+  @media (width <= 760px) {
+    margin-left: 0;
+  }
+}
+
+.notice {
+  margin-bottom: 10px;
+  padding: 16px 32px;
+  border-radius: 28px;
+  background: var(--sun);
+  color: var(--on-sun);
+  font-weight: 600;
+  text-align: center;
+}
+
+.score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 44px;
+  align-items: center;
+  padding: 38px 40px;
+
+  @media (width <= 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 36px;
+    padding: 32px 30px;
+  }
+}
+
+/* The ring is also a way to the help. */
+.ring {
+  position: relative;
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+
+  .ask {
+    --icon-size: 22px;
+
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border: 1px solid var(--edge);
+    border-radius: 50%;
+    background: var(--card);
+    transition:
+      background-color 200ms,
+      color 200ms;
+  }
+
+  &:hover .ask {
+    border-color: var(--go);
+    background: var(--go);
+    color: var(--on-go);
+  }
+}
+
+app-job-facts {
+  --facts-align: center;
+
+  font-size: 1.0625rem;
+}
+
+.why {
+  display: grid;
+  gap: 26px;
+  width: 100%;
+}
+
+.reason {
+  font-size: 1.4375rem;
+  line-height: 1.45;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+
+  @media (width <= 760px) {
+    font-size: 1.1875rem;
+  }
+}
+
+.description {
+  margin-top: 10px;
+
+  p {
+    max-width: 75ch;
+    white-space: pre-line;
+  }
+}
+
+.requirements {
+  li {
+    display: grid;
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 0;
+
+    + li {
+      border-top: 1px solid var(--line);
+    }
+  }
+
+  strong {
+    display: block;
+    font-weight: 620;
+  }
+
+  .sign {
+    --icon-size: 16px;
+    --icon-stroke: 2.6;
+
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: var(--mint);
+    color: var(--on-mint);
+  }
+
+  .partial .sign {
+    background: var(--sun);
+    color: var(--on-sun);
+  }
+
+  .missing .sign {
+    background: var(--alert-soft);
+    color: var(--alert);
+  }
+
+  .evidence {
+    color: var(--ink-soft);
+    font-size: 1rem;
+  }
+
+  .status {
+    padding-top: 3px;
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  @media (width <= 760px) {
+    li {
+      grid-template-columns: 34px minmax(0, 1fr);
+      row-gap: 6px;
+    }
+
+    .status {
+      grid-column: 2;
+      padding: 0;
+    }
+  }
+}
+
+.card > .case-label {
+  margin: 5px 0 0;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.55;
+  letter-spacing: 0;
+}
+
+.case {
+  margin-top: 4px;
+  font-size: 1.3125rem;
+  font-weight: 650;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+.case-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding-top: 28px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.actions {
+  position: sticky;
+  bottom: 18px;
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 26px auto 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 36px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+
+  .other {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  @media (width <= 760px) {
+    position: static;
+    width: 100%;
+    border-radius: 32px;
+    box-shadow: none;
+
+    /* The buttons of the marks are in a component of their own. */
+    ::ng-deep .button {
+      flex: 1 1 44%;
+      padding: 8px 14px;
+    }
+
+    .button {
+      flex-basis: 100%;
+    }
+  }
+}
+
+/* As tall as most of a detail, so that the page does not jump. */
+.waiting {
+  min-height: 60rem;
+}
+
+.alone {
+  margin-top: 24px;
+}

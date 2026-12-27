@@ -1,0 +1,102 @@
+<div class="top">
+  <span class="kind"><app-icon [name]="siteIcon()" /></span>
+  <h2>
+    <a
+      [href]="link()"
+      target="_blank"
+      rel="noopener"
+      [attr.aria-label]="'Abrir ' + source().name + ' en otra pestaña'"
+    >
+      <span class="site"
+        >{{ address().site }}<app-icon name="arrow-up-right"
+      /></span>
+      <span class="domain">{{ address().domain }}</span>
+    </a>
+  </h2>
+  <button
+    class="switch"
+    type="button"
+    role="switch"
+    [attr.aria-checked]="source().enabled"
+    [attr.aria-label]="'Leer ' + source().name"
+    (click)="sources.switch(source(), !source().enabled)"
+  ></button>
+</div>
+
+<p class="state" [class]="state().kind">
+  <app-icon [name]="state().icon" />
+  {{ state().text }}
+</p>
+
+@if (numbers().headline; as headline) {
+  <p class="fit">{{ headline }}</p>
+} @else if (!jobs()) {
+  @if (hasFailed()) {
+    <p class="unknown">No pudimos contar las que encajan con tu CV.</p>
+  } @else {
+    <p class="unknown appears-late">Contando las que encajan con tu CV…</p>
+  }
+}
+@if (numbers().steps.length > 0) {
+  <!-- The role, because Safari takes it away from a list without marks. -->
+  <ol class="path" role="list" aria-label="De dónde sale ese número">
+    @for (step of numbers().steps; track $index) {
+      <li>
+        <b>{{ step.count }}</b> {{ step.label }}
+      </li>
+    }
+  </ol>
+}
+
+@if (fits().length > 0) {
+  <ul
+    class="fits"
+    role="list"
+    [id]="'encajan-' + source().id"
+    [attr.aria-label]="'Las que encajan de ' + source().name"
+  >
+    @for (job of shown(); track job.id) {
+      <li>
+        <app-score-ring [match]="job.match" [size]="46" />
+        <a
+          class="stretched"
+          [id]="'vacante-' + job.id"
+          [routerLink]="['/vacantes', job.id]"
+          >{{ job.title }}</a
+        >
+      </li>
+    }
+  </ul>
+  @if (moreText(); as text) {
+    <button
+      class="more"
+      type="button"
+      [attr.aria-expanded]="isExpanded()"
+      [attr.aria-controls]="'encajan-' + source().id"
+      [attr.aria-label]="text + ' de ' + source().name"
+      (click)="isExpanded.set(!isExpanded())"
+    >
+      {{ text }}
+      <app-icon name="chevron-down" />
+    </button>
+  }
+}
+
+@if (ownNextRead(); as text) {
+  <p class="own-read"><app-icon name="calendar" />{{ text }}</p>
+}
+
+<div class="foot">
+  <span [id]="'lectura-' + source().id">{{ whyNot() ?? 'Leer ahora' }}</span>
+  <button
+    class="circle"
+    type="button"
+    [class.turning]="source().isRunning"
+    [attr.aria-label]="'Leer ahora ' + source().name"
+    [attr.aria-disabled]="whyNot() !== null"
+    [attr.aria-describedby]="whyNot() && 'lectura-' + source().id"
+    (click)="read()"
+  >
+    <app-icon name="refresh" />
+  </button>
+</div>

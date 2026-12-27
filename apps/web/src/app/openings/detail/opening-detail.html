@@ -1,0 +1,225 @@
+<div class="wide">
+  <a
+    class="back circle-link caps"
+    routerLink="/vacantes"
+    queryParamsHandling="preserve"
+  >
+    <span class="circle small"><app-icon name="arrow-left" /></span>
+    <span>Volver<span class="visually-hidden"> a las vacantes</span></span>
+  </a>
+
+  @if (isUnknown()) {
+    <header class="page-head enters">
+      <h1>No encontramos esa vacante</h1>
+      <p>Puede que la dirección esté mal escrita.</p>
+    </header>
+  } @else if (header(); as header) {
+    <header class="page-head enters">
+      <span class="tag" [class]="header.level">{{ header.levelName }}</span>
+      <h1 [class.long]="isLongTitle(header.title)">{{ header.title }}</h1>
+      <app-job-facts
+        [opening]="header.opening"
+        [workplace]="header.workplace"
+        [now]="header.now"
+        [parts]="['company', 'place', 'posted', 'closing']"
+      />
+    </header>
+
+    @if (hasFailed()) {
+      <app-load-error
+        message="No pudimos leer las vacantes. Fijate que la API esté corriendo."
+        (retry)="report.reload()"
+      />
+    } @else if (report.isLoading()) {
+      <p class="visually-hidden" role="status">Leyendo el análisis…</p>
+      <div class="card waiting appears-late" aria-hidden="true"></div>
+    } @else {
+      @if (outdated(); as text) {
+        <p class="notice enters">{{ text }}</p>
+      }
+
+      @if (pending(); as pending) {
+        <section class="card cream enters">
+          <h2>La IA todavía no la leyó</h2>
+          @if (pending.job.opening.acceptedPlace && !header.hasClosed) {
+            <p>
+              La lee en los próximos minutos. Acá vas a ver qué piden, qué tenés
+              y qué puntaje te da.
+            </p>
+          } @else {
+            <p>
+              Solo lee las vacantes abiertas en Santa Cruz, Cochabamba o
+              remotas.
+            </p>
+          }
+        </section>
+        @if (pending.description; as description) {
+          <section class="card description enters" style="--step: 1">
+            <h2>Qué dice el aviso</h2>
+            <p>{{ description }}</p>
+          </section>
+        }
+      }
+
+      @if (explanation(); as explanation) {
+        <section
+          class="card score enters"
+          style="--step: 1"
+          aria-label="Puntaje"
+        >
+          <button
+            class="ring"
+            type="button"
+            [attr.aria-label]="
+              'Puntaje ' + explanation.score + ' de 100. Qué significa'
+            "
+            (click)="help.open()"
+          >
+            <app-score-ring [match]="explanation" [size]="168" />
+            <span class="ask"><app-icon name="question" /></span>
+          </button>
+          <div class="why">
+            @if (explanation.reason; as reason) {
+              <p class="reason">
+                <app-technology-text [text]="reason" [names]="technologies()" />
+              </p>
+            }
+            @if (bar(); as bar) {
+              <app-score-bar
+                [bar]="bar"
+                [score]="explanation.score"
+                (helped)="help.open()"
+              />
+            }
+          </div>
+        </section>
+
+        <app-score-help #help [score]="explanation.score" />
+
+        <div class="columns">
+          @if (requirements().length > 0) {
+            <section class="card enters" style="--step: 2">
+              <h2>Qué piden y qué tenés</h2>
+              <ul class="requirements">
+                @for (requirement of requirements(); track $index) {
+                  <li [class]="requirement.status">
+                    <span class="sign">
+                      <app-icon [name]="statusIcons[requirement.status]" />
+                    </span>
+                    <div>
+                      <strong>{{ requirement.text }}</strong>
+                      @if (requirement.evidence) {
+                        <p class="evidence">
+                          <app-technology-text
+                            [text]="requirement.evidence"
+                            [names]="technologies()"
+                          />
+                        </p>
+                      }
+                    </div>
+                    <p class="status">{{ statusText(requirement) }}</p>
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <div class="side">
+            @if (explanation.warnings.length > 0) {
+              <section class="card cream enters" style="--step: 3">
+                <h2>Antes de postular</h2>
+                <ul class="lines">
+                  @for (warning of explanation.warnings; track $index) {
+                    <li>
+                      <app-technology-text
+                        [text]="warning"
+                        [names]="technologies()"
+                      />
+                    </li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (explanation.cvHighlights.length > 0) {
+              <section class="card enters" style="--step: 4">
+                <h2>Poné primero en el CV</h2>
+                <ul class="lines">
+                  @for (highlight of explanation.cvHighlights; track $index) {
+                    <li>{{ highlight }}</li>
+                  }
+                </ul>
+              </section>
+            }
+            @if (portfolioCase(); as portfolioCase) {
+              <section class="card hoverable enters" style="--step: 5">
+                <h2 class="case-label">Proyecto para compartir</h2>
+                <p class="case">
+                  <a
+                    class="stretched"
+                    [href]="portfolioCase.url"
+                    target="_blank"
+                    rel="noopener"
+                    >{{ portfolioCase.name
+                    }}<span class="visually-hidden">
+                      (se abre en otra pestaña)</span
+                    ></a
+                  >
+                </p>
+                <div class="case-foot">
+                  <span>De tu portafolio</span>
+                  <span class="circle" aria-hidden="true">
+                    <app-icon name="arrow-up-right" />
+                  </span>
+                </div>
+              </section>
+            }
+          </div>
+        </div>
+      }
+    }
+
+    @if (job(); as job) {
+      <section class="actions" aria-label="Qué hacer con esta vacante">
+        @for (posting of postings(); track posting.url) {
+          <a
+            class="button"
+            [class]="$first ? 'primary caps' : 'other'"
+            [href]="posting.url"
+            target="_blank"
+            rel="noopener"
+          >
+            @if ($first) {
+              <span
+                >Ver el aviso<span class="visually-hidden">
+                  en {{ posting.host }} (se abre en otra pestaña)</span
+                ></span
+              >
+            } @else {
+              <span
+                >Ver<span class="visually-hidden"> el aviso</span> en
+                {{ posting.host
+                }}<span class="visually-hidden">
+                  (se abre en otra pestaña)</span
+                ></span
+              >
+            }
+            <app-icon name="arrow-up-right" />
+          </a>
+        }
+        <app-mark-buttons [job]="job" [canApply]="true" />
+      </section>
+    }
+  } @else {
+    <h1 class="visually-hidden">Vacante</h1>
+    @if (hasFailed()) {
+      <app-load-error
+        class="alone"
+        message="No pudimos leer las vacantes. Fijate que la API esté corriendo."
+        (retry)="report.reload()"
+      />
+    } @else {
+      <p class="visually-hidden" role="status">Leyendo la vacante…</p>
+      <div class="card waiting alone appears-late" aria-hidden="true"></div>
+    }
+  }
+</div>

@@ -1,0 +1,70 @@
+/* The title of a page, in the middle. */
+.page-head {
+  padding: 14px 0 34px;
+  text-align: center;
+
+  h1 {
+    max-width: 18ch;
+    margin: 18px auto 14px;
+    font-size: clamp(2.125rem, 5.4vw, 4.5rem);
+    font-weight: 750;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+
+    &.long {
+      max-width: 28ch;
+      font-size: clamp(1.75rem, 3.4vw, 3rem);
+      line-height: 1.08;
+    }
+  }
+
+  p {
+    color: var(--ink-soft);
+    font-size: 1.125rem;
+  }
+
+  /* The place of the tag of a page, before it is known. */
+  &.waits-tag:not(:has(.tag)) {
+    padding-top: 47px;
+  }
+}
+
+/* The main card and the ones next to it. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  margin-top: 10px;
+
+  /* Only one of the two has something to say. */
+  &:has(> .side:first-child),
+  &:has(> .side:empty) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  > .side {
+    display: grid;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  @media (width <= 1000px) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* As many cards in a row as there is room for. */
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr));
+  gap: 10px;
+}
+
+.lines li {
+  padding: 8px 0;
+
+  + li {
+    border-top: 1px solid var(--line);
+  }
+}

@@ -1,0 +1,50 @@
+<div class="wide hero">
+  <h1 class="enters">
+    <span class="line">
+      Job <app-radar-screen [dots]="today()?.dots ?? []" /> Radar </span
+    >&ngsp;
+    @if (forWhom(); as forWhom) {
+      <span
+        class="for-whom"
+        [style.--line]="forWhom.lineLength"
+        [style.--word]="forWhom.wordLength"
+        >para {{ forWhom.name }}</span
+      >
+    } @else if (profile.isLoading()) {
+      <span class="for-whom" aria-hidden="true">&nbsp;</span>
+    }
+  </h1>
+
+  <div class="ways enters" style="--step: 3">
+    <a class="button primary caps" routerLink="/vacantes">
+      {{ today()?.seeAll ?? 'Ver tus vacantes' }}
+    </a>
+    @if (today()?.closing; as closing) {
+      <a class="circle-link caps" [routerLink]="closing.path">
+        {{ closing.text }}
+        <span class="circle"><app-icon name="arrow-up-right" /></span>
+      </a>
+    }
+  </div>
+
+  <div class="foot" [class.known]="sites() || sources.lastRead()">
+    @if (sources.lastRead(); as text) {
+      <a class="last-read circle-link caps" routerLink="/fuentes">
+        <span class="circle"><app-icon name="clock" /></span>
+        {{ text }}
+      </a>
+    }
+    @if (sites(); as sites) {
+      <p>
+        <app-icon name="globe" />
+        <span
+          ><strong>{{ sites }}</strong> {{ sites === 1 ? 'sitio' : 'sitios'
+          }}<span class="kind">
+            de empleo {{ sites === 1 ? 'revisado' : 'revisados' }}</span
+          ></span
+        >
+      </p>
+      <app-next-read />
+    }
+  </div>
+</div>

@@ -1,0 +1,66 @@
+{
+  "name": "Jalasoft",
+  "description": "<p>Texto inventado de la empresa.</p>",
+  "jobs": [
+    {
+      "title": "ALM Tooling Administrator (Atlassian & AI)",
+      "shortcode": "3273867096",
+      "code": null,
+      "employment_type": "Full-time",
+      "telecommuting": true,
+      "department": "Engineering",
+      "url": "https://apply.workable.com/j/3273867096",
+      "shortlink": "https://apply.workable.com/j/3273867096",
+      "application_url": "https://apply.workable.com/j/3273867096/apply",
+      "published_on": "2026-12-08",
+      "created_at": "2026-12-08",
+      "country": "Bolivia, Plurinational State of",
+      "city": "",
+      "state": "",
+      "education": null,
+      "experience": "Mid-Senior level",
+      "function": "Engineering",
+      "industry": "Computer Software",
+      "locations": [
+        {
+          "country": "Bolivia, Plurinational State of",
+          "countryCode": "BO",
+          "city": "",
+          "region": null,
+          "hidden": false
+        }
+      ],
+      "description": "<p>Otro texto inventado.</p>"
+    },
+    {
+      "title": "Data Engineer - GCP (BigQuery, Cloud Storage) and hands-on AI coding tool",
+      "shortcode": "BC817A3967",
+      "code": null,
+      "employment_type": "Full-time",
+      "telecommuting": true,
+      "department": "Engineering",
+      "url": "https://apply.workable.com/j/BC817A3967",
+      "shortlink": "https://apply.workable.com/j/BC817A3967",
+      "application_url": "https://apply.workable.com/j/BC817A3967/apply",
+      "published_on": "2026-12-08",
+      "created_at": "2026-12-08",
+      "country": "Bolivia, Plurinational State of",
+      "city": "",
+      "state": "",
+      "education": null,
+      "experience": "Mid-Senior level",
+      "function": "Engineering",
+      "industry": "Computer Software",
+      "locations": [
+        {
+          "country": "Bolivia, Plurinational State of",
+          "countryCode": "BO",
+          "city": "",
+          "region": null,
+          "hidden": false
+        }
+      ],
+      "description": "<p>Texto inventado &amp; breve.</p><p><strong>Requirements</strong></p><ul><li>Primer requisito</li><li>Escribir a recruiter@example.com</li></ul>"
+    }
+  ]
+}

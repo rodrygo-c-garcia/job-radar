@@ -1,0 +1,71 @@
+<div class="head">
+  <h2>Cómo se llega a {{ score() }}</h2>
+  <button class="help-button" type="button" (click)="helped.emit()">
+    <app-icon name="question" />
+    ¿Cómo se calcula?
+  </button>
+</div>
+
+@if (bar().brake; as brake) {
+  @if (bar().sum > score()) {
+    <p class="note">
+      Lo que cumplís suma {{ bar().sum }}, pero este aviso tiene un tope y queda
+      en {{ score() }}.
+    </p>
+  }
+  <p
+    class="limit"
+    [class.before]="isTextBefore()"
+    [style.--limit.%]="brake.limit"
+  >
+    {{ brake.text }}
+  </p>
+}
+
+<div class="track" role="img" [attr.aria-label]="bar().description">
+  <div class="fill">
+    @for (part of bar().parts; track part.start) {
+      <i
+        [class.over]="part.isOver"
+        [style.--tone]="tones()[part.group]"
+        [style.left.%]="part.start"
+        [style.width.%]="part.end - part.start"
+      ></i>
+    }
+  </div>
+  @if (bar().brake; as brake) {
+    <span class="mark" [style.left.%]="brake.limit"></span>
+  }
+</div>
+
+@for (brake of bar().otherBrakes; track $index) {
+  <p class="note">También: {{ brake.text }}</p>
+}
+
+@if (bar().placeQuote; as quote) {
+  <p class="note">Sobre el lugar, el aviso dice: “{{ quote }}”.</p>
+}
+
+<ul class="groups">
+  @for (group of bar().groups; track $index) {
+    <li [style.--tone]="tones()[$index]">
+      <div class="what">
+        <strong>{{ group.label }}</strong>
+        @if (group.meaning) {
+          <p>{{ group.meaning }}</p>
+        }
+      </div>
+      <span class="meter" aria-hidden="true">
+        <i [style.width.%]="(group.points / group.maximum) * 100"></i>
+      </span>
+      <p class="result">
+        <strong>{{ group.result }}</strong>
+        {{ group.points }} de {{ group.maximum }} puntos
+      </p>
+    </li>
+  }
+</ul>
+
+@if (bar().leftOut; as text) {
+  <p class="note">{{ text }}</p>
+}

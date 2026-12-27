@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 38 38">
+  <!-- The logo of app.html, with its colors for a light and a dark tab. -->
+  <style>
+    circle {
+      fill: #2fc566;
+    }
+    path {
+      fill: none;
+      stroke: #2b2b2a;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+    }
+    @media (prefers-color-scheme: dark) {
+      circle {
+        fill: #34cc6c;
+      }
+      path {
+        stroke: #f7f0e5;
+      }
+    }
+  </style>
+  <circle cx="19" cy="19" r="4.6" />
+  <path
+    d="M19 9.5a9.5 9.5 0 0 1 9.5 9.5M19 28.5A9.5 9.5 0 0 1 9.5 19M19 2.5A16.5 16.5 0 0 1 35.5 19M19 35.5A16.5 16.5 0 0 1 2.5 19"
+  />
+</svg>

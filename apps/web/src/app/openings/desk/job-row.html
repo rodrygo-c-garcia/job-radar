@@ -1,0 +1,34 @@
+<app-score-ring [match]="job().match" [size]="58" />
+<div>
+  <h4>
+    <a
+      class="stretched"
+      [id]="'vacante-' + job().opening.id"
+      [routerLink]="['/vacantes', job().opening.id]"
+      queryParamsHandling="preserve"
+      >{{ title() }}</a
+    >
+  </h4>
+  <div class="about">
+    <app-job-facts
+      [opening]="job().opening"
+      [workplace]="job().match?.workplace"
+      [now]="now()"
+      [parts]="['company', 'place']"
+    />
+    @if (note(); as note) {
+      <p class="note">{{ note }}</p>
+    }
+  </div>
+</div>
+<div class="state">
+  <app-job-facts
+    [opening]="job().opening"
+    [now]="now()"
+    [parts]="['closing']"
+  />
+  <span>{{ markName() }}</span>
+</div>
+<span class="circle small" aria-hidden="true">
+  <app-icon name="arrow-up-right" />
+</span>

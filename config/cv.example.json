@@ -1,0 +1,26 @@
+{
+  "note": "Invented person. Never write a name, a phone, an email or a web address in this file.",
+  "experience": [
+    {
+      "role": "Desarrolladora backend",
+      "company": "Hoteles Inventados",
+      "dates": "2022 - 2025",
+      "stack": "Java, Spring Boot, PostgreSQL",
+      "bullets": [
+        "Diseñé la API de reservas que usan 12 hoteles.",
+        "Bajé el tiempo de la búsqueda de 4 segundos a menos de 1."
+      ]
+    }
+  ],
+  "education": [
+    {
+      "title": "Ingeniería de Sistemas",
+      "institution": "Universidad Inventada",
+      "dates": "2017 - 2021"
+    }
+  ],
+  "skills": [
+    { "label": "Backend", "value": "Java, Spring Boot, PostgreSQL." },
+    { "label": "Herramientas", "value": "Git y Docker." }
+  ]
+}

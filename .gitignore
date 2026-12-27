@@ -8,7 +8,14 @@ coverage/
 .env
 .env.*
 !.env.example
-config/*.local.json
+config/*
+!config/*.example.json
 
 # Private: project brief with personal details
 docs/PROJECT.md
+
+# Private: work plan and notes
+odd/
+
+# Private: design explorations of the panel
+design/

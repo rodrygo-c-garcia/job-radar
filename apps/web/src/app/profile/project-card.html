@@ -1,0 +1,34 @@
+<div class="top">
+  <div class="logos">
+    @for (name of signs(); track name) {
+      <app-technology-sign [name]="name" />
+    }
+  </div>
+  @if (url()) {
+    <span class="circle small" aria-hidden="true">
+      <app-icon name="arrow-up-right" />
+    </span>
+  }
+</div>
+<h3>
+  @if (url(); as url) {
+    <a class="stretched" [href]="url" target="_blank" rel="noopener"
+      >{{ project().name
+      }}<span class="visually-hidden"> (se abre en otra pestaña)</span></a
+    >
+  } @else {
+    {{ project().name }}
+  }
+</h3>
+<div class="state">
+  <span>{{ project().year }}</span>
+  <span class="tag" [class.low]="!isLive()">{{ project().status }}</span>
+</div>
+<p>{{ project().summary }}</p>
+<p class="stack">{{ project().stack.join(', ') }}</p>
+@if (project().planned.length > 0) {
+  <p class="planned">
+    <strong>Planeado:</strong> {{ project().planned.join(', ') }}. Todavía no
+    cuenta.
+  </p>
+}
