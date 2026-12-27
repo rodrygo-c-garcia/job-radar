@@ -42,6 +42,10 @@
   <p class="note">También: {{ brake.text }}</p>
 }
 
+@if (bar().placeQuote; as quote) {
+  <p class="note">Sobre el lugar, el aviso dice: “{{ quote }}”.</p>
+}
+
 <ul class="groups">
   @for (group of bar().groups; track $index) {
     <li [style.--tone]="tones()[$index]">

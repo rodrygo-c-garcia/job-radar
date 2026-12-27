@@ -96,6 +96,7 @@ export class OpeningDetail {
     return {
       title: toNormalCase(opening.title),
       opening,
+      workplace: match?.workplace,
       now,
       hasClosed: hasClosed(opening, now),
       level: match?.level ?? 'pending',
@@ -116,7 +117,10 @@ export class OpeningDetail {
   protected readonly bar = computed(() => {
     const explanation = this.explanation();
     if (!explanation || explanation.groups.length === 0) return null;
-    return scoreBar(explanation.groups, explanation.brakes);
+    return scoreBar(explanation.groups, explanation.brakes, {
+      location: this.job()?.opening.location ?? '',
+      workplace: explanation.workplace,
+    });
   });
 
   protected readonly requirements = computed(() =>

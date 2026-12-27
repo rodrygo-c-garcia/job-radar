@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ScoreGroup } from './explanation';
-import { scoreBar } from './score-bar';
+import type { Brake, Workplace } from './opening';
+import { scoreBar as barOf } from './score-bar';
 
 const technologies = { name: 'technologies', points: 45, maximum: 45 };
 const experience = { name: 'experience', points: 25, maximum: 25 };
@@ -14,6 +15,13 @@ const all: ScoreGroup[] = [
   desirable,
   conditions,
 ];
+
+/** Of a job that does not say how it is done. */
+const scoreBar = (
+  groups: readonly ScoreGroup[],
+  brakes: readonly Brake[],
+  workplace: Workplace | null = null,
+) => barOf(groups, brakes, { location: 'LA PAZ', workplace });
 
 const mainMissing = { name: 'main-technology-missing', limit: 45 };
 const aboveHim = { name: 'above-his-experience', limit: 60 };
@@ -119,6 +127,21 @@ describe('scoreBar', () => {
     ['constructor', 'Tope 45'],
   ])('writes the brake %s', (name, text) => {
     expect(scoreBar(all, [{ name, limit: 45 }]).brake?.text).toBe(text);
+  });
+
+  it('has the words of the posting only for the brake of the place', () => {
+    const notFromHere = { name: 'not-from-here', limit: 45 };
+    const workplace = {
+      mode: 'hybrid',
+      fromBolivia: 'yes',
+      evidence: '3 días en la oficina',
+    };
+    const bar = scoreBar(all, [mainMissing, notFromHere], workplace);
+    expect(bar.otherBrakes[0]?.text).toBe(
+      'Tope 45: pide ir a la oficina en La Paz',
+    );
+    expect(bar.placeQuote).toBe('3 días en la oficina');
+    expect(scoreBar(all, [mainMissing], workplace).placeQuote).toBe('');
   });
 
   it('accepts a group that it does not know', () => {

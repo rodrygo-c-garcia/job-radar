@@ -52,4 +52,22 @@ describe('placeText', () => {
   ])('%j reads "%s"', (opening, text) => {
     expect(placeText(opening)).toBe(text);
   });
+
+  it.each([
+    [at('SANTA CRUZ'), 'hybrid', 'Santa Cruz, Híbrido'],
+    [at('Cochabamba'), 'on-site', 'Cochabamba, Presencial'],
+    [at('Santa Cruz'), 'remote', 'Santa Cruz, Remoto'],
+    // What the AI read wins over the mark of the site.
+    [at('LA PAZ', true), 'hybrid', 'La Paz, Híbrido'],
+    [at('La Paz (Híbrido)', true), 'hybrid', 'La Paz (Híbrido)'],
+    [at('', true), 'on-site', 'Presencial'],
+    // Not known, or new in the API.
+    [at('Cochabamba', true), 'unknown', 'Cochabamba, Remoto'],
+    [at('Cochabamba', true), 'something-new', 'Cochabamba, Remoto'],
+    [at('Cochabamba'), 'constructor', 'Cochabamba'],
+  ])('%j with the mode %s reads "%s"', (opening, mode, text) => {
+    expect(placeText(opening, { mode, fromBolivia: 'yes', evidence: '' })).toBe(
+      text,
+    );
+  });
 });

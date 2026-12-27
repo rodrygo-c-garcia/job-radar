@@ -1,17 +1,26 @@
 import { toNormalCase } from './normal-case';
-import type { Opening } from './opening';
+import type { Opening, Workplace } from './opening';
 import { toPlain } from '../../shared/domain/plain-text';
+
+const REMOTE = 'Remoto';
 
 /** The values of `lugar` in the URL, with their names. */
 export const PLACES = [
   { value: 'santa-cruz', name: 'Santa Cruz' },
   { value: 'cochabamba', name: 'Cochabamba' },
-  { value: 'remoto', name: 'Remoto' },
+  { value: 'remoto', name: REMOTE },
 ] as const;
 
 export type Place = (typeof PLACES)[number]['value'];
 
 type WithPlace = Pick<Opening, 'location' | 'remote' | 'acceptedPlace'>;
+
+/** The values of `mode` that say something. */
+const MODES = new Map([
+  ['remote', REMOTE],
+  ['hybrid', 'Híbrido'],
+  ['on-site', 'Presencial'],
+]);
 
 /** Null is every place. */
 export function readPlace(value: string | undefined): Place | null {
@@ -37,11 +46,31 @@ export function isRemote(opening: WithPlace): boolean {
   return opening.acceptedPlace && !isInCity;
 }
 
-export function placeText(opening: WithPlace): string {
+/** What the AI read in the posting wins over the mark of the site. */
+export function isShownAsRemote(
+  opening: WithPlace,
+  workplace: Workplace | null,
+): boolean {
+  return modeOf(opening, workplace) === REMOTE;
+}
+
+/** How it is done, in words. Null when nobody knows it. */
+function modeOf(
+  opening: WithPlace,
+  workplace: Workplace | null,
+): string | null {
+  const known = workplace && MODES.get(workplace.mode);
+  return known ?? (isRemote(opening) ? REMOTE : null);
+}
+
+export function placeText(
+  opening: WithPlace,
+  workplace: Workplace | null = null,
+): string {
   const location = toNormalCase(opening.location.trim());
-  if (!isRemote(opening) || toPlain(location).includes('remoto'))
-    return location;
-  return location ? `${location}, Remoto` : 'Remoto';
+  const mode = modeOf(opening, workplace);
+  if (!mode || toPlain(location).includes(toPlain(mode))) return location;
+  return location ? `${location}, ${mode}` : mode;
 }
 
 function namesCity(location: string, city: Exclude<Place, 'remoto'>): boolean {

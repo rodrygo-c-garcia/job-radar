@@ -25,6 +25,16 @@ export interface Brake {
   limit: number;
 }
 
+/** How and from where a job can be done. The API can add values. */
+export interface Workplace {
+  /** `remote`, `hybrid`, `on-site` or `unknown`. */
+  mode: string;
+  /** `yes`, `no` or `unknown`. */
+  fromBolivia: string;
+  /** The words of the posting that say it. Empty when it says nothing. */
+  evidence: string;
+}
+
 /** The result of the analysis of one opening. */
 export interface Match {
   score: number;
@@ -35,6 +45,8 @@ export interface Match {
   reason: string;
   /** The ones that lowered the score, the lowest limit first. */
   brakes: Brake[];
+  /** Null in an analysis made before the AI was asked for it. */
+  workplace: Workplace | null;
 }
 
 export type MarkStatus =

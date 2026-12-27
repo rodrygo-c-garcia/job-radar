@@ -1,4 +1,4 @@
-import { brakeText } from './brakes';
+import { brakeText, PLACE_BRAKE, type PlacedJob } from './brakes';
 import type { ScoreGroup } from './explanation';
 import type { Brake } from './opening';
 import { GROUP_NAMES, GROUP_WORDS, isKnownGroup } from './score-groups';
@@ -37,6 +37,8 @@ export interface ScoreBar {
   /** The one that decides. */
   brake: BarBrake | null;
   otherBrakes: BarBrake[];
+  /** The words of the posting behind the brake of the place, or empty. */
+  placeQuote: string;
   /** What the posting does not mention, or null when it has it all. */
   leftOut: string | null;
   /** The whole bar in words. */
@@ -60,6 +62,7 @@ interface ScaledGroup {
 export function scoreBar(
   scoreGroups: readonly ScoreGroup[],
   brakes: readonly Brake[],
+  job: PlacedJob,
 ): ScoreBar {
   const total = scoreGroups.reduce((sum, { maximum }) => sum + maximum, 0);
   const scaled = scoreGroups.map(({ name, points, maximum }) => ({
@@ -69,7 +72,7 @@ export function scoreBar(
   }));
   const [brake = null, ...otherBrakes] = brakes
     .toSorted((one, other) => one.limit - other.limit)
-    .map(describeBrake);
+    .map((one) => describeBrake(one, job));
   // Added before scaling: a half must round up, as in the API.
   const points = scoreGroups.reduce((sum, group) => sum + group.points, 0);
   const sum = Math.round(scale(points, total));
@@ -81,6 +84,9 @@ export function scoreBar(
     parts: partsOf(scaled, brake?.limit ?? 100),
     brake,
     otherBrakes,
+    placeQuote: brakes.some(({ name }) => name === PLACE_BRAKE)
+      ? (job.workplace?.evidence ?? '')
+      : '',
     leftOut: leftOutText(scoreGroups),
     description: describe(sum, groups, brake),
   };
@@ -194,8 +200,8 @@ function partsOf(groups: readonly ScaledGroup[], limit: number): BarPart[] {
   return parts;
 }
 
-function describeBrake({ name, limit }: Brake): BarBrake {
-  const text = brakeText(name);
+function describeBrake({ name, limit }: Brake, job: PlacedJob): BarBrake {
+  const text = brakeText(name, job);
   if (!text) return { limit, text: `Tope ${limit}` };
   const inside = text.charAt(0).toLowerCase() + text.slice(1);
   return { limit, text: `Tope ${limit}: ${inside}` };

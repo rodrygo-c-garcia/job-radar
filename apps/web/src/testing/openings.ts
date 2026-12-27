@@ -32,6 +32,7 @@ export function aMatch(changes: Partial<Match> = {}): Match {
     level: score >= 75 ? 'apply' : score >= 50 ? 'try' : 'low',
     reason: 'Usás casi todo lo que piden.',
     brakes: [],
+    workplace: null,
     ...changes,
   };
 }

@@ -12,6 +12,7 @@
   <div class="about">
     <app-job-facts
       [opening]="job().opening"
+      [workplace]="job().match?.workplace"
       [now]="now()"
       [parts]="['company', 'place']"
     />

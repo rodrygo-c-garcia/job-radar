@@ -91,7 +91,13 @@ describe('Desk', () => {
       'no pasa de 60: queda en “Podés intentar”.',
     );
     expect(texts('dialog .weights b')).toEqual(['45', '25', '15', '10', '5']);
-    expect(texts('dialog .brakes .limit')).toEqual(['45', '45', '60', '70']);
+    expect(texts('dialog .brakes .limit')).toEqual([
+      '45',
+      '45',
+      '45',
+      '60',
+      '70',
+    ]);
     expect(texts('dialog .brakes p')[0]).toMatch(
       /^Si te falta la tecnología principal ?, no pasa de 45, porque sin ella/,
     );

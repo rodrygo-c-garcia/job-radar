@@ -96,6 +96,17 @@ describe('noteOf', () => {
     ).toBe('Es una pasantía y no aclara si es paga');
   });
 
+  it('says why it cannot be done from here', () => {
+    const match = aMatch({
+      score: 45,
+      brakes: [{ name: 'not-from-here', limit: 45 }],
+      workplace: { mode: 'hybrid', fromBolivia: 'yes', evidence: 'Híbrido' },
+    });
+    expect(noteOf(aJob(1, 45, { location: 'LA PAZ' }, { match }), now)).toBe(
+      'Pide ir a la oficina en La Paz',
+    );
+  });
+
   it('has words for a low one without a brake that it knows', () => {
     const text = 'Pocas coincidencias con tu perfil';
     expect(noteOf(aJob(1, 30), now)).toBe(text);
