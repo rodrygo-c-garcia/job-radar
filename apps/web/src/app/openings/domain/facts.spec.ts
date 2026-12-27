@@ -40,6 +40,21 @@ describe('factsOf', () => {
     ]);
   });
 
+  it('has the mode that the AI read, with its place', () => {
+    const placeOf = (mode: string) =>
+      factsOf(anOpening({ remote: true }), ['place'], now, {
+        mode,
+        fromBolivia: 'yes',
+        evidence: '',
+      });
+    expect(placeOf('hybrid')).toEqual([
+      { kind: 'place', text: 'Santa Cruz, Híbrido', isUrgent: false },
+    ]);
+    expect(placeOf('remote')).toEqual([
+      { kind: 'remote', text: 'Santa Cruz, Remoto', isUrgent: false },
+    ]);
+  });
+
   it('warns of a near closing', () => {
     const opening = anOpening({ closesAt: '2026-12-29T03:59:59.000Z' });
     expect(factsOf(opening, ['closing'], now)).toEqual([

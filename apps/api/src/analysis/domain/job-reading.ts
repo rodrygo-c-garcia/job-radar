@@ -40,6 +40,24 @@ export const JOB_LEVELS = [
 
 export type JobLevel = (typeof JOB_LEVELS)[number];
 
+/** `unknown` is what the posting does not say, here and below. */
+export const WORK_MODES = ['remote', 'hybrid', 'on-site', 'unknown'] as const;
+
+export type WorkMode = (typeof WORK_MODES)[number];
+
+export const FROM_BOLIVIA = ['yes', 'no', 'unknown'] as const;
+
+export type FromBolivia = (typeof FROM_BOLIVIA)[number];
+
+/** How and from where a job can be done. */
+export interface Workplace {
+  mode: WorkMode;
+  /** Whether somebody who lives in Bolivia can do it. */
+  fromBolivia: FromBolivia;
+  /** The words of the posting that say it. Empty when it says nothing. */
+  evidence: string;
+}
+
 /** Alternatives such as "Java o C#" are one requirement. */
 export interface JobRequirement {
   /** As the job says it. */
@@ -62,6 +80,11 @@ export interface JobReading {
   yearsRequired: number | null;
   /** Null when the job does not say it. It matters only in an internship. */
   isPaid: boolean | null;
+  /**
+   * Null in a reading made before the AI was asked for it. Such a reading is
+   * good until the opening is read again.
+   */
+  workplace: Workplace | null;
 
   // The rest is for the candidate and does not change the score.
 

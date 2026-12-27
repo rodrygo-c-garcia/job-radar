@@ -17,6 +17,7 @@ export const SCORE_RULES = {
   minimums: { apply: 75, try: 50 },
   /** The highest score that a job can have with each problem. */
   brakes: {
+    'not-from-here': 45,
     'main-technology-missing': 45,
     'unpaid-internship': 45,
     'internship-pay-unknown': 45,

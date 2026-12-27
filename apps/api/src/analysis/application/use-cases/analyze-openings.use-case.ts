@@ -17,6 +17,7 @@ import {
   type AnalysisVersions,
   type ComparedOpening,
   findMissing,
+  lacksWorkplace,
 } from '../../domain/pending-analysis.js';
 import { correctReading } from '../../domain/reading-corrections.js';
 import { contentVersionOf } from '../content-version.js';
@@ -66,6 +67,7 @@ export class AnalyzeOpeningsUseCase {
   private retryAt: Date | null = null;
   private lastProblem: string | null = null;
   private lastFullDay: number | null = null;
+  private toldAskedAgain = false;
 
   constructor(private readonly dependencies: AnalyzeOpeningsDependencies) {}
 
@@ -118,21 +120,32 @@ export class AnalyzeOpeningsUseCase {
   private async findNext(): Promise<PendingRequest | null> {
     const { profile, attempts, now } = this.dependencies;
     const requests: PendingRequest[] = [];
+    let askedAgain = 0;
     for (const job of groupJobs(await this.findCandidates(), profile.version)) {
       const { reusable, unread } = findMissing(job, profile.version);
       for (const { opening, from } of reusable) await this.reuse(opening, from);
+      if (unread.some((one) => lacksWorkplace(one, profile.version))) {
+        askedAgain++;
+      }
       for (const opening of unread) {
         if (!canBeTried(opening.attempts, now())) continue;
         const twins = unread.filter((one) => one !== opening);
         requests.push({ opening, twins });
       }
     }
+    this.tellAskedAgain(askedAgain);
     if (requests.length === 0) return null;
 
     if (this.retryAt && now() < this.retryAt) return null;
     const sinceWorked = await attempts.findSinceWorked();
     if (!isServiceReady(sinceWorked, now())) return null;
     return chooseRequest(requests, sinceWorked.at(-1));
+  }
+
+  private tellAskedAgain(jobs: number): void {
+    if (jobs === 0 || this.toldAskedAgain) return;
+    this.dependencies.reporter.askedAgain(jobs);
+    this.toldAskedAgain = true;
   }
 
   private async findCandidates(): Promise<Candidate[]> {
@@ -237,6 +250,7 @@ export class AnalyzeOpeningsUseCase {
     const { reading, corrections } = correctReading(
       result.reading,
       profile.profile,
+      opening,
     );
     const save = (one: Candidate) =>
       saveAnalysis.execute({

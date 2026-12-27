@@ -1,4 +1,5 @@
 import { brakeInWords, type MatchBrake } from './brake-words.js';
+import type { MatchWorkplace } from './workplace-words.js';
 
 /** The levels that are worth a message. `low` is only stored. */
 export type AlertLevel = 'apply' | 'try';
@@ -30,6 +31,8 @@ export interface JobMatch {
   reason: string;
   /** What to know before applying, in Spanish. */
   warnings: readonly string[];
+  /** Null when the analysis does not say it. */
+  workplace: MatchWorkplace | null;
 }
 
 /** What a message says about the match of a job. */
@@ -52,6 +55,8 @@ const MAX_WARNINGS = 2;
 
 export function toAlertedMatch(
   match: JobMatch & { level: AlertLevel },
+  /** The place of the job, in normal case. */
+  city: string,
 ): AlertedMatch {
   const requirements = match.requirements.filter(({ text }) => text.trim());
   const met = requirements.filter(({ status }) => status === 'met');
@@ -74,7 +79,7 @@ export function toAlertedMatch(
         text,
         isDesirable: importance === 'desirable',
       })),
-    brakes: match.brakes.map((brake) => brakeInWords(brake, match)),
+    brakes: match.brakes.map((brake) => brakeInWords(brake, match, city)),
     warnings: match.warnings
       .filter((warning) => warning.trim())
       .slice(0, MAX_WARNINGS),

@@ -17,6 +17,7 @@ const matchOf = (score: number, level: JobMatch['level']): JobMatch => ({
   yearsOfExperience: 3,
   reason: '',
   warnings: [],
+  workplace: null,
 });
 const LOW = matchOf(45, 'low');
 const TRY = matchOf(60, 'try');

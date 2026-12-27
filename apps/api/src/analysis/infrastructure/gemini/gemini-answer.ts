@@ -4,7 +4,7 @@ import type {
   ReadingResult,
   TokenUsage,
 } from '../../application/ports/job-reader.port.js';
-import { jobReadingSchema } from '../persistence/job-reading.schema.js';
+import { jobAnswerSchema } from '../persistence/job-reading.schema.js';
 
 /** The problems of a wrong answer that its reason has. */
 const MAX_PROBLEMS = 5;
@@ -214,7 +214,7 @@ function toReading(text: string): ReadingResult {
   if (!text) return failed('invalid', 'The answer of Gemini has no text');
   const answer = parseJson(text, withoutRefusedCharacters);
   if (answer === undefined) return notAReading('it is not JSON');
-  const { data, error } = jobReadingSchema.safeParse(answer);
+  const { data, error } = jobAnswerSchema.safeParse(answer);
   if (data) return { status: 'read', reading: data, tokens: null };
   // The messages of Zod say what was expected, and not the value.
   return notAReading(

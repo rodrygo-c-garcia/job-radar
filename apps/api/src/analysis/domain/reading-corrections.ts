@@ -1,5 +1,8 @@
 import type { CandidateProfile } from './candidate-profile.js';
+import { isEvidence } from './evidence.js';
+import { saysWhereHeLives } from './home-claim.js';
 import type { JobReading, JobRequirement } from './job-reading.js';
+import type { OpeningContent } from './opening-content.js';
 import {
   isNamedIn,
   isOneOf,
@@ -9,13 +12,9 @@ import {
   type SkillNames,
 } from './skill-names.js';
 import { unmetRequest } from './unmet-request.js';
+import { provenWorkplace, saysSomething } from './workplace-evidence.js';
 
 const MAX_YEARS = 50;
-
-/** An evidence with only these words says that there is none. */
-const NO_EVIDENCE = new Set(
-  'no ninguna ninguno nada sin evidencia none null n a na'.split(' '),
-);
 
 /** How many times each rule acted. They say nothing of the content. */
 export interface ReadingCorrections {
@@ -27,8 +26,13 @@ export interface ReadingCorrections {
   unknownCase: number;
   /** Years under 0 or over 50. */
   impossibleYears: number;
-  /** A reason, warning or highlight that the requirements do not support. */
+  /**
+   * A reason, warning or highlight that the requirements do not support, or
+   * that says where he lives.
+   */
   contradictoryText: number;
+  /** How or from where it is done, without words of the posting that say it. */
+  unprovenPlace: number;
 }
 
 export interface CorrectedReading {
@@ -37,12 +41,14 @@ export interface CorrectedReading {
 }
 
 /**
- * Takes away what the profile contradicts, whatever the AI says. It only lowers
- * a requirement, never raises it. The profile must be the one that was sent.
+ * Takes away what the profile or the posting contradict, whatever the AI says.
+ * It only lowers a requirement, never raises it. Both must be the ones that were
+ * sent.
  */
 export function correctReading(
   reading: JobReading,
   profile: CandidateProfile,
+  posting: OpeningContent,
 ): CorrectedReading {
   const corrections: ReadingCorrections = {
     notConfirmed: 0,
@@ -50,6 +56,7 @@ export function correctReading(
     unknownCase: 0,
     impossibleYears: 0,
     contradictoryText: 0,
+    unprovenPlace: 0,
   };
   const confirmed = confirmedNames(profile);
   const names = lackingNames(profile, confirmed);
@@ -66,7 +73,7 @@ export function correctReading(
       corrections.notConfirmed++;
       return missing(requirement);
     }
-    if (!hasEvidence(requirement)) {
+    if (!isEvidence(requirement.evidence)) {
       corrections.withoutEvidence++;
       return missing(requirement);
     }
@@ -90,6 +97,13 @@ export function correctReading(
     yearsRequired = null;
   }
 
+  const workplace =
+    reading.workplace && provenWorkplace(reading.workplace, posting);
+  if (reading.workplace && workplace) {
+    const isTaken = saysSomething(reading.workplace);
+    if (isTaken && !saysSomething(workplace)) corrections.unprovenPlace++;
+  }
+
   const unmetNames = lacking.filter((name) =>
     requirements.some(
       ({ text, status }) =>
@@ -102,7 +116,7 @@ export function correctReading(
       (name) => !allowed.includes(name) && isNamedIn(text, name, confirmed),
     );
   const keep = (text: string, allowed: readonly SkillNames[]): boolean => {
-    if (!isFalse(text, allowed)) return true;
+    if (!isFalse(text, allowed) && !saysWhereHeLives(text)) return true;
     corrections.contradictoryText++;
     return false;
   };
@@ -112,6 +126,7 @@ export function correctReading(
       requirements,
       bestCase,
       yearsRequired,
+      workplace,
       reason: keep(reading.reason, unmetNames) ? reading.reason : '',
       warnings: reading.warnings.filter((text) => keep(text, unmetNames)),
       // He cannot highlight what he does not have, even if the job asks for it.
@@ -142,11 +157,6 @@ function lackingNames(
       .flatMap(technologiesOf)
       .filter((name) => !isSameTechnology(name, confirmed)),
   ];
-}
-
-function hasEvidence({ evidence }: JobRequirement): boolean {
-  const words = evidence.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
-  return words.some((word) => !NO_EVIDENCE.has(word));
 }
 
 /** The lists of the profile, which already left out what is not confirmed. */

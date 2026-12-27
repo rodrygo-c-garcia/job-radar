@@ -45,6 +45,11 @@ const reading: JobReading = {
   level: 'unknown',
   yearsRequired: null,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Pide lo que ya usa.',
   warnings: [],
   cvHighlights: [],

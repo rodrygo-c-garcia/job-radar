@@ -87,6 +87,11 @@ export class ScoreHelp {
       why: 'porque puede que no te paguen',
     },
     {
+      limit: brakes['not-from-here'],
+      when: 'Si no se puede hacer desde Bolivia, o pide ir a una oficina fuera de tus ciudades',
+      why: 'porque no lo podrías tomar desde acá',
+    },
+    {
       limit: brakes['above-his-experience'],
       when: `Si te faltan ${yearsShort} años o más de los que piden`,
       why: 'porque suelen elegir a alguien con más experiencia',

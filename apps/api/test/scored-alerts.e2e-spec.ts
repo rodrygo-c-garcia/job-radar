@@ -62,6 +62,11 @@ const APPLY: JobReading = {
   level: 'unknown',
   yearsRequired: null,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Usás Java <todos> los días.',
   warnings: [],
   cvHighlights: [],
@@ -312,6 +317,44 @@ describe('alerts with score with PostgreSQL', () => {
     await start();
     await alert();
     expect(telegram).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not alert one that cannot be done from here, and says how the others are', async () => {
+    await watchBoth();
+    const proven = (
+      mode: 'remote' | 'hybrid',
+      fromBolivia: 'no' | 'unknown',
+      evidence: string,
+    ): JobReading => ({
+      ...APPLY,
+      workplace: { mode, fromBolivia, evidence },
+    });
+    readings = {
+      'DESARROLLADOR 1': proven('remote', 'no', 'must reside in Mexico'),
+      'DESARROLLADOR 2': proven('hybrid', 'unknown', '3 días en la oficina'),
+      'DESARROLLADOR 3': proven('hybrid', 'unknown', '3 días en la oficina'),
+      // The posting does not say it, so it is no reason.
+      'DESARROLLADOR 4': proven('remote', 'no', 'only in Colombia'),
+    };
+    const abroad = { location: 'LATAM', remote: true };
+    const office = { description: 'Son 3 días en la oficina.' };
+    await collect(
+      cashier,
+      collected('1', { ...abroad, description: 'You must reside in Mexico.' }),
+      collected('2', { ...office, location: 'LA PAZ', remote: true }),
+      collected('3', office),
+      collected('4', abroad),
+    );
+    await analyze();
+    await alert();
+    expect(titles().toSorted()).toEqual(['Desarrollador 3', 'Desarrollador 4']);
+    expect(messages().join('\n')).toContain('📍 Cochabamba, Híbrido\n');
+    expect((await analyses()).toSorted()).toEqual([
+      'DESARROLLADOR 1 45',
+      'DESARROLLADOR 2 45',
+      'DESARROLLADOR 3 100',
+      'DESARROLLADOR 4 100',
+    ]);
   });
 
   it('does not look at the marks to analyze nor to alert', async () => {

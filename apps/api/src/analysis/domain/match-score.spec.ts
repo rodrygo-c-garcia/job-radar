@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FROM_BOLIVIA,
   JOB_LEVELS,
   type JobReading,
   type JobRequirement,
+  WORK_MODES,
+  type Workplace,
 } from './job-reading.js';
 import { levelOf, scoreJob } from './match-score.js';
 
 /** He knows Java, Spring Boot, Angular and PostgreSQL. C#/.NET is not confirmed. */
-const profile = { yearsOfExperience: 3 };
+const profile = { yearsOfExperience: 3, isInHisCities: true };
 
 const java: JobRequirement = {
   text: 'Java',
@@ -72,6 +75,11 @@ function reading(changes: Partial<JobReading> = {}): JobReading {
     level: 'semi-senior',
     yearsRequired: null,
     isPaid: null,
+    workplace: {
+      mode: 'unknown',
+      fromBolivia: 'unknown',
+      evidence: '',
+    },
     reason: 'Es un puesto de backend con lo que ya usa.',
     warnings: [],
     cvHighlights: ['Java y Spring Boot'],
@@ -101,7 +109,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [],
-      rulesVersion: 1,
+      rulesVersion: 2,
     });
   });
 
@@ -124,7 +132,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [{ name: 'above-his-experience', limit: 60 }],
-      rulesVersion: 1,
+      rulesVersion: 2,
     });
   });
 
@@ -146,7 +154,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [{ name: 'main-technology-missing', limit: 45 }],
-      rulesVersion: 1,
+      rulesVersion: 2,
     });
   });
 });
@@ -252,6 +260,75 @@ describe('brakes', () => {
   });
 });
 
+describe('how and from where it can be done', () => {
+  const AWAY = [{ name: 'not-from-here', limit: 45 }];
+  const at = (
+    mode: Workplace['mode'],
+    fromBolivia: Workplace['fromBolivia'],
+    isInHisCities = false,
+  ) =>
+    scoreJob(
+      reading({ workplace: { mode, fromBolivia, evidence: 'Su texto' } }),
+      { yearsOfExperience: 3, isInHisCities },
+    );
+
+  it.each([
+    ['remote', 'no'],
+    ['unknown', 'no'],
+    ['hybrid', 'unknown'],
+    ['hybrid', 'yes'],
+    ['on-site', 'yes'],
+    ['on-site', 'no'],
+  ] as const)('holds at 45 one out of his cities: %s, %s', (mode, from) => {
+    expect(at(mode, from)).toMatchObject({
+      score: 45,
+      scoreBeforeBrakes: 100,
+      level: 'low',
+      brakes: AWAY,
+    });
+  });
+
+  it.each([
+    ['remote', 'yes'],
+    ['remote', 'unknown'],
+    ['unknown', 'yes'],
+    ['unknown', 'unknown'],
+  ] as const)('is never a limit in doubt: %s, %s', (mode, from) => {
+    expect(at(mode, from)).toMatchObject({ score: 100, brakes: [] });
+  });
+
+  it('never limits one in his cities, whatever the reading says', () => {
+    for (const mode of WORK_MODES) {
+      for (const from of FROM_BOLIVIA) {
+        expect(at(mode, from, true)).toMatchObject({ score: 100, brakes: [] });
+      }
+    }
+  });
+
+  it('leaves the score of a reading made before it was asked', () => {
+    const old = reading({ workplace: null });
+    for (const isInHisCities of [true, false]) {
+      expect(scoreJob(old, { yearsOfExperience: 3, isInHisCities })).toEqual(
+        resultOf({}),
+      );
+    }
+  });
+
+  it('goes before the others with the same limit', () => {
+    const { brakes } = scoreJob(
+      reading({
+        requirements: [java, dotNet, angular],
+        workplace: { mode: 'on-site', fromBolivia: 'yes', evidence: 'Texto' },
+      }),
+      { yearsOfExperience: 3, isInHisCities: false },
+    );
+    expect(brakes.map(({ name }) => name)).toEqual([
+      'not-from-here',
+      'main-technology-missing',
+    ]);
+  });
+});
+
 describe('jobs that say little', () => {
   it('holds a job that says only its role at 70', () => {
     expect(resultOf({ requirements: [], level: 'unknown' })).toEqual({
@@ -260,7 +337,7 @@ describe('jobs that say little', () => {
       level: 'try',
       groups: [{ name: 'role', points: 15, maximum: 15 }],
       brakes: [{ name: 'no-technologies', limit: 70 }],
-      rulesVersion: 1,
+      rulesVersion: 2,
     });
   });
 
@@ -276,7 +353,7 @@ describe('jobs that say little', () => {
       level: 'low',
       groups: [{ name: 'role', points: 0, maximum: 15 }],
       brakes: [],
-      rulesVersion: 1,
+      rulesVersion: 2,
     });
   });
 });

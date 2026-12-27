@@ -1,6 +1,6 @@
 import { closingOf, postedText } from './dates';
-import type { Opening } from './opening';
-import { isRemote, placeText } from './place';
+import type { Opening, Workplace } from './opening';
+import { isShownAsRemote, placeText } from './place';
 
 export type FactPart = 'company' | 'place' | 'posted' | 'closing';
 
@@ -17,20 +17,26 @@ export function factsOf(
   opening: Opening,
   parts: readonly FactPart[],
   now: Date,
+  workplace: Workplace | null = null,
 ): Fact[] {
   return parts
-    .map((part) => factOf(opening, part, now))
+    .map((part) => factOf(opening, part, now, workplace))
     .filter(({ text }) => text !== '');
 }
 
-function factOf(opening: Opening, part: FactPart, now: Date): Fact {
+function factOf(
+  opening: Opening,
+  part: FactPart,
+  now: Date,
+  workplace: Workplace | null,
+): Fact {
   switch (part) {
     case 'company':
       return { kind: part, text: opening.company.trim(), isUrgent: false };
     case 'place':
       return {
-        kind: isRemote(opening) ? 'remote' : 'place',
-        text: placeText(opening),
+        kind: isShownAsRemote(opening, workplace) ? 'remote' : 'place',
+        text: placeText(opening, workplace),
         isUrgent: false,
       };
     case 'posted':

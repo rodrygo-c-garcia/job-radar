@@ -12,16 +12,13 @@ import type { FindJobsUseCase } from '../../../openings/application/use-cases/fi
 import type { FindMarksUseCase } from '../../../openings/application/use-cases/find-marks.use-case.js';
 import type { FindOpeningsByIdUseCase } from '../../../openings/application/use-cases/find-openings-by-id.use-case.js';
 import type { Analysis } from '../../domain/analysis.js';
-import {
-  type MatchLevel,
-  type MatchScore,
-  scoreJob,
-} from '../../domain/match-score.js';
+import type { MatchLevel, MatchScore } from '../../domain/match-score.js';
 import {
   findUsableProfile,
   freshnessOf,
   type AnalysisFreshness,
 } from '../analysis-freshness.js';
+import { scoreAnalysis } from '../analysis-score.js';
 import { chooseAnalysis } from '../job-analysis.js';
 import type {
   AnalysisRepository,
@@ -139,7 +136,8 @@ function toAnalyzedJob(
   mark: OpeningMark,
   { analysis, score, level }: CurrentAnalysis,
 ): AnalyzedJob {
-  const match = analysis && scoreJob(analysis.reading, analysis);
+  const source = job.find(({ id }) => id === analysis?.openingId);
+  const match = analysis && scoreAnalysis(analysis, source);
   return {
     job,
     mark,

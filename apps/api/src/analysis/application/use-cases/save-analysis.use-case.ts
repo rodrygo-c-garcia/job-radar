@@ -1,13 +1,13 @@
 import type { Analysis } from '../../domain/analysis.js';
 import type { JobReading } from '../../domain/job-reading.js';
-import { scoreJob } from '../../domain/match-score.js';
 import type { OpeningContent } from '../../domain/opening-content.js';
+import { type JobPlace, scoreAnalysis } from '../analysis-score.js';
 import { contentVersionOf } from '../content-version.js';
 import type { AnalysisRepository } from '../ports/analysis-repository.port.js';
 
 export interface NewAnalysis {
   /** As it was sent, even if it changed since then. */
-  opening: OpeningContent & { id: number };
+  opening: OpeningContent & JobPlace & { id: number };
   /** The one that was sent. */
   profile: { version: string; profile: { yearsOfExperience: number } };
   model: string;
@@ -27,13 +27,17 @@ export class SaveAnalysisUseCase {
     model,
     reading,
   }: NewAnalysis): Promise<Analysis> {
-    const { score, level, rulesVersion } = scoreJob(reading, profile);
+    const { yearsOfExperience } = profile;
+    const { score, level, rulesVersion } = scoreAnalysis(
+      { reading, yearsOfExperience },
+      opening,
+    );
     const analysis: Analysis = {
       openingId: opening.id,
       profileVersion: version,
       contentVersion: contentVersionOf(opening),
       model,
-      yearsOfExperience: profile.yearsOfExperience,
+      yearsOfExperience,
       reading,
       score,
       level,

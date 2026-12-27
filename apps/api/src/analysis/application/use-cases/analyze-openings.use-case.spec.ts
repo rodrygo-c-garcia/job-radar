@@ -85,6 +85,11 @@ const reading: JobReading = {
   level: 'unknown',
   yearsRequired: null,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Pide lo que ya usa.',
   warnings: [],
   cvHighlights: [],
@@ -137,6 +142,7 @@ class Database implements AttemptHistory {
         .map((one) => ({
           ...one,
           isReadable: !this.damaged.has(one.openingId),
+          hasWorkplace: one.reading.workplace !== null,
         })),
   };
 
@@ -256,6 +262,7 @@ describe('AnalyzeOpeningsUseCase', () => {
           events.push(
             `analyzed ${ids.join('+')} ${score} ${level} ${JSON.stringify(corrections)} ${tokens?.input}`,
           ),
+        askedAgain: (jobs) => events.push(`asked again ${jobs}`),
         reused: (id, from) => events.push(`reused ${id} from ${from}`),
         failed: (id, kind, reason, left) =>
           events.push(`failed ${id} ${kind} ${reason} ${left}`),
@@ -338,7 +345,7 @@ describe('AnalyzeOpeningsUseCase', () => {
           reading,
           score: 100,
           level: 'apply',
-          rulesVersion: 1,
+          rulesVersion: 2,
           analyzedAt: START,
         },
       ]);
@@ -361,7 +368,7 @@ describe('AnalyzeOpeningsUseCase', () => {
         bestCase: null,
       });
       expect(events).toEqual([
-        'analyzed 7 25 low {"notConfirmed":1,"withoutEvidence":0,"unknownCase":1,"impossibleYears":0,"contradictoryText":0} 5000',
+        'analyzed 7 25 low {"notConfirmed":1,"withoutEvidence":0,"unknownCase":1,"impossibleYears":0,"contradictoryText":0,"unprovenPlace":0} 5000',
       ]);
     });
 
@@ -733,6 +740,78 @@ describe('AnalyzeOpeningsUseCase', () => {
       expect(asked).toEqual([7, 7]);
       expect(database.damaged.size).toBe(0);
     });
+  });
+
+  describe('readings made before the place was read', () => {
+    /** As if everything had been read by the version before. */
+    function forgetPlaces() {
+      database.analyses = database.analyses.map((one) => ({
+        ...one,
+        reading: { ...one.reading, workplace: null },
+      }));
+      events = [];
+      asked = [];
+      later(DAY_MS);
+      useCase = create();
+    }
+
+    it('are asked again once, only the open ones, and it is said', async () => {
+      openings = [stored(9), stored(8), stored(7)];
+      await round();
+      openings[1] = stored(8, { closedAt: now });
+      forgetPlaces();
+      await round();
+      useCase = create();
+      await round();
+      expect(asked).toEqual([9, 7]);
+      expect(events[0]).toBe('asked again 2');
+      expect(events).toHaveLength(3);
+      // The old ones are replaced.
+      expect(database.analyses).toHaveLength(3);
+    });
+
+    it('are asked once for the twins', async () => {
+      openings = [twin(9, 'source:b'), twin(7, 'source:a')];
+      await round();
+      forgetPlaces();
+      await round();
+      await round();
+      expect(asked).toEqual([9]);
+      expect(events[0]).toBe('asked again 1');
+      expect(
+        database.analyses.every((one) => one.reading.workplace !== null),
+      ).toBe(true);
+    });
+
+    it('are not asked twice when the app stops between two twins', async () => {
+      openings = [twin(9, 'source:b'), twin(7, 'source:a')];
+      await round();
+      forgetPlaces();
+      const [first] = database.analyses;
+      database.analyses = [
+        ...database.analyses.slice(1),
+        { ...first!, reading },
+      ];
+      await round();
+      expect(asked).toEqual([]);
+      expect(events).toEqual(['reused 7 from 9']);
+    });
+
+    it.each(['temporary', 'invalid', 'refused', 'settings'] as const)(
+      'stay as they were when the AI fails: %s',
+      async (kind) => {
+        await round();
+        forgetPlaces();
+        const before = database.analyses;
+        answer = async () => fail(kind);
+        await round();
+        await round();
+        expect(database.analyses).toEqual(before);
+        // Not twice at once, and said only once.
+        expect(asked).toEqual([7]);
+        expect(events.filter((one) => one === 'asked again 1')).toHaveLength(1);
+      },
+    );
   });
 
   describe('a failure of the settings', () => {

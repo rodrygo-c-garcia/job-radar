@@ -10,6 +10,7 @@ const opening = {
   title: 'Desarrollador Java',
   company: 'Empresa Inventada',
   location: 'Cochabamba',
+  country: 'BO',
   remote: false,
   description: 'Texto inventado.',
 };
@@ -29,6 +30,11 @@ const reading: JobReading = {
   level: 'senior',
   yearsRequired: 5,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Pide más años de los que tiene.',
   warnings: [],
   cvHighlights: ['Java'],
@@ -59,7 +65,7 @@ describe('SaveAnalysisUseCase', () => {
       // 2 years short: the brake of the rules acts.
       score: 60,
       level: 'try',
-      rulesVersion: 1,
+      rulesVersion: 2,
       analyzedAt: NOW,
     };
 
@@ -71,5 +77,30 @@ describe('SaveAnalysisUseCase', () => {
     });
     expect(result).toEqual(expected);
     expect(saved).toEqual([expected]);
+  });
+
+  it.each([
+    ['Cochabamba', 60],
+    // The town of his department is one of his cities too.
+    ['WARNES', 60],
+    ['LA PAZ', 45],
+  ])('scores an office in %s with %d', async (location, score) => {
+    const { save } = { save: () => Promise.resolve() };
+    const analysis = await new SaveAnalysisUseCase({ save }, () => NOW).execute(
+      {
+        opening: { ...opening, location },
+        profile: { version: 'abc123', profile: { yearsOfExperience: 3 } },
+        model: 'some-model',
+        reading: {
+          ...reading,
+          workplace: {
+            mode: 'hybrid',
+            fromBolivia: 'yes',
+            evidence: '3 días en la oficina',
+          },
+        },
+      },
+    );
+    expect(analysis.score).toBe(score);
   });
 });

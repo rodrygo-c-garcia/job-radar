@@ -79,7 +79,12 @@ export function noteOf({ opening, match }: Job, now: Date): string {
   if (match.level !== 'low') return '';
   const [first] = match.brakes;
   return (
-    (first && brakeText(first.name)) ?? 'Pocas coincidencias con tu perfil'
+    (first &&
+      brakeText(first.name, {
+        location: opening.location,
+        workplace: match.workplace,
+      })) ??
+    'Pocas coincidencias con tu perfil'
   );
 }
 

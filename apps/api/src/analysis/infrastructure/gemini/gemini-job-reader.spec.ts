@@ -58,6 +58,11 @@ const reading: JobReading = {
   level: 'unknown',
   yearsRequired: 3,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: `Es lo que ya hacés. ${PRIVATE}`,
   warnings: [],
   cvHighlights: ['Java'],
@@ -202,6 +207,11 @@ describe('GeminiJobReader', () => {
           ),
           yearsRequired: { type: ['number', 'null'] },
           isPaid: { type: ['boolean', 'null'] },
+          workplace: object({
+            mode: choice('remote', 'hybrid', 'on-site', 'unknown'),
+            fromBolivia: choice('yes', 'no', 'unknown'),
+            evidence: text,
+          }),
           reason: text,
           warnings: texts,
           cvHighlights: texts,
@@ -499,6 +509,11 @@ describe('GeminiJobReader', () => {
         'misses a field',
         JSON.stringify({ ...reading, requirements: [{ text: PRIVATE }] }),
         'requirements.0.kind: ',
+      ],
+      [
+        'does not say the place',
+        JSON.stringify({ ...reading, workplace: undefined }),
+        'workplace: ',
       ],
     ])('when the answer %s', async (_, text, problem) => {
       const result = await read(async () => answer({ steps: [output(text)] }));

@@ -1,12 +1,13 @@
 import type { FindOpeningsByIdUseCase } from '../../../openings/application/use-cases/find-openings-by-id.use-case.js';
 import type { Analysis } from '../../domain/analysis.js';
-import type { JobLevel, JobRequirement } from '../../domain/job-reading.js';
-import {
-  type BrakeName,
-  type MatchLevel,
-  scoreJob,
-} from '../../domain/match-score.js';
+import type {
+  JobLevel,
+  JobRequirement,
+  Workplace,
+} from '../../domain/job-reading.js';
+import type { BrakeName, MatchLevel } from '../../domain/match-score.js';
 import { freshnessOf } from '../analysis-freshness.js';
+import { type JobPlace, scoreAnalysis } from '../analysis-score.js';
 import { contentVersionOf } from '../content-version.js';
 import type { AnalysisRepository } from '../ports/analysis-repository.port.js';
 import type { AttemptHistory } from '../ports/attempt-history.port.js';
@@ -25,6 +26,8 @@ export interface ExplainedMatch {
   yearsOfExperience: number;
   reason: string;
   warnings: string[];
+  /** Null in a reading made before the AI was asked for it. */
+  workplace: Workplace | null;
 }
 
 export interface OpeningMatch {
@@ -87,7 +90,7 @@ export class FindMatchesUseCase {
           .map(({ attemptedAt }) => attemptedAt.getTime());
         return {
           openingId: opening.id,
-          match: analysis ? explain(analysis) : null,
+          match: analysis ? explain(analysis, opening) : null,
           isUpToDate:
             analysis !== undefined &&
             isUpToDate(freshnessOf(analysis, opening, reader)),
@@ -105,10 +108,10 @@ function isUpToDate({
   return !isProfileOutdated && !isContentOutdated;
 }
 
-function explain(analysis: Analysis): ExplainedMatch {
+function explain(analysis: Analysis, opening: JobPlace): ExplainedMatch {
   const { reading, yearsOfExperience } = analysis;
   // As in the API: the stored score can still be of the rules before a change.
-  const { score, level, brakes } = scoreJob(reading, analysis);
+  const { score, level, brakes } = scoreAnalysis(analysis, opening);
   return {
     score,
     level,
@@ -119,5 +122,6 @@ function explain(analysis: Analysis): ExplainedMatch {
     yearsOfExperience,
     reason: reading.reason,
     warnings: reading.warnings,
+    workplace: reading.workplace,
   };
 }

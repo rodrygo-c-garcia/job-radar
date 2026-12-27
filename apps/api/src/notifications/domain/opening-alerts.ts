@@ -8,6 +8,7 @@ import {
 import { type ClosingDay, toClosingDay, toShortDay } from './la-paz-time.js';
 import { toNormalCase } from './normal-case.js';
 import type { AlertTopic } from './summary-groups.js';
+import { placeInWords } from './workplace-words.js';
 
 /** The topics that are worth an alert. The rest, such as QA, is only stored. */
 export const ALERT_TOPICS = [
@@ -47,6 +48,7 @@ export interface AlertedOpening {
   /** This and the city are in normal case. The company is as published. */
   title: string;
   company: string;
+  /** With the mode of work when the analysis knows it: "Cochabamba, Híbrido". */
   city: string;
   topic: AlertTopic;
   /** In La Paz, as `toShortDay` writes it. */
@@ -146,16 +148,17 @@ function toAlerted(
   now: Date,
 ): AlertedOpening {
   const [opening, ...twins] = job;
+  const city = toNormalCase(opening.location);
   return {
     id: opening.id,
     title: toNormalCase(opening.title),
     company: opening.company,
-    city: toNormalCase(opening.location),
+    city: placeInWords(city, match?.workplace ?? null),
     topic: opening.topic,
     postedOn: toShortDay(opening.postedAt, now),
     closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),
-    match: match && toAlertedMatch(match),
+    match: match && toAlertedMatch(match, city),
   };
 }

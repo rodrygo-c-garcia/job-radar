@@ -59,6 +59,11 @@ const reading: JobReading = {
   level: 'unknown',
   yearsRequired: null,
   isPaid: null,
+  workplace: {
+    mode: 'unknown',
+    fromBolivia: 'unknown',
+    evidence: '',
+  },
   reason: 'Texto que dijo la IA.',
   warnings: [],
   cvHighlights: [],
@@ -326,6 +331,53 @@ describe('analysis of the openings with PostgreSQL', () => {
     await check();
     expect(gemini).toHaveBeenCalledTimes(2);
     expect(await analysisOf('1')).toMatchObject({ score: 100 });
+  });
+
+  it('asks again once for the open ones that do not say the place', async () => {
+    await collect('source:a', publish('1'), publish('2'), publish('closed'));
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(3);
+    await collect('source:a', publish('1'), publish('2'));
+    // As the version before left them.
+    await database.query(
+      `UPDATE job_analysis SET reading = reading - 'workplace', rules_version = 1`,
+    );
+    await wait('1 day');
+    await start();
+    expect(await analysisOf('1')).toMatchObject({
+      score: 100,
+      workplace: null,
+      isProfileOutdated: false,
+      isContentOutdated: false,
+    });
+
+    gemini.mockImplementation(async () => REFUSE(500, 'api_error')());
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(4);
+    for (const id of ['1', '2']) {
+      expect(await analysisOf(id)).toMatchObject({ score: 100 });
+    }
+    expect(about(/asked again, once/)).toEqual([
+      '2 open jobs are asked again, once: their analysis does not say how and from where they can be done. Until then it stays as it was',
+    ]);
+
+    gemini.mockImplementation(async () => READ());
+    await wait('1 minute');
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(6);
+    for (const id of ['1', '2']) {
+      expect(await analysisOf(id)).toMatchObject({
+        score: 100,
+        workplace: { mode: 'unknown' },
+      });
+    }
+    expect(await analysisOf('closed')).toMatchObject({ workplace: null });
+
+    await wait('4 days');
+    await start();
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(6);
+    expect(about(/asked again, once/)).toHaveLength(1);
   });
 
   it('asks again when the stored reading of a twin is damaged', async () => {

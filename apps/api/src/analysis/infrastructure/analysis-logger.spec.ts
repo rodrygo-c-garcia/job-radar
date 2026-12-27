@@ -15,6 +15,7 @@ const NONE = {
   unknownCase: 0,
   impossibleYears: 0,
   contradictoryText: 0,
+  unprovenPlace: 0,
 };
 
 describe('AnalysisLogger', () => {
@@ -57,11 +58,12 @@ describe('AnalysisLogger', () => {
         unknownCase: 3,
         impossibleYears: 4,
         contradictoryText: 5,
+        unprovenPlace: 6,
       },
       null,
     );
     expect(log.mock.calls[0]?.[0]).toMatch(
-      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years, 5 contradictory text$/,
+      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years, 5 contradictory text, 6 place without evidence$/,
     );
   });
 
@@ -71,6 +73,19 @@ describe('AnalysisLogger', () => {
     expect(log.mock.calls).toEqual([
       ['Opening 9 takes the analysis of 7: it is the same job'],
       ['Opening 7 takes an analysis it already had: a change was undone'],
+    ]);
+  });
+
+  it('says how many jobs are asked again for their place', () => {
+    logger.askedAgain(22);
+    logger.askedAgain(1);
+    expect(log.mock.calls).toEqual([
+      [
+        '22 open jobs are asked again, once: their analysis does not say how and from where they can be done. Until then it stays as it was',
+      ],
+      [
+        '1 open job is asked again, once: its analysis does not say how and from where it can be done. Until then it stays as it was',
+      ],
     ]);
   });
 

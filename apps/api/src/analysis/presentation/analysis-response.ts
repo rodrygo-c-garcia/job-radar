@@ -7,6 +7,7 @@ import type {
   JobLevel,
   JobRequirement,
   JobRole,
+  Workplace,
 } from '../domain/job-reading.js';
 import type { Brake, MatchLevel } from '../domain/match-score.js';
 import type { ScoreGroup } from '../domain/score-groups.js';
@@ -45,6 +46,8 @@ export interface AnalysisItem {
   brakes: Brake[];
   level: MatchLevel;
   reason: string;
+  /** How and from where it can be done. Null until the AI is asked for it. */
+  workplace: Workplace | null;
   model: string;
   analyzedAt: string;
   /** Null when there is no profile to compare with. */
@@ -93,6 +96,7 @@ export function toItem({
     brakes: match.brakes,
     level: match.level,
     reason: analysis.reading.reason,
+    workplace: analysis.reading.workplace,
     model: analysis.model,
     analyzedAt: analysis.analyzedAt.toISOString(),
     isProfileOutdated,

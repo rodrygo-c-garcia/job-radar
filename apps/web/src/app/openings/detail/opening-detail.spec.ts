@@ -105,6 +105,44 @@ describe('OpeningDetail', () => {
     ).toContain('Suma 90 de 100.');
   });
 
+  it('says how it is done, and with which words it is not for him', async () => {
+    const { texts } = await openAnalyzed(
+      {
+        score: 45,
+        level: 'low',
+        brakes: [{ name: 'not-from-here', limit: 45 }],
+        workplace: {
+          mode: 'remote',
+          fromBolivia: 'no',
+          evidence: 'must reside in <b>Mexico</b>',
+        },
+      },
+      { location: 'LATAM' },
+    );
+    expect(texts('app-job-facts')[0]).toContain('Latam, Remoto');
+    expect(texts('.limit')).toEqual([
+      'Tope 45: no se puede hacer desde Bolivia',
+    ]);
+    expect(texts('.note')).toEqual([
+      'Lo que cumplís suma 90, pero este aviso tiene un tope y queda en 45.',
+      'Sobre el lugar, el aviso dice: “must reside in &lt;b&gt;Mexico&lt;/b&gt;”.',
+    ]);
+  });
+
+  it('is the same as always without the reading of the place', async () => {
+    const { texts } = await openAnalyzed({ workplace: undefined });
+    expect(texts('app-job-facts')[0]).toContain('Santa Cruz , Publicada');
+    expect(texts('.note')).toEqual([]);
+  });
+
+  it('does not break with a brake that it does not know', async () => {
+    const { texts } = await openAnalyzed({
+      score: 45,
+      brakes: [{ name: 'something-new', limit: 45 }],
+    });
+    expect(texts('.limit')).toEqual(['Tope 45']);
+  });
+
   it('says each part of the score in words', async () => {
     const { texts } = await openAnalyzed({
       groups: [
