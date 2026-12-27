@@ -1,4 +1,3 @@
-import { z } from 'zod';
 import type {
   CollectedOpening,
   JobSource,
@@ -6,6 +5,7 @@ import type {
 import { htmlToText } from '../html-to-text.js';
 import { requestList, untilStopped } from '../job-pages.js';
 import { shortenPlace } from '../list-html.js';
+import { readJson } from '../read-json.js';
 import { removeEmails } from '../remove-emails.js';
 import { SiteClient, type SiteClientOptions } from '../site-client.js';
 import type { WorkableCompany } from './workable-companies.js';
@@ -50,7 +50,7 @@ export class WorkableSource implements JobSource {
         sourceId: this.id,
         what: 'the list',
         url: `https://apply.workable.com/api/v1/widget/accounts/${this.company.account}?details=true`,
-        read: readAccount,
+        read: (body) => readJson(body, workableAccountSchema),
       },
       signal,
     );
@@ -82,19 +82,4 @@ function placeText({
   country,
 }: WorkableJob['locations'][number]): string {
   return [city, shortenPlace(country ?? '')].filter(Boolean).join(', ');
-}
-
-/** The errors do not quote the answer. */
-function readAccount(body: string): WorkableAccount {
-  let data: unknown;
-  try {
-    data = JSON.parse(body);
-  } catch {
-    throw new Error('is not valid JSON');
-  }
-  const account = workableAccountSchema.safeParse(data);
-  if (account.success) return account.data;
-  throw new Error(
-    `has an unexpected shape:\n${z.prettifyError(account.error)}`,
-  );
 }
