@@ -20,6 +20,19 @@ const WIDE_REGIONS = [
   'cualquier parte',
   'todo el mundo',
 ];
+/** The capitals of its departments. The accepted towns have their own list. */
+const CITIES_OF_BOLIVIA = [
+  'la paz',
+  'el alto',
+  'santa cruz',
+  'cochabamba',
+  'sucre',
+  'tarija',
+  'oruro',
+  'potosi',
+  'trinidad',
+  'cobija',
+];
 /** They have no code, and Bolivia is not in them. */
 const OTHER_REGIONS = [
   'north america',
@@ -48,15 +61,25 @@ const OTHER_NAMES = {
 };
 /**
  * Not countries where someone looks for a remote developer, and their names in
- * Spanish are also a city or a word: "San Martín", "Reunión".
+ * Spanish are also a city or a word: "San Martín", "Reunión". Jersey is also a
+ * library of Java.
  */
-const AMBIGUOUS_CODES = ['BL', 'GD', 'LC', 'MF', 'RE', 'SH'];
+const AMBIGUOUS_CODES = ['BL', 'GD', 'JE', 'LC', 'MF', 'RE', 'SH'];
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const COUNTRIES = countryNames();
 
-/** Between the names of a place. "US-based" is one word. */
-const SEPARATORS = /[,;:/|()–—]|\s-\s|\s(?:y|o|and|or)\s/i;
+/** Between the names of a place. "US-based" and "US/Eastern" are one word. */
+const SEPARATORS = /[,;|()–—]|\s[-/]\s|\s(?:y|o|and|or)\s/i;
+/** "US or EU time zones" is when the job is done, and not where. */
+const HOURS = [
+  'hours',
+  'time',
+  'time zone',
+  'time zones',
+  'timezone',
+  'timezones',
+];
 /** Around a country they leave it as the place: "Remote in the US only". */
 const FILLERS =
   /\b(?:remot[oae]|remotely|only|solo|solamente|in|en|from|desde|the|los)\b/g;
@@ -68,15 +91,20 @@ export function findCountries(text: string): string[] {
 
 /** Whether a text gives as a place a country or a region without Bolivia. */
 export function namesOtherPlace(text: string): boolean {
+  if (hasAny(normalizeText(text), HOURS)) return false;
   return (
     findCountries(text).some((code) => code !== 'BO') ||
     partsOf(text).some((part) => OTHER_REGIONS.includes(part))
   );
 }
 
-/** Whether a text names Bolivia, its region or the world, in any way. */
+/** Whether a text names Bolivia, a city of it, its region or the world. */
 export function namesHome(text: string): boolean {
-  return hasAny(normalizeText(text), ['bolivia', ...WIDE_REGIONS]);
+  return hasAny(normalizeText(text), [
+    'bolivia',
+    ...CITIES_OF_BOLIVIA,
+    ...WIDE_REGIONS,
+  ]);
 }
 
 /** Whether a place is all the region of Bolivia or the world, as "LATAM". */

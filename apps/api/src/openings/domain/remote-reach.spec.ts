@@ -13,6 +13,7 @@ describe('isForAnotherCountry', () => {
     'US only',
     'Remote, U.S.',
     'Remote USA',
+    'Remote: Mexico',
     'Remote in the United States',
     'EE. UU.',
     'New York, NY, US',
@@ -42,6 +43,13 @@ describe('isForAnotherCountry', () => {
     'La Paz, Av. Brasil 120',
     'La Paz, Plazuela San Martín',
     'Remote, US time zones',
+    'Remote, US/Eastern hours',
+    'Remote (HQ: US)',
+    'C/ España, La Paz',
+    // A city of Bolivia is as good as its name.
+    'La Paz / Santiago, Chile',
+    'La Paz o Bogotá, Colombia',
+    'Sucre / Quito, Ecuador',
   ])('does not find it in the place "%s"', (location) => {
     expect(isForAnotherCountry({ title, location })).toBe(false);
   });
@@ -51,7 +59,13 @@ describe('isForAnotherCountry', () => {
     ['Java Developer - Colombia', '', true],
     ['QA Engineer (Remote LATAM)', 'Mexico', false],
     ['QA Engineer (Bolivia)', 'Bogotá, Colombia', false],
+    ['Developer (Cochabamba o Lima, Perú)', 'Remote', false],
+    ['Developer - Santa Cruz / Perú', 'Remote', false],
     // What the job is about.
+    ['Backend Developer (US/Canada hours)', 'Remote', false],
+    ['Developer (US or EU time zones)', 'Remote', false],
+    ['Desarrollador React (Cliente: USA)', 'Remoto', false],
+    ['Java Developer (Spring, Jersey)', 'Remote', false],
     ['Developer for a US client', 'Remote', false],
     ['Developer (US-based company)', 'Remote', false],
     ['Ejecutivo de ventas Colombia', 'Remote', false],
