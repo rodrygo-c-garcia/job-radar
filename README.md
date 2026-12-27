@@ -124,57 +124,80 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in [an accepted place](#accepted-places):
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link, with its score before it:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it. Each group is a quote, drawn here with a bar:
 
   ```text
-  📋 3 vacantes abiertas para vos
+  📡 3 vacantes para vos
 
   ⏰ CIERRAN PRONTO
-  • 60 · Desarrollador(a) Full Stack Semi Senior
-     Conecta Redes · Santa Cruz · cierra HOY
+  ┃ 60 · Desarrollador(a) Full Stack Semi Senior
+  ┃ Conecta Redes · Santa Cruz
+  ┃ ⏳ Cierra HOY
+  ┃ ✋ Piden 5 años y tenés 3
 
   🟢 APLICÁ YA
-  • 95 · Ingeniero de Software
-     Glow · Santa Cruz · cierra 02/01
+  ┃ 95 · Ingeniero de Software
+  ┃ Glow · Santa Cruz
+  ┃ ⏳ Cierra el 02/01
 
   🤖 SIN PUNTAJE TODAVÍA
-  • Data Engineer
-     Empresa Inventada · Cochabamba
+  ┃ Data Engineer
+  ┃ Empresa Inventada · Cochabamba
+
+  Tocá un título para abrir el aviso.
   ```
 
   The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
 
-- **One message for each new opening** after that, with its score and why. The closing date is there only if it is known, and a date has its year only when it is more than half a year away:
+- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing date is there only if it is known, and a date has its year only when it is more than half a year away:
 
   ```text
-  🟡 60 · Podés intentar
+  🟡 60 · PODÉS INTENTAR
+
   Desarrollador Backend Senior
   🏢 Empresa Inventada
   📍 Cochabamba, Híbrido
-  📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)
+  ⏳ Cierra el 02/01, en 7 días
 
-  ✅ Cumplís: Java, Spring Boot, PostgreSQL
-  ⚠️ Te falta: Kafka, Redis (deseable)
+  ✅ Cumplís
+  ┃ • Java
+  ┃ • Spring Boot
+  ┃ • PostgreSQL
+
+  🧩 Te falta
+  ┃ • Kafka
+  ┃ • Redis (deseable)
+
   ✋ Piden 5 años y tenés 3
-  👀 Tené en cuenta: Pide viajar una vez al mes
+
+  👀 Tené en cuenta
+  ┃ • Pide viajar una vez al mes
+
   💬 Tenés las tecnologías principales, pero piden más experiencia.
 
-  🔗 Ver en trabajito.com.bo
+  🗓 Publicada el 02/12
+
+  [ Ver el aviso en trabajito.com.bo ]
   ```
 
-  It starts with 🟢 and "Aplicá ya" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line is there only if it has something to say.
+  It starts with 🟢 and "APLICÁ YA" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line and block is there only if it has something to say. If Telegram refuses the button, the message arrives with a link in its text instead.
 
 - **One message without a score** when the analysis is off, or could not read the opening in time:
 
   ```text
-  🆕 Programador Full Stack
+  🆕 VACANTE NUEVA
+
+  Programador Full Stack
   🏢 BATEBOL S.A.
   📍 Santa Cruz
   💻 Desarrollo
-  📅 Publicada el 25/11 · ⏳ Cierra el 22/12 (faltan 27 días)
+  ⏳ Cierra el 22/12, en 27 días
+
   🤖 Sin puntaje todavía
 
-  🔗 Ver en trabajito.com.bo
+  🗓 Publicada el 25/11
+
+  [ Ver el aviso en trabajito.com.bo ]
   ```
 
 How the score decides what arrives:
@@ -189,20 +212,20 @@ QA openings do not send alerts. They are stored, and `GET /openings?topic=qa` li
 
 Titles and places published all in capitals arrive in normal case. The stored ones do not change.
 
-When two sources publish the same job, it arrives once. In a message of its own it has both links at the end:
+When two sources publish the same job, it arrives once. In a message of its own it has one button for each site:
 
 ```text
-🔗 Ver en nexocorp.evaluar.com
-🔗 Ver en trabajito.com.bo
+[ Ver el aviso en nexocorp.evaluar.com ]
+[ Ver el aviso en trabajito.com.bo ]
 ```
 
-In a summary it counts as one and its second line ends with "también en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
+In a summary it counts as one and has the line "🔗 También en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
 
 It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city, and Warnes is not Santa Cruz de la Sierra. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 
 What arrives about the sources, such as `bnb.evaluar.com`:
 
-- **A warning** (⚠️) when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
+- **A warning** (🔌) when one goes down: its 3 attempts of a scheduled time failed, or it suddenly shows no openings although it had some. It says which source, since when and which of the two. The ones that go down together share one message.
 - **A recovery** (✅) when a source you were warned about can be read again. A source that keeps showing no openings is believed the fourth time, about one day later: its stored openings are closed and the message says so.
 
 A source that is turned off sends neither, and a read that you ask for only can send the recovery. [See and control the sources](#see-and-control-the-sources) explains both.

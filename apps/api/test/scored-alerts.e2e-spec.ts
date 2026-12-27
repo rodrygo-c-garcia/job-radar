@@ -268,6 +268,15 @@ describe('alerts with score with PostgreSQL', () => {
       ([, init]) => (JSON.parse(init?.body as string) as { text: string }).text,
     );
 
+  /** The addresses that the buttons of each message open. */
+  const buttons = () =>
+    telegram.mock.calls.map(([, init]) => {
+      const { reply_markup: markup } = JSON.parse(init?.body as string) as {
+        reply_markup?: { inline_keyboard: { url: string }[][] };
+      };
+      return markup?.inline_keyboard.flat().map(({ url }) => url);
+    });
+
   const titles = () =>
     messages().map((text) => /Desarrollador \w+/.exec(text)?.[0]);
 
@@ -300,18 +309,21 @@ describe('alerts with score with PostgreSQL', () => {
     await alert();
     expect(messages()).toEqual([
       [
-        '🟢 <b>100 · Aplicá ya</b>',
+        '🟢 <b>100 · APLICÁ YA</b>',
+        '',
         '<b>Desarrollador 1</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
-        '📅 Publicada el 01/03/2020',
         '',
-        '✅ Cumplís: Java',
-        '💬 Usás Java &lt;todos&gt; los días.',
+        '✅ <b>Cumplís</b>',
+        '<blockquote>• Java</blockquote>',
         '',
-        '🔗 <a href="https://example.com/1">Ver en example.com</a>',
+        '💬 <i>Usás Java &lt;todos&gt; los días.</i>',
+        '',
+        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
     ]);
+    expect(buttons()).toEqual([['https://example.com/1']]);
     expect(await saved()).toEqual(['1 accepted']);
 
     await start();
@@ -381,9 +393,9 @@ describe('alerts with score with PostgreSQL', () => {
     await collect(cashier, collected('1'));
     await analyze();
     await alert();
-    expect(messages()[0]).toMatch(/^🟡 <b>60 · Podés intentar<\/b>\n/);
+    expect(messages()[0]).toMatch(/^🟡 <b>60 · PODÉS INTENTAR<\/b>\n/);
     expect(messages()[0]).toMatch(
-      /\n✅ Cumplís: Java\n⚠️ Te falta: Kafka \(deseable\)\n✋ Piden 9 años y tenés \d+\n👀 Tené en cuenta: Pide viajar\n💬 /,
+      /\n✅ <b>Cumplís<\/b>\n<blockquote>• Java<\/blockquote>\n\n🧩 <b>Te falta<\/b>\n<blockquote>• Kafka <i>\(deseable\)<\/i><\/blockquote>\n\n✋ Piden 9 años y tenés \d+\n\n👀 <b>Tené en cuenta<\/b>\n<blockquote>• Pide viajar<\/blockquote>\n\n💬 /,
     );
   });
 
@@ -438,16 +450,19 @@ describe('alerts with score with PostgreSQL', () => {
     await alert();
     expect(messages()).toEqual([
       [
-        '🆕 <b>Desarrollador 1</b>',
+        '🆕 <b>VACANTE NUEVA</b>',
+        '',
+        '<b>Desarrollador 1</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
         '💻 Desarrollo',
-        '📅 Publicada el 01/03/2020',
-        '🤖 Sin puntaje todavía',
         '',
-        '🔗 <a href="https://example.com/1">Ver en example.com</a>',
+        '🤖 <i>Sin puntaje todavía</i>',
+        '',
+        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
     ]);
+    expect(buttons()).toEqual([['https://example.com/1']]);
 
     readings = { 'DESARROLLADOR 1': APPLY };
     await analyze();
@@ -479,17 +494,24 @@ describe('alerts with score with PostgreSQL', () => {
     await analyze();
     await alert();
     await alert();
-    expect(messages()).toEqual([
+    // His years come from the example profile.
+    const texts = messages().map((text) =>
+      text.replace(/tenés \d+/, 'tenés N'),
+    );
+    expect(texts).toEqual([
       [
-        '📋 <b>2 vacantes abiertas para vos</b>',
+        '📡 <b>2 vacantes para vos</b>',
         '',
         '🟢 <b>APLICÁ YA</b>',
-        '• 100 · <a href="https://example.com/3">Desarrollador 3</a>',
-        '   Empresa Inventada · Cochabamba',
+        '<blockquote><b>100</b> · <a href="https://example.com/3">Desarrollador 3</a>',
+        'Empresa Inventada · Cochabamba</blockquote>',
         '',
         '🟡 <b>PODÉS INTENTAR</b>',
-        '• 60 · <a href="https://example.com/1">Desarrollador 1</a>',
-        '   Empresa Inventada · Cochabamba',
+        '<blockquote><b>60</b> · <a href="https://example.com/1">Desarrollador 1</a>',
+        'Empresa Inventada · Cochabamba',
+        '✋ Piden 9 años y tenés N</blockquote>',
+        '',
+        '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
     ]);
     expect(await saved()).toEqual(['1 accepted', '3 accepted']);
@@ -506,14 +528,14 @@ describe('alerts with score with PostgreSQL', () => {
     await collect(cashier, collected('1'), collected('2'));
     await alert();
     expect(titles()).toEqual(['Desarrollador 2']);
-    expect(messages()[0]).toContain('🤖 Sin puntaje todavía');
+    expect(messages()[0]).toContain('🤖 <i>Sin puntaje todavía</i>');
     expect(gemini).toHaveBeenCalledTimes(1);
   });
 
   describe('of a job in two sources', () => {
     const twin = { title: 'DESARROLLADOR JAVA' };
 
-    it('has one message with the score and both links', async () => {
+    it('has one message with the score and both buttons', async () => {
       await watchBoth();
       readings = { [twin.title]: APPLY };
       await collectFrom('source:a', [cashier, collected('a', twin)]);
@@ -528,7 +550,9 @@ describe('alerts with score with PostgreSQL', () => {
       await alert();
       expect(messages()).toHaveLength(1);
       expect(messages()[0]).toMatch(/^🟢 <b>100/);
-      expect(messages()[0]?.match(/🔗/g)).toHaveLength(2);
+      expect(buttons()).toEqual([
+        ['https://example.com/b', 'https://example.com/a'],
+      ]);
       expect(await saved()).toEqual(['a accepted', 'b accepted']);
       expect(gemini).toHaveBeenCalledTimes(1);
     });
