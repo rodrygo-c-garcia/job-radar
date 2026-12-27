@@ -1,0 +1,47 @@
+{
+  "jobs": [
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/duckworksmillworksolutions/jobs/4464170009",
+      "internal_job_id": 4283352009,
+      "location": { "name": "Santa cruz de la Sierra, Bolivia " },
+      "metadata": null,
+      "id": 4464170009,
+      "updated_at": "2026-12-10T15:56:09-05:00",
+      "requisition_id": "82",
+      "title": "Full Stack Developer",
+      "company_name": "DuckWorks Millwork Solutions",
+      "first_published": "2026-10-22T13:44:33-04:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;&lt;strong&gt;Texto&amp;nbsp;inventado &amp;amp; breve.&lt;/strong&gt;&lt;/p&gt;\n&lt;ul&gt;\n&lt;li&gt;Primer&amp;nbsp;requisito&lt;/li&gt;\n&lt;li&gt;Escribir a recruiter@example.com&lt;/li&gt;\n&lt;/ul&gt;",
+      "departments": [
+        { "id": 1, "name": "Sales", "child_ids": [], "parent_id": null }
+      ],
+      "offices": [
+        {
+          "id": 2,
+          "name": "Duckworks",
+          "location": "Santa Cruz de la Sierra, Santa Cruz, Bolivia"
+        }
+      ]
+    },
+    {
+      "absolute_url": "https://job-boards.greenhouse.io/duckworksmillworksolutions/jobs/4531956009",
+      "internal_job_id": 4320613009,
+      "location": { "name": "Santa Cruz de la Sierra, Santa Cruz, Bolivia" },
+      "metadata": null,
+      "id": 4531956009,
+      "updated_at": "2026-12-03T08:51:42-05:00",
+      "requisition_id": "85",
+      "title": "Graphic Designer",
+      "company_name": "DuckWorks Millwork Solutions",
+      "first_published": "2026-12-03T08:51:42-05:00",
+      "language": "en",
+      "application_deadline": null,
+      "content": "&lt;p&gt;Otro texto inventado.&lt;/p&gt;",
+      "departments": [],
+      "offices": []
+    }
+  ],
+  "meta": { "total": 2 }
+}
