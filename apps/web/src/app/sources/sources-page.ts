@@ -5,18 +5,38 @@ import {
   DOCUMENT,
   effect,
   inject,
+  linkedSignal,
   signal,
+  untracked,
 } from '@angular/core';
 import { injectNow } from '../core/now';
+import { Marks } from '../openings/data/marks';
+import { Openings } from '../openings/data/openings';
+import {
+  jobsBySource,
+  type SourceJobs,
+} from '../openings/domain/jobs-by-source';
 import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import { Sources } from './data/sources';
+import { orderSources } from './domain/source-order';
 import { summaryText } from './domain/source-state';
 import { NextRead } from './next-read';
 import { SourceCard } from './source-card';
 
 /** Between two questions to the API while it reads a site. */
 const POLL_MS = 2000;
+/** Of a site without openings of software in his places. */
+const NO_JOBS: SourceJobs = { software: 0, fitting: [] };
+
+interface Order {
+  ids: string[];
+  /** Whether it knows how many jobs of each site fit him. */
+  hasNumbers: boolean;
+  /** Whether it stays until the user leaves. */
+  isHeld: boolean;
+}
+
 /** The sites where the openings come from. */
 @Component({
   selector: 'app-sources-page',
@@ -29,6 +49,9 @@ const POLL_MS = 2000;
 export class SourcesPage {
   protected readonly sources = inject(Sources);
 
+  protected readonly published = inject(Openings).published;
+
+  private readonly marks = inject(Marks);
   private readonly document = inject(DOCUMENT);
   private readonly isVisible = signal(!this.document.hidden);
   /** It says how many minutes are left to read a site again. */
@@ -44,12 +67,78 @@ export class SourcesPage {
     };
   });
 
+  /** Null while they are not known. */
+  private readonly jobs = computed(() => {
+    const value = this.published.last()?.value;
+    if (!value) return null;
+    const fitting = this.marks.apply(value.fitting);
+    return jobsBySource({ ...value, fitting }, this.now());
+  });
+
+  /**
+   * Once all is read it is held: turning a site off, or a new read of it, never
+   * moves its card away from the pointer or the focus of who uses it.
+   */
+  private readonly order = linkedSignal<
+    {
+      all: ReturnType<Sources['all']>;
+      jobs: Map<string, SourceJobs> | null;
+      isSettled: boolean;
+    },
+    Order
+  >({
+    source: () => ({
+      all: this.sources.all(),
+      jobs: this.jobs(),
+      isSettled: !this.sources.isLoading() && !this.published.isLoading(),
+    }),
+    computation: ({ all, jobs, isSettled }, previous) => {
+      const last = previous?.value;
+      if (last?.isHeld && (last.hasNumbers || !jobs)) return last;
+      const sorted = orderSources(
+        all ?? [],
+        (id) => jobs?.get(id)?.fitting.length ?? 0,
+      );
+      return {
+        ids: sorted.map(({ id }) => id),
+        hasNumbers: jobs !== null,
+        isHeld: isSettled && all !== null,
+      };
+    },
+  });
+
+  protected readonly cards = computed(() => {
+    const all = this.sources.all();
+    if (!all) return null;
+    const jobs = this.jobs();
+    const left = new Map(all.map((source) => [source.id, source]));
+    const ordered = this.order().ids.flatMap((id) => {
+      const source = left.get(id);
+      left.delete(id);
+      return source ?? [];
+    });
+    // One that is new since then goes last.
+    return [...ordered, ...left.values()].map((source) => ({
+      source,
+      jobs: jobs && (jobs.get(source.id) ?? NO_JOBS),
+    }));
+  });
+
+  /** It changes when a site was read. */
+  private readonly lastEnds = computed(
+    () =>
+      this.sources
+        .all()
+        ?.map(({ lastRun }) => lastRun?.finishedAt)
+        .join() ?? null,
+  );
+
   private readonly isReading = computed(
     () => this.sources.all()?.some(({ isRunning }) => isRunning) ?? false,
   );
 
   constructor() {
-    this.sources.refresh();
+    this.refresh();
 
     // Each answer, good or bad, starts the wait for the next question.
     effect((onCleanup) => {
@@ -59,11 +148,26 @@ export class SourcesPage {
       onCleanup(() => clearTimeout(timer));
     });
 
+    // A read can store new openings and close others.
+    let counted: string | null = null;
+    effect(() => {
+      const ends = this.lastEnds();
+      if (counted !== null && ends !== counted) {
+        untracked(() => this.published.refresh());
+      }
+      counted = ends;
+    });
+
     // With new data, the times are the ones of now too.
     effect(() => {
       this.sources.all();
       this.now.set(new Date());
     });
+  }
+
+  protected refresh(): void {
+    this.sources.refresh();
+    this.published.refresh();
   }
 
   protected followVisibility(): void {

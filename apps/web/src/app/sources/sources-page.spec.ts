@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { aJob, aPosting } from '../../testing/openings';
 import { DOWN, openPanel } from '../../testing/panel';
 import { aRun, aSource } from '../../testing/sources';
 import { Toaster } from '../core/toaster';
@@ -7,41 +8,233 @@ import { Toaster } from '../core/toaster';
 const recent = () => new Date(Date.now() - 60_000).toISOString();
 
 describe('SourcesPage', () => {
+  const lastRun = aRun({ finishedAt: '2020-01-01T15:00:00.000Z' });
+
   it('shows each site with its state', async () => {
     const { answerSources, page, texts } = await openPanel('/fuentes');
     await answerSources([
-      aSource({ id: 'a', name: 'uno.example' }),
       aSource({
         id: 'b',
         name: 'dos.example',
         failingSince: '2020-01-01T15:00:00.000Z',
-        lastRun: aRun({ status: 'failed', found: 0, added: 0 }),
+        lastRun: { ...lastRun, status: 'failed', found: 0, added: 0 },
       }),
-      aSource({ id: 'c', enabled: false, nextRunAt: null }),
+      aSource({ id: 'a', name: 'uno.example', lastRun }),
+      aSource({ id: 'c', enabled: false, nextRunAt: null, lastRun: null }),
     ]);
     expect(texts('.page-head .tag')).toEqual(['1 con problemas']);
     expect(texts('.schedule p')[0]).toBe('2 de 3 sitios prendidos');
     expect(texts('.state')).toEqual([
-      'Funciona bien',
-      'No responde desde el 1 ene 2020',
-      'Apagada',
+      'No responde desde el 1 ene 2020, último intento el 1 ene 2020 a las 11:00',
+      'Funciona bien, leída el 1 ene 2020 a las 11:00',
+      'Apagada, todavía no se leyó',
     ]);
-    const values = [...page.querySelectorAll('app-source-card')].map((card) =>
-      [...card.querySelectorAll('dd')].map((value) => value.textContent.trim()),
-    );
-    expect(values[0]?.slice(1, 3)).toEqual(['12', '1']);
-    // Nothing was counted, which is not zero.
-    expect(values[1]?.slice(1, 3)).toEqual(['Sin datos', 'Sin datos']);
     expect(
       [...page.querySelectorAll('[role=switch]')].map((one) => [
         one.getAttribute('aria-label'),
         one.getAttribute('aria-checked'),
       ]),
     ).toEqual([
-      ['Leer uno.example', 'true'],
       ['Leer dos.example', 'true'],
+      ['Leer uno.example', 'true'],
       ['Leer empleos.example', 'false'],
     ]);
+  });
+
+  describe('the jobs of each site', () => {
+    const cardsOf = (page: Element) => [
+      ...page.querySelectorAll('app-source-card'),
+    ];
+
+    it('says how many fit him, and where that comes from', async () => {
+      const { answerJobs, answerSources, page, texts } =
+        await openPanel('/fuentes');
+      await answerSources([
+        aSource({ id: 'a', lastRun: aRun({ found: 32 }) }),
+        aSource({ id: 'b', lastRun: aRun({ found: 1 }) }),
+      ]);
+      await answerJobs(
+        [aPosting(1, 'a'), aPosting(2, 'a'), aPosting(3, 'a')],
+        [aJob(1, 60), aJob(2, 90)],
+      );
+      expect(texts('.fit')).toEqual([
+        '2 encajan con tu CV',
+        'Ninguna para vos por ahora',
+      ]);
+      expect(texts('.path li')).toEqual([
+        '32 publicadas',
+        '3 de software en tus lugares',
+        '1 publicada',
+        '0 de software en tus lugares',
+      ]);
+      const [first, second] = cardsOf(page);
+      expect(first?.textContent).not.toMatch(/Nuevas|vuelve a buscar/);
+      // The one with jobs for him stands out.
+      expect(first?.classList.contains('cream')).toBe(true);
+      expect(second?.classList.contains('cream')).toBe(false);
+    });
+
+    it('opens the ones that fit, best score first', async () => {
+      const { answerJobs, answerSources, find, texts } =
+        await openPanel('/fuentes');
+      await answerSources([aSource({ id: 'a' })]);
+      await answerJobs(
+        [aPosting(1, 'a'), aPosting(2, 'a', { title: 'PROGRAMADOR JAVA' })],
+        [aJob(1, 60), aJob(2, 90)],
+      );
+      expect(texts('.fits li')).toEqual([
+        'Puntaje 90 de 100 Programador Java',
+        'Puntaje 60 de 100 Vacante 1',
+      ]);
+      expect(texts('.more')).toEqual([]);
+      expect(find('.fits a', 'Programador Java').getAttribute('href')).toBe(
+        '/vacantes/2',
+      );
+    });
+
+    it('shows three, and the rest when he asks for them', async () => {
+      const { answerJobs, answerSources, click, find, texts } =
+        await openPanel('/fuentes');
+      await answerSources([aSource({ id: 'a:1' })]);
+      const ids = [1, 2, 3, 4, 5];
+      await answerJobs(
+        ids.map((id) => aPosting(id, 'a:1')),
+        ids.map((id) => aJob(id, 90 - id)),
+      );
+      expect(texts('.fits li')).toHaveLength(3);
+      const more = find('.more');
+      expect(more.textContent.trim()).toBe('Ver 2 más');
+      expect(more.getAttribute('aria-expanded')).toBe('false');
+      expect(more.getAttribute('aria-label')).toBe(
+        'Ver 2 más de empleos.example',
+      );
+
+      await click('.more');
+      expect(texts('.fits li')).toHaveLength(5);
+      expect(find('.more')).toBe(more);
+      expect(more.getAttribute('aria-expanded')).toBe('true');
+      expect(more.textContent.trim()).toBe('Ver menos');
+      expect(document.activeElement).toBe(more);
+      expect(
+        document.getElementById(more.getAttribute('aria-controls') ?? '')
+          ?.children,
+      ).toHaveLength(5);
+      await click('.more');
+      expect(texts('.fits li')).toHaveLength(3);
+    });
+
+    it('does not invent a zero after a failed read', async () => {
+      const { answerJobs, answerSources, texts } = await openPanel('/fuentes');
+      await answerSources([
+        aSource({ lastRun: aRun({ status: 'failed', found: 0 }) }),
+      ]);
+      await answerJobs([]);
+      expect(texts('.fit')).toEqual([]);
+      expect(texts('.path li')).toEqual([]);
+    });
+
+    it('works without the numbers when they cannot be loaded', async () => {
+      const { answerSources, failJobs, find, texts } =
+        await openPanel('/fuentes');
+      await answerSources([aSource({ lastRun })]);
+      await failJobs();
+      expect(texts('.unknown')).toEqual([
+        'No pudimos contar las que encajan con tu CV.',
+      ]);
+      expect(texts('.fit')).toEqual([]);
+      expect(texts('.path li')).toEqual(['12 publicadas']);
+      expect(texts('.state')[0]).toContain('Funciona bien');
+      expect(texts('[role=alert]')).toEqual([]);
+      expect(find('[role=switch]')).toBeDefined();
+      expect(find('.foot button')).toBeDefined();
+    });
+
+    it('says the next read only when it is not the one of the page', async () => {
+      const { answerSources, texts } = await openPanel('/fuentes');
+      const nextRunAt = '2020-01-01T15:00:00.000Z';
+      await answerSources([
+        aSource({ id: 'a', nextRunAt }),
+        aSource({ id: 'b', nextRunAt }),
+        aSource({ id: 'c', nextRunAt: '2999-01-02T11:00:00.000Z' }),
+      ]);
+      expect(texts('.schedule app-next-read')).toEqual([
+        'El radar vuelve a buscar en unos minutos',
+      ]);
+      expect(texts('.own-read')).toEqual([
+        'El radar vuelve a buscar el 2 ene 2999 a las 7:00',
+      ]);
+    });
+
+    it('counts them again when a site is read', async () => {
+      const { answerJobs, answerSources, click, texts, api, settle } =
+        await openPanel('/fuentes');
+      await answerSources([aSource({ id: 'a', lastRun })]);
+      await answerJobs([]);
+      await click('.foot button');
+      api.expectOne('/api/sources/a/runs').flush(null);
+      await settle();
+      await answerSources([aSource({ id: 'a' })]);
+      await answerJobs([aPosting(1, 'a')], [aJob(1, 90)]);
+      expect(texts('.fit')).toEqual(['1 encaja con tu CV']);
+    });
+  });
+
+  describe('the order of the sites', () => {
+    const list = [
+      aSource({ id: 'none', name: 'none', url: 'https://a.example' }),
+      aSource({
+        id: 'off',
+        name: 'off',
+        url: 'https://a.example',
+        enabled: false,
+      }),
+      aSource({ id: 'fits', name: 'fits', url: 'https://a.example' }),
+      aSource({
+        id: 'down',
+        name: 'down',
+        url: 'https://a.example',
+        failingSince: '2020-01-01T15:00:00.000Z',
+      }),
+    ];
+
+    async function openList() {
+      const panel = await openPanel('/fuentes');
+      await panel.answerSources(list);
+      await panel.answerJobs([aPosting(1, 'fits')], [aJob(1, 90)]);
+      return panel;
+    }
+
+    it('has first what matters most', async () => {
+      const { texts } = await openList();
+      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off']);
+    });
+
+    it('does not take a card away from who uses it', async () => {
+      const { answerSources, api, click, settle, texts } = await openList();
+      await click('[aria-label="Leer fits"]');
+      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off']);
+      api.expectOne('/api/sources/fits').flush({ enabled: false });
+      await settle();
+      // It ends well, and another one is new.
+      await answerSources([
+        aSource({ ...list[0], id: 'new', name: 'new' }),
+        ...list.map((one) => ({
+          ...one,
+          failingSince: null,
+          enabled: one.id !== 'fits',
+        })),
+      ]);
+      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off', 'new']);
+    });
+
+    it('is the one of now in the next visit', async () => {
+      const { answerJobs, answerSources, go, texts } = await openList();
+      await go('/perfil');
+      await go('/fuentes');
+      await answerSources(list.map((one) => ({ ...one, failingSince: null })));
+      await answerJobs([aPosting(1, 'none')], [aJob(1, 90)]);
+      expect(texts('h2 .site')).toEqual(['none', 'fits', 'down', 'off']);
+    });
   });
 
   it('opens each site in another tab, also when it is off', async () => {
@@ -94,7 +287,7 @@ describe('SourcesPage', () => {
     const { answerSources, api, click, texts } = await openPanel('/fuentes');
     await answerSources([aSource({ id: 'a' })]);
     await click('[role=switch]');
-    expect(texts('.state')).toEqual(['Apagada']);
+    expect(texts('.state')[0]).toMatch(/^Apagada, leída por última vez /);
     expect(texts('.foot')).toEqual(['Guardando el cambio']);
     expect(api.expectOne('/api/sources/a').request.body).toEqual({
       enabled: false,
@@ -148,7 +341,7 @@ describe('SourcesPage', () => {
     await click('app-load-error button');
     await answerSources([aSource()]);
     expect(texts('[role=alert]')).toEqual([]);
-    expect(texts('.state')).toEqual(['Funciona bien']);
+    expect(texts('.state')[0]).toMatch(/^Funciona bien, leída /);
   });
 
   describe('while one is being read', () => {
@@ -189,7 +382,7 @@ describe('SourcesPage', () => {
       expect(asked()).toHaveLength(0);
       second?.flush([aSource({ id: 'a' })]);
       await pass(0);
-      expect(texts('.state')).toEqual(['Funciona bien']);
+      expect(texts('.state')[0]).toMatch(/^Funciona bien, leída /);
       await pass(60_000);
       expect(asked()).toHaveLength(0);
       // The user did not ask for it.

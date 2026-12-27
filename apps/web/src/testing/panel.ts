@@ -12,7 +12,7 @@ import {
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from '../app/app.routes';
 import { addPanelHeader } from '../app/core/panel-header';
-import type { Job } from '../app/openings/domain/opening';
+import type { Job, ListedOpening } from '../app/openings/domain/opening';
 import type { Source } from '../app/sources/domain/source';
 import { stubDialogs } from './dialog';
 
@@ -21,6 +21,7 @@ export const DOWN = { status: 502, statusText: 'Bad Gateway' };
 /** What the desk asks for its list. */
 const ANALYSES = '/api/analyses?status=all';
 const OPEN = '/api/openings?status=open&topic=development,data';
+const FITTING = '/api/analyses?status=open&level=apply,try';
 const DECIDED = '/api/openings?status=closed&mark=interested,applied,discarded';
 
 /** Opens the routes of the panel with an API that answers by hand. */
@@ -98,6 +99,21 @@ export async function openPanel(url: string) {
         analyzed.map(({ match, ...rest }) => ({ ...match, ...rest })),
       );
       answerPage(OPEN, waiting.map(toOpeningItem));
+      await settle();
+    },
+    /** What the sites publish for him, for the page of the sources. */
+    answerJobs: async (openings: ListedOpening[], fitting: Job[] = []) => {
+      answerPage(
+        FITTING,
+        fitting.map(({ match, ...rest }) => ({ ...match, ...rest })),
+      );
+      answerPage(OPEN, openings);
+      await settle();
+    },
+    /** The same, when the API cannot say it. */
+    failJobs: async () => {
+      const [one] = api.match((request) => request.url.startsWith(FITTING));
+      one?.flush('', DOWN);
       await settle();
     },
     answerSources: async (sources: Source[]) => {

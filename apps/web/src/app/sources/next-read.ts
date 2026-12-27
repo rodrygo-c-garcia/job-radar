@@ -19,9 +19,9 @@ import { findNextRead } from './domain/read-times';
       <p>
         <app-icon name="clock" />
         <span
-          >Próxima<span class="noun"> lectura</span>&ngsp;<strong>{{
-            next.when
-          }}</strong></span
+          ><span class="subject">El radar </span
+          ><span class="verb">vuelve</span> a buscar
+          <strong>{{ next.when }}</strong></span
         >&ngsp;
         @if (next.left) {
           <span class="left">{{ next.left }}</span>

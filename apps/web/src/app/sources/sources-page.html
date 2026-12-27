@@ -22,15 +22,21 @@
   @if (sources.hasFailed()) {
     <app-load-error
       message="No pudimos leer las fuentes. Fijate que la API esté corriendo."
-      (retry)="sources.refresh()"
+      (retry)="refresh()"
     />
   }
 
-  @if (sources.all(); as all) {
+  @if (cards(); as cards) {
     <ul class="cards">
-      @for (source of all; track source.id) {
+      @for (card of cards; track card.source.id) {
         <li class="enters" [style.--step]="$index">
-          <app-source-card [source]="source" [all]="all" [now]="now()" />
+          <app-source-card
+            [source]="card.source"
+            [all]="sources.all() ?? []"
+            [now]="now()"
+            [jobs]="card.jobs"
+            [hasFailed]="published.hasFailed()"
+          />
         </li>
       }
     </ul>

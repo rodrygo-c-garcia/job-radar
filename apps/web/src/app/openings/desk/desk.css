@@ -38,7 +38,8 @@ h1 {
 }
 
 .reads {
-  --next-read-noun: none;
+  --next-read-subject: none;
+  --next-read-verb: capitalize;
 
   display: grid;
   gap: 6px;

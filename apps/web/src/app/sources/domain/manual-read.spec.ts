@@ -75,8 +75,14 @@ describe('resultText', () => {
   const before = '2026-12-26T15:00:00.000Z';
   it.each([
     [aRun({ added: 0 }), 'empleos.example: leída, sin vacantes nuevas'],
-    [aRun({ added: 1 }), 'empleos.example: leída, 1 nueva'],
-    [aRun({ added: 4 }), 'empleos.example: leída, 4 nuevas'],
+    [
+      aRun({ added: 1 }),
+      'empleos.example: leída, 1 vacante nueva de todo tipo',
+    ],
+    [
+      aRun({ added: 4 }),
+      'empleos.example: leída, 4 vacantes nuevas de todo tipo',
+    ],
     [
       aRun({ status: 'empty', added: 0 }),
       'empleos.example: leída, pero no mostró ninguna vacante',
