@@ -49,15 +49,20 @@ export interface PagesToRead<Job extends JobWithPage> {
   /** The openings that need no visit. */
   known: readonly CollectedOpening[];
   /**
-   * The ones of `known` whose page was read, from a site with few jobs. There,
-   * one page is enough to doubt, and these tell whether the site changed.
+   * Only from a site with few jobs: the ones of `known` whose page was read.
+   * There the list is never old, so a page that does not exist is unreadable
+   * too. When no page can be read, only one of these tells that the site did
+   * not change.
    */
   readBefore?: readonly CollectedOpening[];
   /** Everything stored of the source, by external id. */
   stored: ReadonlyMap<string, CollectedOpening & { closedAt: Date | null }>;
 }
 
-/** `gone`: it no longer exists. `unreadable`: it is not as expected. */
+/**
+ * `gone`: it no longer exists, and the list can be old. `unreadable`: it is not
+ * as expected.
+ */
 type PageResult = CollectedOpening | 'gone' | 'unreadable';
 
 interface ReadPage {
@@ -96,7 +101,7 @@ export class JobPages<Job extends JobWithPage, Page> {
   }
 
   private async readPages(
-    { toVisit: jobs, known, readBefore = [] }: PagesToRead<Job>,
+    { toVisit: jobs, known, readBefore }: PagesToRead<Job>,
     signal?: AbortSignal,
   ): Promise<CollectedOpening[]> {
     const { site, sourceId, expected, versionOf } = this.options;
@@ -104,22 +109,21 @@ export class JobPages<Job extends JobWithPage, Page> {
     for (const job of jobs) {
       if (this.pages.has(job.externalId)) continue;
       await site.pause(signal);
-      const result = await this.visit(job, signal);
+      const result = await this.visit(job, {
+        canBeGone: readBefore === undefined,
+        signal,
+      });
       this.pages.set(job.externalId, { version: versionOf(job), result });
     }
 
     const results = [...this.pages.values()].map(({ result }) => result);
     const openings = results.filter((result) => typeof result === 'object');
     const unreadable = results.filter((result) => result === 'unreadable');
-    const enough = readBefore.length > 0 ? 1 : MIN_UNREADABLE;
-    if (
-      unreadable.length >= enough &&
-      unreadable.length > openings.length &&
-      !(await this.canReadKnown(
-        readBefore.length > 0 ? readBefore : known,
-        signal,
-      ))
-    ) {
+    const isDoubtful = readBefore
+      ? unreadable.length > 0 && openings.length === 0
+      : unreadable.length >= MIN_UNREADABLE &&
+        unreadable.length > openings.length;
+    if (isDoubtful && !(await this.canReadKnown(readBefore ?? known, signal))) {
       this.finishRead();
       throw new SourceReadError(
         sourceId,
@@ -167,10 +171,13 @@ export class JobPages<Job extends JobWithPage, Page> {
     }
   }
 
-  private async visit(job: Job, signal?: AbortSignal): Promise<PageResult> {
+  private async visit(
+    job: Job,
+    { canBeGone, signal }: { canBeGone: boolean; signal?: AbortSignal },
+  ): Promise<PageResult> {
     const { sourceId, logger, expected, readPage, toOpening } = this.options;
     const { response, body } = await this.request(job.url, signal);
-    if (GONE_STATUSES.includes(response.status)) return 'gone';
+    if (canBeGone && GONE_STATUSES.includes(response.status)) return 'gone';
 
     if (SITE_STATUSES.includes(response.status)) {
       throw new SourceReadError(

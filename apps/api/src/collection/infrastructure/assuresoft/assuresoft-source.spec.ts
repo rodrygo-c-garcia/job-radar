@@ -105,6 +105,7 @@ describe('AssureSoftSource', () => {
     ['Colombia', 'CO', false],
     ['Remote - Mexico', 'MX', true],
     ['Colombia / Bolivia', 'BO', false],
+    ['Santa Cruz, Cochabamba or Bogota, Colombia', 'BO', false],
     ['Cochabamba - Bolivia (Hybrid)', 'BO', false],
     ['La Paz', 'BO', false],
     ['LATAM (On site)', 'BO', false],
@@ -243,6 +244,7 @@ describe('AssureSoftSource', () => {
     ['its data', page.replace('JobPosting', 'Thing')],
     ['its date', page.replace('2026-12-26', 'today')],
     ['its text', page.replace('job-content', 'other')],
+    ['its end', page.slice(0, page.indexOf('<form'))],
   ])('leaves out a page without %s, and says it', async (_case, broken) => {
     site.answer(FULL_STACK, broken);
     const openings = await source.fetchOpenings();
@@ -252,10 +254,43 @@ describe('AssureSoftSource', () => {
     );
   });
 
-  it('leaves out a job whose page no longer exists', async () => {
+  it('leaves out a page that does not exist, and says it', async () => {
     site.answer(FULL_STACK, 404);
     expect(await source.fetchOpenings()).toHaveLength(2);
-    expect(logger.warn).not.toHaveBeenCalled();
+    // The list has just said that the job is open.
+    expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
+      `assuresoft: left out ${FULL_STACK}, it answered HTTP 404`,
+    );
+  });
+
+  it.each<[string, string | number]>([
+    ['do not exist', 404],
+    ['are not as expected', '<html></html>'],
+  ])('fails the first read when all the pages %s', async (_case, answer) => {
+    site.answer(FULL_STACK, answer).answer(BACKEND, answer);
+    const error = await failure();
+    expect(error).toBeInstanceOf(SourceReadError);
+    expect(String(error)).toMatch(/assuresoft: 2 of 2 job pages/);
+    site.answer(FULL_STACK, page).answer(BACKEND, page);
+    expect(await source.fetchOpenings()).toHaveLength(3);
+  });
+
+  it('goes on in the first read when one page of three is good', async () => {
+    const third = `${JOB}/4738002006`;
+    site
+      .answer(LIST, list.replace('Business Development Rep', 'Java Developer'))
+      .answer(third, 404)
+      .answer(FULL_STACK, 404);
+    expect(await source.fetchOpenings()).toHaveLength(1);
+  });
+
+  it('fails when the pages that it read before no longer exist', async () => {
+    stored = asStored(await source.fetchOpenings(), NOW).filter(
+      ({ url }) => url !== FULL_STACK,
+    );
+    site.answer(FULL_STACK, 404).answer(BACKEND, 404);
+    source = create();
+    expect(String(await failure())).toMatch(/1 of 1 job pages/);
   });
 
   it('ends at once when the app stops', async () => {

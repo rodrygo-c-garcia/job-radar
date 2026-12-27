@@ -1,12 +1,17 @@
 import { type CheerioAPI, load } from 'cheerio';
 
+/** The parser also accepts a page cut in the middle. */
+export function isWholePage(html: string): boolean {
+  return html.includes('</html>');
+}
+
 /**
- * The page of a list, which has to be whole: the parser accepts one cut in the
- * middle, with only some of its jobs.
+ * The page of a list, which has to be whole: one cut in the middle has only
+ * some of its jobs.
  */
 export function loadList(html: string, container: string): CheerioAPI {
   const $ = load(html);
-  if (!/<\/html>\s*$/.test(html) || $(container).length !== 1) {
+  if (!isWholePage(html) || $(container).length !== 1) {
     throw new Error('is not the list of jobs, or is not complete');
   }
   return $;

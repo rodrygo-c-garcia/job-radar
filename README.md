@@ -44,21 +44,24 @@ Four companies that build or sell software, each one a source:
 
 A page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft or Freshteam is not seen. The jobs that are not of software are stored without a visit: without their text and with the day that they were first seen in AssureSoft and Freshteam, and without their place in Datec.
 
+In these sites the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
+
 ### Trabajito
 
 `trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in [an accepted place](#accepted-places), and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
 
 ## Accepted places
 
-| Place                                                                                                           | On site | Hybrid | Fully remote |
-| --------------------------------------------------------------------------------------------------------------- | ------- | ------ | ------------ |
-| Santa Cruz de la Sierra and the cities of its department, such as Montero, Warnes, La Guardia, Cotoca or Camiri | Yes     | Yes    | Yes          |
-| Cochabamba, Quillacollo, Sacaba, Tiquipaya, Colcapirhua and Vinto                                               | Yes     | Yes    | Yes          |
-| La Paz, El Alto and any other place, or one that is not said                                                    | No      | No     | Yes          |
+| Place                                                                                                           | On site | Hybrid | Remote |
+| --------------------------------------------------------------------------------------------------------------- | ------- | ------ | ------ |
+| Santa Cruz de la Sierra and the cities of its department, such as Montero, Warnes, La Guardia, Cotoca or Camiri | Yes     | Yes    | Yes    |
+| Cochabamba, Quillacollo, Sacaba, Tiquipaya, Colcapirhua and Vinto                                               | Yes     | Yes    | Yes    |
+| La Paz, El Alto and any other place, or one that is not said                                                    | No      | No     | Yes    |
 
-- **A remote job must be possible from Bolivia.** "LATAM", "South America", "Anywhere" and "Remote (Bolivia)" are. "Remote - Mexico", "US only" and "must reside in Colombia" are not. When a posting names no country, it is the one of its company.
-- **Some days at home is hybrid,** also when the site marks the job as remote.
-- **A town counts only when it is the place itself:** "Av. Warnes, La Paz" is La Paz.
+- **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
+- **A remote job of another country is left out** only when its place or title say so by themselves, as "Remote - Mexico" or "Bogotá, Colombia", and do not name Bolivia, LATAM, South America or the world too.
+- **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina".
+- **A street is not a city:** "Av. Warnes, La Paz" is La Paz. "Zona Santa Cruz" and "C/ España, Cochabamba" are his cities.
 
 The list is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.
 
@@ -191,7 +194,7 @@ When two sources publish the same job, it arrives once. In a message of its own 
 
 In a summary it counts as one and its second line ends with "también en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
 
-It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two fully remote jobs count as the same city, and Warnes is not Santa Cruz de la Sierra. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
+It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city, and Warnes is not Santa Cruz de la Sierra. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 
 What arrives about the sources, such as `bnb.evaluar.com`:
 

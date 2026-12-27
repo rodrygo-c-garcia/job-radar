@@ -101,9 +101,9 @@ describe('DatecSource', () => {
     expect(site.visits).toEqual([LIST, ENGINEER]);
   });
 
-  it('leaves out a page without its place, and says it', async () => {
+  it('fails when its only software page has no place, and says it', async () => {
     site.answer(ENGINEER, page.replace('Base:', ''));
-    expect(await read()).toHaveLength(1);
+    await expect(read()).rejects.toThrow(/1 of 1 job pages have no.* place/);
     expect(logger.warn).toHaveBeenCalledExactlyOnceWith(
       `datec: left out ${ENGINEER}, it has no readable place`,
     );

@@ -148,9 +148,14 @@ describe('FreshteamSource', () => {
   it.each([
     ['date', page.replace('16:59:34 UTC', '')],
     ['text', page.replace(/"description": ".*"/, '"description": ""')],
-  ])('leaves out a page without its %s, and says it', async (_case, broken) => {
-    site.answer(BACKEND, broken);
-    expect(await read()).toHaveLength(1);
-    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining(BACKEND));
-  });
+  ])(
+    'fails when its only software page has no %s, and says it',
+    async (_case, broken) => {
+      site.answer(BACKEND, broken);
+      await expect(read()).rejects.toThrow(/1 of 1 job pages/);
+      expect(logger.warn).toHaveBeenCalledWith(
+        expect.stringContaining(BACKEND),
+      );
+    },
+  );
 });
