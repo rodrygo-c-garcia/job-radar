@@ -4,6 +4,7 @@ import {
 } from '../domain/opening-place.js';
 import { findCountries } from '../domain/place-names.js';
 
+export { findMainCities } from '../domain/opening-place.js';
 export { isWideRegion } from '../domain/place-names.js';
 
 /**

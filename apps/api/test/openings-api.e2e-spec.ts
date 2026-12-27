@@ -126,6 +126,7 @@ describe('openings API', () => {
             closesAt: '2026-04-02T03:59:59.000Z',
             topic: 'development',
             acceptedPlace: true,
+            acceptedCities: ['Cochabamba'],
             status: 'open',
             firstSeenAt: '2026-03-10T11:00:00.000Z',
             closedAt: null,

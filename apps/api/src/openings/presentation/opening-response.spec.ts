@@ -1,0 +1,35 @@
+import { expect, it } from 'vitest';
+import type { StoredOpening } from '../application/ports/opening-reader.port.js';
+import { toDetail, toItem } from './opening-response.js';
+
+const opening: StoredOpening = {
+  id: 1,
+  sourceId: 'source:a',
+  externalId: '1',
+  title: 'DESARROLLADOR DE SOFTWARE',
+  company: 'Empresa Inventada',
+  description: 'Texto inventado.',
+  location: 'Montero',
+  country: 'BO',
+  remote: false,
+  url: 'https://example.com/1',
+  postedAt: new Date('2026-03-01T12:00:00Z'),
+  closesAt: null,
+  topic: 'development',
+  acceptedPlace: true,
+  firstSeenAt: new Date('2026-03-10T11:00:00Z'),
+  closedAt: null,
+};
+const mark = { status: 'new', reason: null, changedAt: null } as const;
+
+it('says the main city of a town, in the list and in the detail', () => {
+  const expected = { location: 'Montero', acceptedCities: ['Santa Cruz'] };
+  expect(toItem(opening, mark, [])).toMatchObject(expected);
+  expect(toDetail(opening, mark, [])).toMatchObject(expected);
+});
+
+it('says none for a remote job of another place', () => {
+  expect(
+    toItem({ ...opening, location: 'La Paz', remote: true }, mark, []),
+  ).toMatchObject({ acceptedPlace: true, acceptedCities: [] });
+});
