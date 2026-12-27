@@ -2,7 +2,7 @@
 
 Personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him about each new one.
 
-**Status:** phase 3 in progress. The adapters of evaluar.com, Trabajito and four software companies, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
+**Status:** phase 3 in progress. The adapters of evaluar.com, Trabajito and eight software companies, the city and software filters, the storage of openings, the run history of each source, the schedule, the endpoints to read the openings, the Telegram alerts, the warnings of broken sources and the single alert for a job that two sources publish are ready. Gemini also reads each opening and explains how it fits, and the alerts arrive with the score.
 
 ## Structure
 
@@ -33,18 +33,22 @@ Each company publishes on its own site, which is one source, such as `nexocorp.e
 
 ### Software companies
 
-Four companies that build or sell software, each one a source:
+Eight companies that build or sell software, or that hire who builds it, each one a source:
 
-| Source                    | Id                    | How it is read                                                                                                                                                                                               |
-| ------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `assuresoft.com`          | `assuresoft`          | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is the day that the job was first read                                        |
-| `jalasoft.workable.com`   | `workable:jalasoft`   | The public list of Workable, in one request. To add another company of Workable, write it in `workable-companies.ts`                                                                                         |
-| `tugerente.freshteam.com` | `freshteam:tugerente` | Its list in Freshteam, and the page of each software job. To add another company of Freshteam, write it in `freshteam-companies.ts`                                                                          |
-| `datec.com.bo`            | `datec`               | The WordPress API of its site, and the page of each software job, the only one that says the place. Its page `/vacantes/` is not read: it did not change since April 2025 and has no dates, places nor links |
+| Source                    | Id                                      | How it is read                                                                                                                                                                                               |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `assuresoft.com`          | `assuresoft`                            | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is the day that the job was first read                                        |
+| `jalasoft.workable.com`   | `workable:jalasoft`                     | The public list of Workable, in one request. To add another company of Workable, write it in `workable-companies.ts`                                                                                         |
+| `tugerente.freshteam.com` | `freshteam:tugerente`                   | Its list in Freshteam, and the page of each software job. To add another company of Freshteam, write it in `freshteam-companies.ts`                                                                          |
+| `datec.com.bo`            | `datec`                                 | The WordPress API of its site, and the page of each software job, the only one that says the place. Its page `/vacantes/` is not read: it did not change since April 2025 and has no dates, places nor links |
+| `contably.co`             | `contably`                              | Its careers page, and the page of each software job in an accepted place. Some jobs have no page: all that they say is in the list                                                                           |
+| `DuckWorks`               | `greenhouse:duckworksmillworksolutions` | The public list of Greenhouse, in one request. To add another company of Greenhouse, write it in `greenhouse-companies.ts`                                                                                   |
+| `salamancasolutions.com`  | `salamanca`                             | One page with all its jobs and their texts. It says how many there are, and another number is an error                                                                                                       |
+| `indatta.com`             | `indatta`                               | Its page of jobs, without its tenders, and the page of each software job in every read: the list keeps jobs that expired, and only their page says it                                                        |
 
-A page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft or Freshteam is not seen. The jobs that are not of software are stored without a visit: without their text and with the day that they were first seen in AssureSoft and Freshteam, and without their place in Datec.
+Except in Indatta, a page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft, Freshteam or Contably is not seen. The jobs that are not of software are stored without a visit: without their text and with the day that they were first seen in AssureSoft, Freshteam, Contably and Indatta, and without their place in Datec. Salamanca Solutions gives no dates, so its jobs also have the day that they were first seen.
 
-In these sites the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
+In these sites, except Indatta, the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
 
 ### Trabajito
 

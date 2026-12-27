@@ -1,4 +1,7 @@
 import { type CheerioAPI, load } from 'cheerio';
+import { isWideRegion } from '../../openings/application/place-names.js';
+
+const ON_SITE = /\bon[ -]?site\b|\bpresencial\b/i;
 
 /** The parser also accepts a page cut in the middle. */
 export function isWholePage(html: string): boolean {
@@ -27,4 +30,10 @@ export function requiredText(text: string | undefined, what: string): string {
 /** "Bolivia (Plurinational State of)" is only the formal name of the country. */
 export function shortenPlace(place: string): string {
   return place.replace(/,? \(?Plurinational State of\)?/g, '').trim();
+}
+
+/** Whether a place says it. Nobody goes to an office in all of "LATAM". */
+export function isRemotePlace(place: string): boolean {
+  if (ON_SITE.test(place)) return false;
+  return /\bremot[eo]\b/i.test(place) || isWideRegion(place);
 }

@@ -33,6 +33,10 @@ describe('createJobSources', () => {
       'workable:jalasoft',
       'freshteam:tugerente',
       'datec',
+      'contably',
+      'greenhouse:duckworksmillworksolutions',
+      'salamanca',
+      'indatta',
       'trabajito',
     ]);
   });
