@@ -368,7 +368,7 @@ describe('AnalyzeOpeningsUseCase', () => {
         bestCase: null,
       });
       expect(events).toEqual([
-        'analyzed 7 25 low {"notConfirmed":1,"withoutEvidence":0,"unknownCase":1,"impossibleYears":0,"contradictoryText":0,"unprovenPlace":0} 5000',
+        'analyzed 7 25 low {"notConfirmed":1,"withoutEvidence":0,"unknownCase":1,"impossibleYears":0,"contradictoryText":0,"unprovenPlace":0,"mainTechnology":0} 5000',
       ]);
     });
 

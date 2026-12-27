@@ -16,6 +16,7 @@ const NONE = {
   impossibleYears: 0,
   contradictoryText: 0,
   unprovenPlace: 0,
+  mainTechnology: 0,
 };
 
 describe('AnalysisLogger', () => {
@@ -59,11 +60,12 @@ describe('AnalysisLogger', () => {
         impossibleYears: 4,
         contradictoryText: 5,
         unprovenPlace: 6,
+        mainTechnology: 7,
       },
       null,
     );
     expect(log.mock.calls[0]?.[0]).toMatch(
-      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years, 5 contradictory text, 6 place without evidence$/,
+      /Corrected: 1 not confirmed, 2 without evidence, 3 unknown case, 4 impossible years, 5 contradictory text, 6 place without evidence, 7 main technology$/,
     );
   });
 

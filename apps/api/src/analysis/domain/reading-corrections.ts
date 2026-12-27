@@ -2,6 +2,7 @@ import type { CandidateProfile } from './candidate-profile.js';
 import { isEvidence } from './evidence.js';
 import { saysWhereHeLives } from './home-claim.js';
 import type { JobReading, JobRequirement } from './job-reading.js';
+import { markMain } from './main-technology.js';
 import type { OpeningContent } from './opening-content.js';
 import {
   isNamedIn,
@@ -33,6 +34,8 @@ export interface ReadingCorrections {
   contradictoryText: number;
   /** How or from where it is done, without words of the posting that say it. */
   unprovenPlace: number;
+  /** Taken as main, or not, against what the AI says. */
+  mainTechnology: number;
 }
 
 export interface CorrectedReading {
@@ -42,8 +45,8 @@ export interface CorrectedReading {
 
 /**
  * Takes away what the profile or the posting contradict, whatever the AI says.
- * It only lowers a requirement, never raises it. Both must be the ones that were
- * sent.
+ * It only lowers what a requirement has, never raises it, and settles which ones
+ * are main. Both must be the ones that were sent.
  */
 export function correctReading(
   reading: JobReading,
@@ -57,13 +60,14 @@ export function correctReading(
     impossibleYears: 0,
     contradictoryText: 0,
     unprovenPlace: 0,
+    mainTechnology: 0,
   };
   const confirmed = confirmedNames(profile);
   const names = lackingNames(profile, confirmed);
   const allLacking = readNames(names);
   const lacking = names.map((name) => readNames([name]));
 
-  const requirements = reading.requirements.map((requirement) => {
+  const checked = reading.requirements.map((requirement) => {
     if (requirement.status === 'missing') return missing(requirement);
     const unmet =
       requirement.kind === 'technology'
@@ -83,6 +87,11 @@ export function correctReading(
     }
     return requirement;
   });
+
+  const requirements = markMain(checked, posting.title);
+  corrections.mainTechnology = requirements.filter(
+    ({ isMain }, index) => isMain !== checked[index]?.isMain,
+  ).length;
 
   let { bestCase, yearsRequired } = reading;
   if (bestCase !== null && !profile.cases.some(({ id }) => id === bestCase)) {

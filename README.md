@@ -387,6 +387,8 @@ The AI does not give the score. It reads what a job asks for and says what the c
 
 The AI says how and from where the job is done, and the code decides with the list of [accepted places](#accepted-places). In his cities the first brake never acts, and what the posting does not say is never a limit.
 
+The main technologies are the required ones of the title and the languages and frameworks of the daily work. When the job asks for two together, such as "Python y JavaScript", missing one is enough for the brake. What the job accepts to be learned, or only prefers, is desirable and never sets it, even when the title names it. The AI marks them, and the code corrects it with the title.
+
 **Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert.
 
 **An example.** The candidate has 3 years and a degree, and knows Java, Angular, PostgreSQL and Docker. A Senior full stack job requires Java, Angular, PostgreSQL, 5 years and a degree, and would like Docker and Kubernetes:
