@@ -118,6 +118,7 @@ const NONE = {
   impossibleYears: 0,
   contradictoryText: 0,
   unprovenPlace: 0,
+  mainTechnology: 0,
 };
 
 /** Corrects one requirement for a technology with that text. */
@@ -150,6 +151,16 @@ describe('correctReading', () => {
     const copy = structuredClone(reading);
     correctReading(reading, profileWith());
     expect(reading).toEqual(copy);
+  });
+
+  it('takes as main the required technology that the title names', () => {
+    const { reading, corrections } = correct(
+      readingWith({ requirements: [{ ...java, isMain: false }] }),
+      profileWith(),
+      { ...posting, title: 'Desarrollador Java' },
+    );
+    expect(reading.requirements).toEqual([java]);
+    expect(corrections).toEqual({ ...NONE, mainTechnology: 1 });
   });
 
   describe('a technology that is not confirmed or only planned', () => {
@@ -282,7 +293,9 @@ describe('correctReading', () => {
 
     it('is not looked for in what is not a technology', () => {
       const text = 'Título o certificado de AWS';
-      expect(correctOne({ text, kind: 'education' }).corrections).toEqual(NONE);
+      expect(
+        correctOne({ text, kind: 'education', isMain: false }).corrections,
+      ).toEqual(NONE);
     });
 
     it('is not a correction when it was already missing', () => {
@@ -303,11 +316,18 @@ describe('correctReading', () => {
       ['met', 'N/A'],
     ] as const)('is missing, not %s', (status, evidence) => {
       expect(
-        correctOne({ kind: 'education', text: 'Título', status, evidence }),
+        correctOne({
+          kind: 'education',
+          isMain: false,
+          text: 'Título',
+          status,
+          evidence,
+        }),
       ).toEqual({
         requirement: {
           ...java,
           kind: 'education',
+          isMain: false,
           text: 'Título',
           status: 'missing',
           evidence: '',
@@ -519,6 +539,7 @@ describe('correctReading', () => {
           { ...java, text: 'AWS' },
           { ...java, text: 'Redis' },
           { ...java, evidence: '' },
+          { ...java, importance: 'desirable' },
         ],
         yearsRequired: 2024,
         bestCase: 'otro',
@@ -532,6 +553,7 @@ describe('correctReading', () => {
       impossibleYears: 1,
       contradictoryText: 0,
       unprovenPlace: 0,
+      mainTechnology: 1,
     });
   });
 });

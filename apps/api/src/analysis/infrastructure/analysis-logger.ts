@@ -14,6 +14,7 @@ const CORRECTION_NAMES: Record<keyof ReadingCorrections, string> = {
   impossibleYears: 'impossible years',
   contradictoryText: 'contradictory text',
   unprovenPlace: 'place without evidence',
+  mainTechnology: 'main technology',
 };
 
 /**
