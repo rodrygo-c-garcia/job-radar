@@ -37,8 +37,8 @@ export interface JobPagesOptions<Job extends JobWithPage, Page> {
   logger: SourceLogger;
   /** What `readPage` looks for, for the messages. */
   expected: string;
-  /** Null when the page does not have it. */
-  readPage: (html: string) => Page | null;
+  /** `gone` when the page says that its job closed. Null without `expected`. */
+  readPage: (html: string) => Page | 'gone' | null;
   toOpening: (job: Job, page: Page) => CollectedOpening;
   /** Another value when the page may have changed. */
   versionOf: (job: Job) => string;
@@ -55,12 +55,14 @@ export interface PagesToRead<Job extends JobWithPage> {
    * not change.
    */
   readBefore?: readonly CollectedOpening[];
+  /** The list keeps jobs that closed, although the site has few. */
+  isListOld?: boolean;
   /** Everything stored of the source, by external id. */
   stored: ReadonlyMap<string, CollectedOpening & { closedAt: Date | null }>;
 }
 
 /**
- * `gone`: it no longer exists, and the list can be old. `unreadable`: it is not
+ * `gone`: it no longer exists or says that it closed, and the list can be old. `unreadable`: it is not
  * as expected.
  */
 type PageResult = CollectedOpening | 'gone' | 'unreadable';
@@ -101,7 +103,7 @@ export class JobPages<Job extends JobWithPage, Page> {
   }
 
   private async readPages(
-    { toVisit: jobs, known, readBefore }: PagesToRead<Job>,
+    { toVisit: jobs, known, readBefore, isListOld }: PagesToRead<Job>,
     signal?: AbortSignal,
   ): Promise<CollectedOpening[]> {
     const { site, sourceId, expected, versionOf } = this.options;
@@ -110,7 +112,7 @@ export class JobPages<Job extends JobWithPage, Page> {
       if (this.pages.has(job.externalId)) continue;
       await site.pause(signal);
       const result = await this.visit(job, {
-        canBeGone: readBefore === undefined,
+        canBeGone: isListOld || readBefore === undefined,
         signal,
       });
       this.pages.set(job.externalId, { version: versionOf(job), result });
@@ -200,6 +202,7 @@ export class JobPages<Job extends JobWithPage, Page> {
     // site.
     const isOk = response.status === 200;
     const page = isOk ? readPage(body) : null;
+    if (page === 'gone') return 'gone';
     if (page !== null) return toOpening(job, page);
     const reason = isOk
       ? `it has no readable ${expected}`
