@@ -19,6 +19,11 @@ export interface Opening {
   status: OpeningStatus;
 }
 
+/** One of the list of openings, which says the site that published it. */
+export interface ListedOpening extends Opening {
+  sourceId: string;
+}
+
 export type MatchLevel = 'apply' | 'try' | 'low';
 
 /** The highest score that something allows. The API can add names. */

@@ -1,6 +1,7 @@
 import type { Explanation } from '../app/openings/domain/explanation';
 import type {
   Job,
+  ListedOpening,
   MarkStatus,
   Match,
   Opening,
@@ -23,6 +24,15 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     status: 'open',
     ...changes,
   };
+}
+
+/** A posting of a site, as the list of openings has it. */
+export function aPosting(
+  id: number,
+  sourceId: string,
+  changes: Partial<Opening> = {},
+): ListedOpening {
+  return { ...anOpening({ id, title: `Vacante ${id}`, ...changes }), sourceId };
 }
 
 export function aMatch(changes: Partial<Match> = {}): Match {

@@ -28,26 +28,63 @@
   {{ state().text }}
 </p>
 
-<dl>
-  <div>
-    <dt><app-icon name="clock" />Última lectura</dt>
-    <dd>{{ lastRun() }}</dd>
-  </div>
-  <div>
-    <dt><app-icon name="briefcase" />Vacantes publicadas</dt>
-    <dd>{{ counts()?.found ?? 'Sin datos' }}</dd>
-  </div>
-  <div>
-    <dt><app-icon name="spark" />Nuevas</dt>
-    <dd [class.some]="counts()?.added">{{ counts()?.added ?? 'Sin datos' }}</dd>
-  </div>
-  @if (source().enabled && !sources.isSaving(source().id)) {
-    <div>
-      <dt><app-icon name="calendar" />Próxima lectura</dt>
-      <dd>{{ nextRun() }}</dd>
-    </div>
+@if (numbers().headline; as headline) {
+  <p class="fit">{{ headline }}</p>
+} @else if (!jobs()) {
+  @if (hasFailed()) {
+    <p class="unknown">No pudimos contar las que encajan con tu CV.</p>
+  } @else {
+    <p class="unknown appears-late">Contando las que encajan con tu CV…</p>
   }
-</dl>
+}
+@if (numbers().steps.length > 0) {
+  <!-- The role, because Safari takes it away from a list without marks. -->
+  <ol class="path" role="list" aria-label="De dónde sale ese número">
+    @for (step of numbers().steps; track $index) {
+      <li>
+        <b>{{ step.count }}</b> {{ step.label }}
+      </li>
+    }
+  </ol>
+}
+
+@if (fits().length > 0) {
+  <ul
+    class="fits"
+    role="list"
+    [id]="'encajan-' + source().id"
+    [attr.aria-label]="'Las que encajan de ' + source().name"
+  >
+    @for (job of shown(); track job.id) {
+      <li>
+        <app-score-ring [match]="job.match" [size]="46" />
+        <a
+          class="stretched"
+          [id]="'vacante-' + job.id"
+          [routerLink]="['/vacantes', job.id]"
+          >{{ job.title }}</a
+        >
+      </li>
+    }
+  </ul>
+  @if (moreText(); as text) {
+    <button
+      class="more"
+      type="button"
+      [attr.aria-expanded]="isExpanded()"
+      [attr.aria-controls]="'encajan-' + source().id"
+      [attr.aria-label]="text + ' de ' + source().name"
+      (click)="isExpanded.set(!isExpanded())"
+    >
+      {{ text }}
+      <app-icon name="chevron-down" />
+    </button>
+  }
+}
+
+@if (ownNextRead(); as text) {
+  <p class="own-read"><app-icon name="calendar" />{{ text }}</p>
+}
 
 <div class="foot">
   <span [id]="'lectura-' + source().id">{{ whyNot() ?? 'Leer ahora' }}</span>

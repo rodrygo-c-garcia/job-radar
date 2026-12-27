@@ -21,9 +21,13 @@ app-icon {
   color: var(--on-mint);
 }
 
-/* "Próxima" is enough next to the last one, and where there is less room. */
-.noun {
-  display: var(--next-read-noun, inline);
+/* "Vuelve a buscar" is enough next to the last one, or with less room. */
+.subject {
+  display: var(--next-read-subject, inline);
+}
+
+.verb {
+  text-transform: var(--next-read-verb, none);
 }
 
 strong {
@@ -60,7 +64,11 @@ p:not(:has(.left)) {
     font-size: 0.9375rem;
   }
 
-  .noun {
+  .subject {
     display: none;
+  }
+
+  .verb {
+    text-transform: capitalize;
   }
 }

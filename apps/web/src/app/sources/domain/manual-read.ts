@@ -64,5 +64,5 @@ export function resultText(
     return `${name}: leída, pero no mostró ninguna vacante`;
   }
   if (lastRun.added === 0) return `${name}: leída, sin vacantes nuevas`;
-  return `${name}: leída, ${lastRun.added} ${lastRun.added === 1 ? 'nueva' : 'nuevas'}`;
+  return `${name}: leída, ${lastRun.added} ${lastRun.added === 1 ? 'vacante nueva' : 'vacantes nuevas'} de todo tipo`;
 }

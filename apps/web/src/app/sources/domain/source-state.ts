@@ -1,10 +1,10 @@
 import {
-  dateText,
+  dayAndHourText,
   daysBetween,
   dayText,
   hourText,
 } from '../../shared/domain/la-paz-time';
-import type { Source } from './source';
+import type { Source, SourceRun } from './source';
 
 export type StateKind = 'good' | 'reading' | 'off' | 'down' | 'doubtful';
 
@@ -15,23 +15,28 @@ export interface SourceState {
 
 const RECENT_MS = 60 * 1000;
 
+/** How a site is and when it was read, in one sentence. */
 export function sourceState(source: Source, now: Date): SourceState {
   const { enabled, failingSince, isRunning, lastRun } = source;
   if (isRunning) return { kind: 'reading', text: 'Leyendo ahora' };
-  if (!enabled) return { kind: 'off', text: 'Apagada' };
+  const when = lastRun && whenText(new Date(lastRun.finishedAt), now);
+  if (!enabled) return { kind: 'off', text: offText(lastRun?.status, when) };
   if (failingSince !== null) {
-    const what = lastRun?.status === 'empty' ? 'Sin vacantes' : 'No responde';
     const since = sinceText(new Date(failingSince), now);
-    return { kind: 'down', text: `${what} desde ${since}` };
+    const text =
+      lastRun?.status === 'empty'
+        ? `Sin vacantes desde ${since}, leída ${when}`
+        : `No responde desde ${since}, último intento ${when}`;
+    return { kind: 'down', text };
   }
   // One bad read is not enough for the API to say that it is down.
   switch (lastRun?.status) {
     case 'ok':
-      return { kind: 'good', text: 'Funciona bien' };
+      return { kind: 'good', text: `Funciona bien, leída ${when}` };
     case 'failed':
-      return { kind: 'doubtful', text: 'La última lectura falló' };
+      return { kind: 'doubtful', text: `La última lectura falló ${when}` };
     case 'empty':
-      return { kind: 'doubtful', text: 'La última vez no mostró vacantes' };
+      return { kind: 'doubtful', text: `No mostró vacantes, leída ${when}` };
     case undefined:
       return { kind: 'doubtful', text: 'Todavía no se leyó' };
   }
@@ -49,25 +54,27 @@ export function summaryText(sources: readonly Source[]): {
   return { text, hasProblems: false };
 }
 
-export function lastRunText({ lastRun }: Source, now: Date): string {
-  if (!lastRun) return 'Nunca';
-  const end = new Date(lastRun.finishedAt);
-  if (now.getTime() - end.getTime() < RECENT_MS) return 'Recién';
-  return shortText(end, now);
+function offText(
+  status: SourceRun['status'] | undefined,
+  when: string | null,
+): string {
+  switch (status) {
+    case undefined:
+      return 'Apagada, todavía no se leyó';
+    case 'failed':
+      return `Apagada, la última lectura falló ${when}`;
+    case 'ok':
+    case 'empty':
+      return `Apagada, leída por última vez ${when}`;
+  }
 }
 
-export function nextRunText({ nextRunAt }: Source, now: Date): string {
-  if (nextRunAt === null) return 'Sin programar';
-  const next = new Date(nextRunAt);
-  return next <= now ? 'En unos minutos' : shortText(next, now);
-}
-
-/** "15:00", "Ayer, 19:00" or "22 ene, 7:00". */
-function shortText(date: Date, now: Date): string {
-  const days = daysBetween(now, date);
-  if (days === 0) return hourText(date);
-  const day = Math.abs(days) === 1 ? dayText(date, now) : dateText(date, now);
-  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${hourText(date)}`;
+/** "recién", "a las 15:00", "ayer a las 19:00" or "el 22 ene a las 7:00". */
+function whenText(date: Date, now: Date): string {
+  if (now.getTime() - date.getTime() < RECENT_MS) return 'recién';
+  return daysBetween(date, now) === 0
+    ? `a las ${hourText(date)}`
+    : dayAndHourText(date, now);
 }
 
 function sinceText(date: Date, now: Date): string {

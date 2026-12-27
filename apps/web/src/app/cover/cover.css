@@ -95,6 +95,14 @@ app-radar-screen {
   }
 }
 
+/* The three things of the foot share a line that is short for them. */
+@media (1000px < width <= 1280px) {
+  .foot {
+    --next-read-subject: none;
+    --next-read-verb: capitalize;
+  }
+}
+
 @media (width <= 1000px) {
   .hero {
     min-height: calc(100dvh - 78px);

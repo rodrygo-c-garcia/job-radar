@@ -45,7 +45,7 @@ describe('Cover', () => {
     ]);
     expect(texts('.foot > p')).toEqual(['1 sitio de empleo revisado']);
     expect(texts('.foot app-next-read')).toEqual([
-      'Próxima lectura en unos minutos',
+      'El radar vuelve a buscar en unos minutos',
     ]);
     expect(page.querySelector('.last-read')?.getAttribute('href')).toBe(
       '/fuentes',

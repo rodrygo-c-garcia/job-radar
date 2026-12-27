@@ -17,7 +17,8 @@ import {
 import { keptReading } from '../../core/kept-reading';
 import type { Explanation } from '../domain/explanation';
 import { joinJobs } from '../domain/join-jobs';
-import type { Job, Match, Opening } from '../domain/opening';
+import type { PublishedJobs } from '../domain/jobs-by-source';
+import type { Job, ListedOpening, Match, Opening } from '../domain/opening';
 import { Marks } from './marks';
 
 interface Page<T> {
@@ -31,7 +32,7 @@ interface Page<T> {
 type JobMarks = Pick<Job, 'mark' | 'sameJob'>;
 type AnalysisItem = Match & JobMarks & { opening: Opening };
 type AnalysisDetail = Explanation & JobMarks & { opening: Opening };
-type OpeningItem = Opening & JobMarks;
+type OpeningItem = ListedOpening & JobMarks;
 type OpeningDetail = OpeningItem & { description: string };
 
 /** `explanation` is null until the AI reads the opening. */
@@ -54,6 +55,14 @@ export class Openings {
   /** Only the open ones, which is all that the cover needs. */
   readonly open = keptReading(() => this.readOpen());
 
+  /** Every open posting of software, and which ones fit him. */
+  readonly published = keptReading<PublishedJobs>(() =>
+    forkJoin({
+      openings: this.readOpenSoftware(),
+      fitting: this.readAnalyzed('status=open&level=apply,try'),
+    }),
+  );
+
   /** Null when no opening has that id. */
   read(id: number): Observable<OpeningReport | null> {
     return defer(() => {
@@ -74,7 +83,7 @@ export class Openings {
   private readList(): Observable<Job[]> {
     const reading = this.marks.startReading();
     return forkJoin([
-      this.readAnalyzed('all'),
+      this.readAnalyzed('status=all'),
       this.readWaiting(),
       // The user can decide before the AI reads one, and must still find it.
       this.readAll<OpeningItem>(
@@ -92,13 +101,14 @@ export class Openings {
   }
 
   private readOpen(): Observable<Job[]> {
-    return forkJoin([this.readAnalyzed('open'), this.readWaiting()]).pipe(
-      map(([analyzed, waiting]) => joinJobs(analyzed, waiting)),
-    );
+    return forkJoin([
+      this.readAnalyzed('status=open'),
+      this.readWaiting(),
+    ]).pipe(map(([analyzed, waiting]) => joinJobs(analyzed, waiting)));
   }
 
-  private readAnalyzed(status: 'open' | 'all'): Observable<Job[]> {
-    return this.readAll<AnalysisItem>(`/api/analyses?status=${status}`).pipe(
+  private readAnalyzed(filters: string): Observable<Job[]> {
+    return this.readAll<AnalysisItem>(`/api/analyses?${filters}`).pipe(
       map((analyses) =>
         analyses.map((analysis) => toJob(analysis.opening, analysis, analysis)),
       ),
@@ -107,15 +117,19 @@ export class Openings {
 
   /** The ones that the AI has not read, and some that it has. */
   private readWaiting(): Observable<Job[]> {
+    return this.readOpenSoftware().pipe(
+      map((openings) =>
+        openings.map((opening) => toJob(opening, null, opening)),
+      ),
+    );
+  }
+
+  /** Without an accepted place, the AI never reads them. */
+  private readOpenSoftware(): Observable<OpeningItem[]> {
     return this.readAll<OpeningItem>(
       '/api/openings?status=open&topic=development,data',
     ).pipe(
-      map((openings) =>
-        openings
-          // Without an accepted place, the AI never reads them.
-          .filter(({ acceptedPlace }) => acceptedPlace)
-          .map((opening) => toJob(opening, null, opening)),
-      ),
+      map((openings) => openings.filter(({ acceptedPlace }) => acceptedPlace)),
     );
   }
 

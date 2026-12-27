@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { aRun, aSource } from '../../../testing/sources';
-import { findNextRead, lastReadText, nextReadText } from './read-times';
+import {
+  findNextRead,
+  lastReadText,
+  nextReadText,
+  ownNextReadText,
+} from './read-times';
 import type { SourceRun } from './source';
 
 /** The 26th at 16:00 in Bolivia. */
@@ -12,10 +17,10 @@ const readAt = (finishedAt: string, status: SourceRun['status'] = 'ok') =>
 
 describe('lastReadText', () => {
   it.each([
-    ['2026-12-26T19:05:00.000Z', 'Leído a las 15:05'],
-    ['2026-12-26T11:00:00.000Z', 'Leído a las 7:00'],
-    ['2026-12-26T03:59:00.000Z', 'Leído ayer a las 23:59'],
-    ['2026-12-24T23:00:00.000Z', 'Leído el 24 dic'],
+    ['2026-12-26T19:05:00.000Z', 'Última búsqueda: hoy a las 15:05'],
+    ['2026-12-26T11:00:00.000Z', 'Última búsqueda: hoy a las 7:00'],
+    ['2026-12-26T03:59:00.000Z', 'Última búsqueda: ayer a las 23:59'],
+    ['2026-12-24T23:00:00.000Z', 'Última búsqueda: 24 dic'],
   ])('%s is "%s"', (finishedAt, text) => {
     expect(lastReadText([readAt(finishedAt)], now)).toBe(text);
   });
@@ -26,7 +31,7 @@ describe('lastReadText', () => {
       readAt('2026-12-26T19:00:00.000Z', 'empty'),
       readAt('2026-12-26T19:30:00.000Z', 'failed'),
     ];
-    expect(lastReadText(sources, now)).toBe('Leído a las 15:00');
+    expect(lastReadText(sources, now)).toBe('Última búsqueda: hoy a las 15:00');
   });
 
   it('says nothing when no site was read', () => {
@@ -37,10 +42,13 @@ describe('lastReadText', () => {
 
 describe('nextReadText', () => {
   it.each([
-    ['2026-12-26T23:00:00.000Z', 'La próxima lectura es hoy a las 19:00.'],
-    ['2026-12-27T11:00:00.000Z', 'La próxima lectura es mañana a las 7:00.'],
-    ['2026-12-26T19:00:00.000Z', 'La próxima lectura es en unos minutos.'],
-    ['2026-12-28T11:00:00.000Z', 'La próxima lectura es el 28 dic a las 7:00.'],
+    ['2026-12-26T23:00:00.000Z', 'El radar vuelve a buscar hoy a las 19:00.'],
+    ['2026-12-27T11:00:00.000Z', 'El radar vuelve a buscar mañana a las 7:00.'],
+    ['2026-12-26T19:00:00.000Z', 'El radar vuelve a buscar en unos minutos.'],
+    [
+      '2026-12-28T11:00:00.000Z',
+      'El radar vuelve a buscar el 28 dic a las 7:00.',
+    ],
   ])('%s is "%s"', (nextRunAt, text) => {
     expect(nextReadText([source({ nextRunAt })], now)).toBe(text);
   });
@@ -70,5 +78,33 @@ describe('findNextRead', () => {
     ['2026-12-26T19:00:00.000Z', 'en unos minutos', null],
   ])('%s is "%s", %s', (nextRunAt, when, left) => {
     expect(findNextRead([source({ nextRunAt })], now)).toEqual({ when, left });
+  });
+});
+
+describe('ownNextReadText', () => {
+  const tonight = source({ nextRunAt: '2026-12-26T23:00:00.000Z' });
+  const tomorrow = source({ nextRunAt: '2026-12-27T11:00:00.000Z' });
+
+  it('says nothing when it is the one of the page', () => {
+    expect(ownNextReadText(tonight, [tonight, tonight], now)).toBeNull();
+    const [one, other] = [
+      '2026-12-26T19:00:00.000Z',
+      '2026-12-26T18:00:00.000Z',
+    ].map((nextRunAt) => source({ nextRunAt }));
+    // Both are about to start.
+    expect(ownNextReadText(one!, [one!, other!], now)).toBeNull();
+  });
+
+  it('says it when it is another one', () => {
+    expect(ownNextReadText(tomorrow, [tonight, tomorrow], now)).toBe(
+      'El radar vuelve a buscar mañana a las 7:00',
+    );
+  });
+
+  it('says nothing when nobody will read it', () => {
+    const off = source({ enabled: false });
+    expect(ownNextReadText(off, [tomorrow, off], now)).toBeNull();
+    const unknown = source({ nextRunAt: null });
+    expect(ownNextReadText(unknown, [tomorrow, unknown], now)).toBeNull();
   });
 });

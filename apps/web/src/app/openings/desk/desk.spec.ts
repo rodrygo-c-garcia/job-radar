@@ -10,7 +10,7 @@ const NEXT_READ = aSource({
   lastRun: null,
   nextRunAt: '2020-01-01T00:00:00.000Z',
 });
-const NEXT_TEXT = 'La próxima lectura es en unos minutos.';
+const NEXT_TEXT = 'El radar vuelve a buscar en unos minutos.';
 /** The day after tomorrow. */
 const soon = () => ({
   closesAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
@@ -45,9 +45,9 @@ describe('Desk', () => {
         nextRunAt: new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString(),
       }),
     ]);
-    expect(texts('.last-read')).toEqual(['Leído el 1 ene 2020']);
+    expect(texts('.last-read')).toEqual(['Última búsqueda: 1 ene 2020']);
     expect(page.querySelector('app-next-read')?.textContent).toMatch(
-      /Próxima lectura (hoy|mañana) a las \d+:\d\d\s+en 3 h/,
+      /El radar vuelve a buscar (hoy|mañana) a las \d+:\d\d\s+en 3 h/,
     );
   });
 
