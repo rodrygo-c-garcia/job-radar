@@ -32,6 +32,7 @@ const explained: ExplainedAnalysis = {
     level: 'apply',
     brakes: [],
     groups: [],
+    rulesVersion: 2,
   },
   opening: {
     id: 1,

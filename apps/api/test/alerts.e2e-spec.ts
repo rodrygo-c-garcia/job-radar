@@ -146,10 +146,21 @@ describe('alerts with PostgreSQL', () => {
   const messages = () =>
     telegram.mock.calls.map(([, request]) =>
       (JSON.parse(request?.body as string) as { text: string }).text.replace(
-        /faltan \d+ días/,
-        'faltan N días',
+        /en \d+ días/,
+        'en N días',
       ),
     );
+
+  /** The address that each button of each message opens, by its text. */
+  const buttons = () =>
+    telegram.mock.calls.map(([, request]) => {
+      const { reply_markup: markup } = JSON.parse(request?.body as string) as {
+        reply_markup?: { inline_keyboard: { text: string; url: string }[][] };
+      };
+      return markup?.inline_keyboard.map((row) =>
+        row.map(({ text, url }) => `${text}: ${url}`).join(' | '),
+      );
+    });
 
   async function saved() {
     const rows: { row: string }[] = await database.query(
@@ -182,15 +193,19 @@ describe('alerts with PostgreSQL', () => {
     await check();
     expect(messages()).toEqual([
       [
-        '📋 <b>2 vacantes abiertas para vos</b>',
+        '📡 <b>2 vacantes para vos</b>',
         '',
         '💻 <b>DESARROLLO</b>',
-        '• <a href="https://example.com/2">Desarrollador de Software 2</a>',
-        '   Empresa Inventada · Cochabamba',
-        '• <a href="https://example.com/1">Desarrollador de Software 1</a>',
-        '   Empresa Inventada · Cochabamba',
+        '<blockquote><a href="https://example.com/2">Desarrollador de Software 2</a>',
+        'Empresa Inventada · Cochabamba',
+        '',
+        '<a href="https://example.com/1">Desarrollador de Software 1</a>',
+        'Empresa Inventada · Cochabamba</blockquote>',
+        '',
+        '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
     ]);
+    expect(buttons()).toEqual([undefined]);
     expect(await saved()).toEqual(['opening 1 accepted', 'opening 2 accepted']);
 
     await collect(
@@ -203,15 +218,21 @@ describe('alerts with PostgreSQL', () => {
     await check();
     expect(messages().slice(1)).toEqual([
       [
-        '🆕 <b>Analista BI &lt;Sr&gt; &amp; &quot;ETL&quot;</b>',
+        '🆕 <b>VACANTE NUEVA</b>',
+        '',
+        '<b>Analista BI &lt;Sr&gt; &amp; &quot;ETL&quot;</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
         '📊 Datos e IA',
-        '📅 Publicada el 01/03/2020 · ⏳ Cierra el 01/04/2099 (faltan N días)',
-        '🤖 Sin puntaje todavía',
+        '⏳ Cierra <b>el 01/04/2099</b>, en N días',
         '',
-        '🔗 <a href="https://example.com/3">Ver en example.com</a>',
+        '🤖 <i>Sin puntaje todavía</i>',
+        '',
+        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
+    ]);
+    expect(buttons().slice(1)).toEqual([
+      ['Ver el aviso en example.com: https://example.com/3'],
     ]);
 
     await check();
@@ -227,7 +248,7 @@ describe('alerts with PostgreSQL', () => {
     );
     await check();
     expect(messages()[0]).toMatch(
-      /⏰ <b>CIERRAN PRONTO<\/b>\n• .*example\.com\/2".*\n.*\n\n💻 <b>DESARROLLO<\/b>\n• .*example\.com\/1"/,
+      /⏰ <b>CIERRAN PRONTO<\/b>\n<blockquote>.*example\.com\/2".*\n.*\n⏳ Cierra el .*<\/blockquote>\n\n💻 <b>DESARROLLO<\/b>\n<blockquote>.*example\.com\/1"/,
     );
   });
 
@@ -241,7 +262,7 @@ describe('alerts with PostgreSQL', () => {
     );
     await check();
     expect(messages()).toHaveLength(1);
-    expect(messages()[0]).toMatch(/^📋 <b>1 vacante abierta/);
+    expect(messages()[0]).toMatch(/^📡 <b>1 vacante para vos/);
     expect(await saved()).toEqual(['opening 1 accepted']);
 
     const { body } = await request(running().getHttpServer() as Server)
@@ -427,20 +448,28 @@ describe('alerts with PostgreSQL', () => {
     const cashier = collected('cashier', { title: 'CAJERO' });
 
     const ANALYST_ITEM = [
-      '• <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
-      '   NEXOCORP · Santa Cruz de la Sierra · cierra 16/01/2099 · también en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+      '<a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
+      'NEXOCORP · Santa Cruz de la Sierra',
+      '⏳ Cierra el 16/01/2099',
+      '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
     ].join('\n');
     const ANALYST_MESSAGE = [
-      '🆕 <b>Senior Data Analyst</b>',
+      '🆕 <b>VACANTE NUEVA</b>',
+      '',
+      '<b>Senior Data Analyst</b>',
       '🏢 NEXOCORP',
       '📍 Santa Cruz de la Sierra',
       '📊 Datos e IA',
-      '📅 Publicada el 01/03/2020 · ⏳ Cierra el 16/01/2099 (faltan N días)',
-      '🤖 Sin puntaje todavía',
+      '⏳ Cierra <b>el 16/01/2099</b>, en N días',
       '',
-      '🔗 <a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Ver en nexocorp.evaluar.com</a>',
-      '🔗 <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">Ver en trabajito.com.bo</a>',
+      '🤖 <i>Sin puntaje todavía</i>',
+      '',
+      '🗓 <i>Publicada el 01/03/2020</i>',
     ].join('\n');
+    const ANALYST_BUTTONS = [
+      'Ver el aviso en nexocorp.evaluar.com: https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
+      'Ver el aviso en trabajito.com.bo: https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
+    ];
 
     /** Both sources are watched and something was notified before. */
     async function watchBoth() {
@@ -467,7 +496,7 @@ describe('alerts with PostgreSQL', () => {
       await collectFrom(TRABAJITO, [analystTwin]);
       await check();
       expect(messages()).toHaveLength(1);
-      expect(messages()[0]).toMatch(/^📋 <b>2 vacantes abiertas/);
+      expect(messages()[0]).toMatch(/^📡 <b>2 vacantes para vos/);
       expect(messages()[0]).toContain(ANALYST_ITEM);
       const all = [
         'opening analyst accepted',
@@ -481,7 +510,7 @@ describe('alerts with PostgreSQL', () => {
       expect(telegram).toHaveBeenCalledTimes(1);
     });
 
-    it('has one message with both links when it is found together', async () => {
+    it('has one message with both buttons when it is found together', async () => {
       await watchBoth();
       await collectFrom(NEXOCORP, [cashier, analyst]);
       await collectFrom(TRABAJITO, [cashier, analystTwin]);
@@ -489,6 +518,7 @@ describe('alerts with PostgreSQL', () => {
       await check();
       await check();
       expect(messages()).toEqual([ANALYST_MESSAGE]);
+      expect(buttons()).toEqual([ANALYST_BUTTONS]);
       expect(logged).toEqual([
         expect.stringMatching(/^Alert sent: opening \d+\+\d+/),
       ]);
@@ -525,7 +555,7 @@ describe('alerts with PostgreSQL', () => {
       await check();
       await check();
       expect(messages()).toHaveLength(2);
-      expect(messages()[1]).toMatch(/^📋 <b>1 vacante abierta/);
+      expect(messages()[1]).toMatch(/^📡 <b>1 vacante para vos/);
       expect(messages()[1]).toContain('Desarrollador de Software N3W1');
       expect((await saved()).toSorted()).toEqual([
         'opening K62Y repeated',
@@ -553,7 +583,7 @@ describe('alerts with PostgreSQL', () => {
       await check();
       expect(messages()).toHaveLength(2);
       expect(messages()[1]).toContain('🏢 Farmacorp');
-      expect(messages()[1]).not.toContain('nexocorp.evaluar.com');
+      expect(buttons()[1]).toEqual([ANALYST_BUTTONS[1]]);
       expect((await saved()).toSorted()).toEqual([
         'opening K62Y accepted',
         'opening analyst accepted',
@@ -571,6 +601,7 @@ describe('alerts with PostgreSQL', () => {
       await collectFrom(TRABAJITO, [cashier, analystTwin]);
       await check();
       expect(messages().slice(1)).toEqual([ANALYST_MESSAGE]);
+      expect(buttons().slice(1)).toEqual([ANALYST_BUTTONS]);
       expect(await saved()).toHaveLength(2);
     });
 
@@ -638,7 +669,7 @@ describe('alerts with PostgreSQL', () => {
     }
 
     const titles = () => messages().map((text) => text.split('\n')[0]);
-    const DOWN = '⚠️ <b>Una fuente de vacantes tiene problemas</b>';
+    const DOWN = '🔌 <b>Una fuente de vacantes tiene problemas</b>';
     const RECOVERED = '✅ <b>Una fuente de vacantes ya no tiene problemas</b>';
 
     it('warns once about the sources that went down, and once when they recover', async () => {
@@ -651,12 +682,15 @@ describe('alerts with PostgreSQL', () => {
       await check();
       expect(messages()).toEqual([
         [
-          '⚠️ <b>2 fuentes de vacantes tienen problemas</b>',
+          '🔌 <b>2 fuentes de vacantes tienen problemas</b>',
           '',
-          '• source:a.example.com: falla al revisarla (desde el 10/03/2026 07:00)',
-          '• source:b.example.com: de pronto no muestra ninguna vacante (desde el 10/03/2026 11:05)',
+          '<blockquote><b>source:a.example.com</b>',
+          'Falla al revisarla, desde el 10/03/2026 07:00',
           '',
-          'Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.',
+          '<b>source:b.example.com</b>',
+          'De pronto no muestra ninguna vacante, desde el 10/03/2026 11:05</blockquote>',
+          '',
+          '<i>Mientras tanto pueden faltarte sus vacantes nuevas. Habrá otro aviso cuando se solucione.</i>',
         ].join('\n'),
       ]);
       const warned = [
@@ -682,8 +716,11 @@ describe('alerts with PostgreSQL', () => {
         [
           '✅ <b>2 fuentes de vacantes ya no tienen problemas</b>',
           '',
-          '• source:a.example.com: volvió a funcionar',
-          '• source:b.example.com: volvió a funcionar',
+          '<blockquote><b>source:a.example.com</b>',
+          'Volvió a funcionar',
+          '',
+          '<b>source:b.example.com</b>',
+          'Volvió a funcionar</blockquote>',
         ].join('\n'),
       ]);
       expect(await savedSources()).toEqual([
@@ -737,7 +774,8 @@ describe('alerts with PostgreSQL', () => {
         [
           RECOVERED,
           '',
-          '• source:a.example.com: responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
+          '<blockquote><b>source:a.example.com</b>',
+          'Responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas</blockquote>',
         ].join('\n'),
       );
     });

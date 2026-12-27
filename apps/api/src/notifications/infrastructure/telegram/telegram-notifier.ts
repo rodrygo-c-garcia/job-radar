@@ -4,7 +4,7 @@ import type {
   Notifier,
 } from '../../application/ports/notifier.port.js';
 import type { Alert } from '../../domain/alert.js';
-import { toTelegramMessage } from './telegram-message.js';
+import { type TelegramButton, toTelegramMessage } from './telegram-message.js';
 
 const TIMEOUT_MS = 10_000;
 /** After a timeout the message may have arrived, so it is not repeated soon. */
@@ -28,6 +28,12 @@ const answerSchema = z.object({
 
 type Answer = z.infer<typeof answerSchema>;
 
+interface Attempt {
+  delivery: Delivery;
+  /** The text may be right, so it can go out without them. */
+  areButtonsRefused: boolean;
+}
+
 /**
  * Sends the alerts to one chat through a Telegram bot. The address of a request
  * has the token, and an error of `fetch` can have the address, so no original
@@ -46,12 +52,26 @@ export class TelegramNotifier implements Notifier {
   }
 
   async send(alert: Alert): Promise<Delivery> {
+    const { text, buttons, textWithLinks } = toTelegramMessage(alert);
+    const first = await this.attempt(text, buttons);
+    if (buttons.length === 0 || !first.areButtonsRefused) return first.delivery;
+    const second = await this.attempt(textWithLinks, []);
+    return second.delivery;
+  }
+
+  private async attempt(
+    text: string,
+    buttons: readonly TelegramButton[],
+  ): Promise<Attempt> {
     const { token, chatId } = this.settings;
     const body = JSON.stringify({
       chat_id: chatId,
-      text: toTelegramMessage(alert),
+      text,
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
+      ...(buttons.length > 0 && {
+        reply_markup: { inline_keyboard: buttons.map((button) => [button]) },
+      }),
     });
     let status: number | undefined;
     let answer: string;
@@ -70,10 +90,16 @@ export class TelegramNotifier implements Notifier {
       answer = await response.text();
     } catch (error) {
       // Telegram said yes, and only the rest of its answer was lost.
-      if (status === 200) return { status: 'accepted' };
-      return networkFailure(error);
+      const delivery: Delivery =
+        status === 200 ? { status: 'accepted' } : networkFailure(error);
+      return { delivery, areButtonsRefused: false };
     }
-    return this.toDelivery(status, parseAnswer(answer));
+    const parsed = parseAnswer(answer);
+    return {
+      delivery: this.toDelivery(status, parsed),
+      areButtonsRefused:
+        status === 400 && isAboutButtons(parsed?.description ?? ''),
+    };
   }
 
   private toDelivery(status: number, answer: Answer | null): Delivery {
@@ -116,6 +142,18 @@ function failed(reason: string): Delivery {
  */
 function isAboutContent(description: string): boolean {
   return /parse entities|message is too long|text is empty/i.test(description);
+}
+
+/**
+ * Such as BUTTON_URL_INVALID. Any problem that is not of the text or of the chat
+ * counts, also an unknown one, so an alert never waits for ever for its button.
+ */
+function isAboutButtons(description: string): boolean {
+  return (
+    description !== '' &&
+    !isAboutContent(description) &&
+    !isAboutChat(description)
+  );
 }
 
 function isAboutChat(description: string): boolean {

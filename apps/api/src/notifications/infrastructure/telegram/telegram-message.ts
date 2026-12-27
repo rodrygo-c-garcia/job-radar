@@ -14,9 +14,11 @@ import {
 
 /**
  * Telegram counts the characters without the markup. This counts them all, so
- * a message always fits and its links stay far below any other limit.
+ * a message always fits.
  */
 const MAX_LENGTH = 4096;
+/** Each bold, italic, link or quote is one. Telegram ignores the ones after. */
+const MAX_ENTITIES = 100;
 /** Room for the line that says how many do not fit in a list. */
 const REST_LENGTH = 60;
 
@@ -47,91 +49,164 @@ const GROUPS: Record<
   ...TOPICS,
 };
 
-/** The text of an alert, in the HTML that Telegram understands. */
-export function toTelegramMessage(alert: Alert): string {
+/** A button under the message that opens an address. Its text is not HTML. */
+export interface TelegramButton {
+  text: string;
+  url: string;
+}
+
+/** An alert, in the HTML that Telegram understands. */
+export interface TelegramMessage {
+  text: string;
+  /** One row for each one. */
+  buttons: TelegramButton[];
+  /** The same text, to send without buttons: it has their links. */
+  textWithLinks: string;
+}
+
+export function toTelegramMessage(alert: Alert): TelegramMessage {
   switch (alert.kind) {
     case 'opening':
       return openingMessage(alert.openings[0]);
     case 'summary':
-      return summaryMessage(alert.openings);
+      return withoutButtons(summaryText(alert.openings));
     case 'source-down':
-      return downMessage(alert.sources);
+      return withoutButtons(downText(alert.sources));
     case 'source-recovered':
-      return recoveredMessage(alert.sources);
+      return withoutButtons(recoveredText(alert.sources));
   }
 }
 
-function openingMessage(opening: AlertedOpening): string {
+function withoutButtons(text: string): TelegramMessage {
+  return { text, buttons: [], textWithLinks: text };
+}
+
+function openingMessage(opening: AlertedOpening): TelegramMessage {
+  const text = openingText(opening);
+  // One for each source that publishes the job.
+  const links = [opening, ...opening.twins].map(({ url }) => ({
+    url,
+    button: toButton(url),
+  }));
+  return {
+    text: withLinks(
+      text,
+      links.filter(({ button }) => !button).map(({ url }) => url),
+    ),
+    buttons: links.flatMap(({ button }) => button ?? []),
+    textWithLinks: withLinks(
+      text,
+      links.map(({ url }) => url),
+    ),
+  };
+}
+
+/** Null when Telegram would refuse the address. */
+function toButton(url: string): TelegramButton | null {
+  const address = URL.parse(url);
+  if (!address || !/^https?:$/.test(address.protocol)) return null;
+  const site = cut(siteOf(url), IN_LIST.other);
+  return { text: `Ver el aviso en ${site}`, url: address.href };
+}
+
+/** With a line for each address at the end, if it fits. */
+function withLinks(text: string, urls: readonly string[]): string {
+  let whole = text;
+  let start = '\n\n';
+  for (const url of urls) {
+    const site = toHtml(siteOf(url), IN_LIST.other);
+    const next = `${whole}${start}🔗 ${link(url, `Ver en ${site}`)}`;
+    if (!fits(next)) continue;
+    whole = next;
+    start = '\n';
+  }
+  return whole;
+}
+
+function openingText(opening: AlertedOpening): string {
+  const { match, closes } = opening;
   const company = toHtml(opening.company, ALONE.other);
   const city = toHtml(opening.city, ALONE.other);
-  const title = toHtml(opening.title, ALONE.title);
-  const { match } = opening;
   const topic = TOPICS[opening.topic];
-  const closes = opening.closes && ` · ⏳ Cierra ${closingDay(opening.closes)}`;
-  // One for each source that publishes the job.
-  const links = [opening, ...opening.twins].map(
-    ({ url }) => `🔗 ${link(url, `Ver en ${siteOf(url)}`)}`,
-  );
-  return [
-    match ? `${scoreLine(match)}\n<b>${title}</b>` : `🆕 <b>${title}</b>`,
-    company && `🏢 ${company}`,
-    city && `📍 ${city}`,
-    !match && `${topic.emoji} ${topic.name}`,
-    `📅 Publicada el ${opening.postedOn}${closes ?? ''}`,
-    match ? matchLines(match) : `${WITHOUT_SCORE.emoji} ${WITHOUT_SCORE.name}`,
-    `\n${links.join('\n')}`,
-  ]
-    .filter(Boolean)
-    .join('\n');
+  return joinBlocks([
+    match ? scoreLine(match) : '🆕 <b>VACANTE NUEVA</b>',
+    joinLines([
+      `<b>${toHtml(opening.title, ALONE.title)}</b>`,
+      company && `🏢 ${company}`,
+      city && `📍 ${city}`,
+      !match && `${topic.emoji} ${topic.name}`,
+      closes && `⏳ Cierra ${closingDay(closes)}`,
+    ]),
+    ...(match
+      ? matchBlocks(match)
+      : [`${WITHOUT_SCORE.emoji} <i>${WITHOUT_SCORE.name}</i>`]),
+    `🗓 <i>Publicada el ${opening.postedOn}</i>`,
+  ]);
 }
 
 function scoreLine({ score, level }: AlertedMatch): string {
   const { emoji, name } = LEVELS[level];
-  return `${emoji} <b>${score} · ${name}</b>`;
+  return `${emoji} <b>${score} · ${name.toUpperCase()}</b>`;
 }
 
-/** How the job fits him, after an empty line. Empty without anything to say. */
-function matchLines(match: AlertedMatch): string {
+/** How the job fits him. A block is empty without anything to say. */
+function matchBlocks(match: AlertedMatch): string[] {
   const { requirement, warning, reason } = OF_MATCH;
-  const met = match.met.map((text) => toHtml(text, requirement)).join(', ');
-  const missing = match.missing
-    .map(
-      ({ text, isDesirable }) =>
-        toHtml(text, requirement) + (isDesirable ? ' (deseable)' : ''),
-    )
-    .join(', ');
-  const brakes = match.brakes.map((text) => toHtml(text, warning)).join(' · ');
-  const warnings = match.warnings
-    .map((text) => toHtml(text, warning))
-    .join(' · ');
   const why = toHtml(match.reason, reason);
-  const lines = [
-    met && `✅ Cumplís: ${met}`,
-    missing && `⚠️ Te falta: ${missing}`,
-    brakes && `✋ ${brakes}`,
-    warnings && `👀 Tené en cuenta: ${warnings}`,
-    why && `💬 ${why}`,
-  ].filter(Boolean);
-  return lines.length > 0 ? `\n${lines.join('\n')}` : '';
+  return [
+    quotedList(
+      '✅ <b>Cumplís</b>',
+      match.met.map((text) => toHtml(text, requirement)),
+    ),
+    quotedList(
+      '🧩 <b>Te falta</b>',
+      match.missing.map(
+        ({ text, isDesirable }) =>
+          toHtml(text, requirement) + (isDesirable ? ' <i>(deseable)</i>' : ''),
+      ),
+    ),
+    joinLines(match.brakes.map((text) => `✋ ${toHtml(text, warning)}`)),
+    quotedList(
+      '👀 <b>Tené en cuenta</b>',
+      match.warnings.map((text) => toHtml(text, warning)),
+    ),
+    why && `💬 <i>${why}</i>`,
+  ];
+}
+
+/** The items are already escaped. */
+function quotedList(title: string, items: readonly string[]): string {
+  if (items.length === 0) return '';
+  const lines = items.map((item) => `• ${item}`);
+  return `${title}\n<blockquote>${joinLines(lines)}</blockquote>`;
+}
+
+type Part = string | false | null;
+
+/** Without the empty ones. */
+function joinLines(lines: readonly Part[]): string {
+  return lines.filter(Boolean).join('\n');
+}
+
+/** With an empty line between them, and without the empty ones. */
+function joinBlocks(blocks: readonly Part[]): string {
+  return blocks.filter(Boolean).join('\n\n');
 }
 
 function closingDay({ on, daysLeft }: ClosingDay): string {
-  return nearDay(daysLeft) ?? `el ${on} (faltan ${daysLeft} días)`;
+  return nearDay(daysLeft) ?? `<b>el ${on}</b>, en ${daysLeft} días`;
 }
 
 /** Null when the day is not so near that it has a name. */
 function nearDay(daysLeft: number): string | null {
-  if (daysLeft === 0) return 'HOY';
-  return daysLeft === 1 ? 'mañana' : null;
+  if (daysLeft === 0) return '<b>HOY</b>';
+  return daysLeft === 1 ? '<b>mañana</b>' : null;
 }
 
-function summaryMessage(openings: readonly AlertedOpening[]): string {
+function summaryText(openings: readonly AlertedOpening[]): string {
   const count = openings.length;
-  return listMessage(
-    '📋',
-    count === 1
-      ? '1 vacante abierta para vos'
-      : `${count} vacantes abiertas para vos`,
+  return listText(
+    `📡 <b>${count === 1 ? '1 vacante' : `${count} vacantes`} para vos</b>`,
     // The urgent ones go first, so they are never the ones that do not fit.
     groupSummary(openings).map((group) => {
       const { emoji, name } = GROUPS[group.name];
@@ -140,41 +215,49 @@ function summaryMessage(openings: readonly AlertedOpening[]): string {
         items: group.openings.map(summaryItem),
       };
     }),
+    'Tocá un título para abrir el aviso.',
   );
 }
 
-/** The score and the title, and a second line with the rest. */
+/** The score and the title, and then a line for each kind of detail. */
 function summaryItem(opening: AlertedOpening): string {
   const { closes, match, twins } = opening;
-  const others = twins.map(({ url }) => link(url, siteOf(url))).join(' y ');
-  const details = [
-    toHtml(opening.company, IN_LIST.other),
-    toHtml(opening.city, IN_LIST.other),
-    closes && `cierra ${nearDay(closes.daysLeft) ?? closes.on}`,
-    others && `también en ${others}`,
-  ]
+  const place = [opening.company, opening.city]
+    .map((text) => toHtml(text, IN_LIST.other))
     .filter(Boolean)
     .join(' · ');
-  const score = match ? `${match.score} · ` : '';
-  const title = score + link(opening.url, toHtml(opening.title, IN_LIST.title));
-  return details ? `${title}\n   ${details}` : title;
+  const brakes = match?.brakes
+    .map((text) => toHtml(text, OF_MATCH.warning))
+    .join(' · ');
+  const others = twins
+    .map(({ url }) => link(url, toHtml(siteOf(url), IN_LIST.other)))
+    .join(' y ');
+  const score = match ? `<b>${match.score}</b> · ` : '';
+  return joinLines([
+    score + link(opening.url, toHtml(opening.title, IN_LIST.title)),
+    place,
+    closes && `⏳ Cierra ${nearDay(closes.daysLeft) ?? `el ${closes.on}`}`,
+    !!brakes && `✋ ${brakes}`,
+    others && `🔗 También en ${others}`,
+  ]);
 }
 
-function downMessage(sources: readonly DownSource[]): string {
+function downText(sources: readonly DownSource[]): string {
   const count = sources.length;
-  return listMessage(
-    '⚠️',
+  const title =
     count === 1
       ? 'Una fuente de vacantes tiene problemas'
-      : `${count} fuentes de vacantes tienen problemas`,
+      : `${count} fuentes de vacantes tienen problemas`;
+  return listText(
+    `🔌 <b>${title}</b>`,
     [
       {
         items: sources.map(({ name, since, problem }) => {
           const what =
             problem === 'empty'
-              ? 'de pronto no muestra ninguna vacante'
-              : 'falla al revisarla';
-          return `${toHtml(name, IN_LIST.other)}: ${what} (desde el ${since})`;
+              ? 'De pronto no muestra ninguna vacante'
+              : 'Falla al revisarla';
+          return sourceItem(name, `${what}, desde el ${since}`);
         }),
       },
     ],
@@ -182,24 +265,28 @@ function downMessage(sources: readonly DownSource[]): string {
   );
 }
 
-function recoveredMessage(sources: readonly RecoveredSource[]): string {
+function recoveredText(sources: readonly RecoveredSource[]): string {
   const count = sources.length;
-  return listMessage(
-    '✅',
+  const title =
     count === 1
       ? 'Una fuente de vacantes ya no tiene problemas'
-      : `${count} fuentes de vacantes ya no tienen problemas`,
-    [
-      {
-        items: sources.map(({ name, hasOpenings }) => {
-          const what = hasOpenings
-            ? 'volvió a funcionar'
-            : 'responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas';
-          return `${toHtml(name, IN_LIST.other)}: ${what}`;
-        }),
-      },
-    ],
-  );
+      : `${count} fuentes de vacantes ya no tienen problemas`;
+  return listText(`✅ <b>${title}</b>`, [
+    {
+      items: sources.map(({ name, hasOpenings }) =>
+        sourceItem(
+          name,
+          hasOpenings
+            ? 'Volvió a funcionar'
+            : 'Responde sin ninguna vacante, y ya se toma como cierto. Las que tenía guardadas quedan cerradas',
+        ),
+      ),
+    },
+  ]);
+}
+
+function sourceItem(name: string, what: string): string {
+  return `<b>${toHtml(name, IN_LIST.other)}</b>\n${what}`;
 }
 
 interface ListGroup {
@@ -208,40 +295,47 @@ interface ListGroup {
 }
 
 /**
- * With as many items as fit, the first ones first, and no group without them.
- * Every text is already escaped.
+ * A quote for each group, with as many items as fit, the first ones first, and
+ * no group without them. Every text is already escaped.
  */
-function listMessage(
-  emoji: string,
+function listText(
   title: string,
   groups: readonly ListGroup[],
   ending?: string,
 ): string {
-  const end = ending ? `\n\n${ending}` : '';
-  const maxLength = MAX_LENGTH - REST_LENGTH - end.length;
-  let text = `${emoji} <b>${title}</b>`;
+  const end = ending ? `\n\n<i>${ending}</i>` : '';
+  let text = title;
   let rest = 0;
   for (const group of groups) {
-    let start = group.title ? `\n\n${group.title}\n` : '\n\n';
+    let start = `\n\n${group.title ? `${group.title}\n` : ''}<blockquote>`;
+    let close = '';
     for (const item of group.items) {
-      const next = `${text}${start}• ${item}`;
-      if (next.length <= maxLength) {
+      const next = `${text}${start}${item}`;
+      // The quote is closed before it is measured, so it never stays open.
+      if (fits(`${next}</blockquote>${end}`, MAX_LENGTH - REST_LENGTH)) {
         text = next;
-        start = '\n';
+        start = '\n\n';
+        close = '</blockquote>';
       } else {
         rest++;
       }
     }
+    text += close;
   }
   if (rest === 0) return text + end;
   const verb = rest === 1 ? 'entra' : 'entran';
   return `${text}\n\n… y ${rest} más que no ${verb} en este mensaje${end}`;
 }
 
-/** Such as trabajito.com.bo, escaped, to tell apart the links of one job. */
+function fits(html: string, maxLength = MAX_LENGTH): boolean {
+  // Every text is escaped, so each < starts a tag.
+  const entities = html.match(/<[a-z]/g)?.length ?? 0;
+  return html.length <= maxLength && entities <= MAX_ENTITIES;
+}
+
+/** Such as trabajito.com.bo, to tell apart the links of one job. */
 function siteOf(url: string): string {
-  const site = URL.parse(url)?.hostname.replace(/^www\./, '') ?? url;
-  return toHtml(site, IN_LIST.other);
+  return URL.parse(url)?.hostname.replace(/^www\./, '') || url;
 }
 
 /** `html` is already escaped. */
@@ -251,13 +345,21 @@ function link(url: string, html: string): string {
 
 /** In one line, escaped, and cut when it is longer than `maxLength`. */
 function toHtml(text: string, maxLength: number): string {
-  const line = text.replace(/\s+/g, ' ').trim();
-  const whole = escape(line);
+  return cut(text.replace(/\s+/g, ' ').trim(), maxLength, escape);
+}
+
+/** `write` is how each character is written, which can make it longer. */
+function cut(
+  text: string,
+  maxLength: number,
+  write = (part: string) => part,
+): string {
+  const whole = write(text);
   if (whole.length <= maxLength) return whole;
   let start = '';
   // By character, so neither an emoji nor an escaped one is cut in two.
-  for (const character of line) {
-    const next = start + escape(character);
+  for (const character of text) {
+    const next = start + write(character);
     if (next.length >= maxLength) break;
     start = next;
   }
