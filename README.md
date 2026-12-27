@@ -64,7 +64,7 @@ In these sites, except Indatta, the list has just said that a job is open, so a 
 
 - **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
 - **A remote job of another country is left out** only when its place or title say so by themselves, as "Remote - Mexico" or "Bogotá, Colombia", and do not name Bolivia, LATAM, South America or the world too.
-- **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina".
+- **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina". Then the AI reads it, and [the score](#how-an-opening-is-scored) of a job that cannot be done from here stays low: it is kept with its reason, without an alert.
 - **A street is not a city:** "Av. Warnes, La Paz" is La Paz. "Zona Santa Cruz" and "C/ España, Cochabamba" are his cities.
 
 The list is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.
@@ -150,7 +150,7 @@ What arrives about open development, data or AI openings in [an accepted place](
   🟡 60 · Podés intentar
   Desarrollador Backend Senior
   🏢 Empresa Inventada
-  📍 Cochabamba
+  📍 Cochabamba, Híbrido
   📅 Publicada el 02/12 · ⏳ Cierra el 02/01 (faltan 7 días)
 
   ✅ Cumplís: Java, Spring Boot, PostgreSQL
@@ -162,7 +162,7 @@ What arrives about open development, data or AI openings in [an accepted place](
   🔗 Ver en trabajito.com.bo
   ```
 
-  It starts with 🟢 and "Aplicá ya" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. Each line is there only if it has something to say.
+  It starts with 🟢 and "Aplicá ya" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line is there only if it has something to say.
 
 - **One message without a score** when the analysis is off, or could not read the opening in time:
 
@@ -317,7 +317,9 @@ Each request has one opening:
 - **Not sent:** the `note`, `neverSend` and `url` of the private files, the address and dates of the opening, and any other opening.
 - **Not kept as history:** each request asks Google not to store it (`store: false`), which it does by default. The terms of its paid tier say what else it can keep.
 
-The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a requirement that asks only for technologies that are not confirmed, or only planned, is missing, and one that asks for them together with something else is met in part at most. When they are alternatives or examples, as in "Java o C#", what the AI says stays. What has no evidence is missing too. The key, the profile and the answer are never in an error.
+The text of an opening is written by strangers, so it goes apart, marked as data, and the model has no tools. Its answer must have the exact shape of a reading. Then the code can correct it with the profile: a requirement that asks only for technologies that are not confirmed, or only planned, is missing, and one that asks for them together with something else is met in part at most. When they are alternatives or examples, as in "Java o C#", what the AI says stays. What has no evidence is missing too.
+
+How a job is done (remote, hybrid or on site) and whether it can be done from Bolivia need the words of the posting that say it: without them, or with words that are not in its title, place or description, it is not known. A reason or a warning that says where the candidate lives is not shown, because the profile does not have it. The key, the profile and the answer are never in an error.
 
 ### Which openings, and when
 
@@ -325,6 +327,7 @@ The API looks every minute for open development, data or AI openings in [an acce
 
 - **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
 - **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
+- **Once more for the ones that do not say the place.** The analyses made before the AI said how and from where a job can be done are asked again, one request for each open job, and the log says how many. Until the new one arrives, or if the AI fails, the old one stays as it was, with its score. The closed ones are not asked.
 - **The alerts wait for it,** up to 30 minutes. [What arrives](#get-the-alerts-on-telegram) explains it.
 
 ### Its limits
@@ -374,12 +377,15 @@ The AI does not give the score. It reads what a job asks for and says what the c
 
 **Brakes.** Some things matter more than the sum, so they set the highest score that a job can have. The lowest one wins:
 
-| Brake                                                                   | At most |
-| ----------------------------------------------------------------------- | ------- |
-| The main technology of the job is missing                               | 45      |
-| An internship that is not paid, or does not say it. A paid one has none | 45      |
-| 2 or more years short, or senior or lead when no years are given        | 60      |
-| The job names no technology, so there is nothing to compare             | 70      |
+| Brake                                                                                               | At most |
+| --------------------------------------------------------------------------------------------------- | ------- |
+| It cannot be done from Bolivia, or it asks to go to an office out of [his cities](#accepted-places) | 45      |
+| The main technology of the job is missing                                                           | 45      |
+| An internship that is not paid, or does not say it. A paid one has none                             | 45      |
+| 2 or more years short, or senior or lead when no years are given                                    | 60      |
+| The job names no technology, so there is nothing to compare                                         | 70      |
+
+The AI says how and from where the job is done, and the code decides with the list of [accepted places](#accepted-places). In his cities the first brake never acts, and what the posting does not say is never a limit.
 
 **Levels.** 75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert.
 
@@ -404,7 +410,7 @@ The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http
 - **The cover** says how many jobs there are to apply to now, which ones close today, when the sites were last read and when they will be again. The logo goes back to it.
 - **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the ones that close within 14 days, and a radar with every open analyzed job, nearer to the center with a better score.
 - **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters.
-- **The detail** explains a score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
+- **The detail** explains a score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
 - **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
 - **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, and goes back alone if it could not be saved. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
 - **"Fuentes"** has each site with its state, its last and next read and what it found. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](#see-and-control-the-sources).
@@ -430,12 +436,13 @@ Two read-only endpoints answer in JSON, like the ones of the openings. They have
 
 Both have these fields to compare and group the jobs:
 
-| Field               | Content                                                                                              |
-| ------------------- | ---------------------------------------------------------------------------------------------------- |
-| `brakes`            | The [brakes](#how-an-opening-is-scored) that lowered the score, as `{name, limit}`, the lowest first |
-| `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                              |
-| `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)        |
-| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one         |
+| Field               | Content                                                                                                                                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `brakes`            | The [brakes](#how-an-opening-is-scored) that lowered the score, as `{name, limit}`, the lowest first                                                                                                                                                                   |
+| `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                                                                                                                                                                                                |
+| `workplace`         | How and from where it can be done, as `{mode, fromBolivia, evidence}`, or null in an analysis made before the AI said it. `mode` is `remote`, `hybrid`, `on-site` or `unknown`, `fromBolivia` is `yes`, `no` or `unknown`, and `evidence` has the words of the posting |
+| `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)                                                                                                                                                                          |
+| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one                                                                                                                                                                           |
 
 - **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
 - **A job in several sources is one item:** its newest posting, with the others in `sameJob`. The `total` and the pages count jobs. The detail works with the id of any of them, and answers with the posting that was asked for.
