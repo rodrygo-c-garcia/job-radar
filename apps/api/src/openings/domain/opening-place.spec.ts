@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   findAcceptedCities,
+  findMainCities,
   isAcceptedPlace,
   type OpeningPlace,
 } from './opening-place.js';
@@ -181,5 +182,31 @@ describe('findAcceptedCities', () => {
     ['La Paz', []],
   ])('finds in "%s" %j', (location, expected) => {
     expect(findAcceptedCities({ location, country: 'BO' })).toEqual(expected);
+  });
+});
+
+describe('findMainCities', () => {
+  it.each([
+    ['SANTA CRUZ DE LA SIERRA', ['Santa Cruz']],
+    ['Montero', ['Santa Cruz']],
+    ['Warnes, Santa Cruz', ['Santa Cruz']],
+    ['Warnes, Santa Cruz de la Sierra', ['Santa Cruz']],
+    ['Montero / Warnes', ['Santa Cruz']],
+    ['Quillacollo', ['Cochabamba']],
+    ['Sacaba, Cochabamba', ['Cochabamba']],
+    ['Santa Cruz / Cochabamba', ['Santa Cruz', 'Cochabamba']],
+    ['Quillacollo o Montero', ['Santa Cruz', 'Cochabamba']],
+    ['La Paz / Montero', ['Santa Cruz']],
+    ['La Paz', []],
+    ['LATAM', []],
+    ['', []],
+    ['Vinto, Oruro', []],
+    ['Av. Warnes, La Paz', []],
+  ])('puts "%s" in %j', (location, expected) => {
+    expect(findMainCities({ location, country: 'BO' })).toEqual(expected);
+  });
+
+  it('is not fooled by the same name in another country', () => {
+    expect(findMainCities({ location: 'Montero', country: 'MX' })).toEqual([]);
   });
 });

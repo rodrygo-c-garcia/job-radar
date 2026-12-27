@@ -1,4 +1,5 @@
 import type { MarkStatus } from '../../openings/application/opening-mark.js';
+import { findMainCities } from '../../openings/application/place-names.js';
 import type { ListedOpening } from '../../openings/application/ports/opening-reader.port.js';
 import type { SameJobLink } from '../../openings/application/same-job.js';
 import type { ExplainedAnalysis } from '../application/use-cases/get-analysis.use-case.js';
@@ -25,6 +26,8 @@ export interface OpeningSummary {
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
+  /** As in `GET /openings`: Montero is Santa Cruz. */
+  acceptedCities: string[];
   status: 'open' | 'closed';
 }
 
@@ -137,6 +140,7 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,
+    acceptedCities: findMainCities(opening),
     status: opening.closedAt === null ? 'open' : 'closed',
   };
 }

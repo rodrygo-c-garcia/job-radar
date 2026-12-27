@@ -2,6 +2,7 @@ import type {
   ListedOpening,
   StoredOpening,
 } from '../application/ports/opening-reader.port.js';
+import { findMainCities } from '../application/place-names.js';
 import type { SameJobLink } from '../application/same-job.js';
 import type { OpeningMark } from '../domain/opening-mark.js';
 
@@ -27,6 +28,8 @@ export interface OpeningItem {
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
+  /** His main cities that the place belongs to: Montero is Santa Cruz. */
+  acceptedCities: string[];
   status: 'open' | 'closed';
   firstSeenAt: string;
   closedAt: string | null;
@@ -70,6 +73,7 @@ export function toItem(
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,
+    acceptedCities: findMainCities(opening),
     status: opening.closedAt === null ? 'open' : 'closed',
     firstSeenAt: opening.firstSeenAt.toISOString(),
     closedAt: opening.closedAt?.toISOString() ?? null,

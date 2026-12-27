@@ -297,6 +297,7 @@ describe('analyses API', () => {
               closesAt: '2026-04-02T03:59:59.000Z',
               topic: 'development',
               acceptedPlace: true,
+              acceptedCities: ['Cochabamba'],
               status: 'open',
             },
             mark: { status: 'new', reason: null, changedAt: null },

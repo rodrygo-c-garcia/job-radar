@@ -7,7 +7,11 @@ const now = new Date('2026-12-26T19:00:00.000Z');
 describe('filterJobs', () => {
   const jobs = [
     aJob(1, 90, { title: 'PROGRAMACIÓN WEB', company: 'Nimbo Labs' }),
-    aJob(2, 80, { title: 'Desarrollador Java', location: 'COCHABAMBA' }),
+    aJob(2, 80, {
+      title: 'Desarrollador Java',
+      location: 'COCHABAMBA',
+      acceptedCities: ['Cochabamba'],
+    }),
     aJob(3, null, { title: 'Analista', company: 'Compañía del Valle' }),
   ];
   const idsOf = (text: string, place: 'cochabamba' | null = null) =>

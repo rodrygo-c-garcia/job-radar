@@ -4,7 +4,10 @@ import { toPlain } from '../../shared/domain/plain-text';
 
 const REMOTE = 'Remoto';
 
-/** The values of `lugar` in the URL, with their names. */
+/**
+ * The values of `lugar` in the URL, with their names. The cities have the ones
+ * of `acceptedCities`.
+ */
 export const PLACES = [
   { value: 'santa-cruz', name: 'Santa Cruz' },
   { value: 'cochabamba', name: 'Cochabamba' },
@@ -13,7 +16,10 @@ export const PLACES = [
 
 export type Place = (typeof PLACES)[number]['value'];
 
-type WithPlace = Pick<Opening, 'location' | 'remote' | 'acceptedPlace'>;
+type WithPlace = Pick<
+  Opening,
+  'location' | 'remote' | 'acceptedPlace' | 'acceptedCities'
+>;
 
 /** The values of `mode` that say something. */
 const MODES = new Map([
@@ -30,20 +36,22 @@ export function readPlace(value: string | undefined): Place | null {
 export function isInPlace(opening: WithPlace, place: Place | null): boolean {
   if (place === null) return true;
   if (place === 'remoto') return isRemote(opening);
-  return namesCity(opening.location, place);
+  return PLACES.some(
+    ({ value, name }) =>
+      value === place && opening.acceptedCities.includes(name),
+  );
 }
 
 /**
- * `remote` is only what the source marks. The API also accepts a job of another
- * city when its text says that it is remote, and that is the only way for it to
- * be accepted.
+ * `remote` is only what the source marks. The API also accepts a job out of his
+ * cities when its text says that it is remote, and that is the only way for it
+ * to be accepted.
  */
 export function isRemote(opening: WithPlace): boolean {
-  if (opening.remote) return true;
-  const isInCity = PLACES.some(
-    ({ value }) => value !== 'remoto' && namesCity(opening.location, value),
+  return (
+    opening.remote ||
+    (opening.acceptedPlace && opening.acceptedCities.length === 0)
   );
-  return opening.acceptedPlace && !isInCity;
 }
 
 /** What the AI read in the posting wins over the mark of the site. */
@@ -71,8 +79,4 @@ export function placeText(
   const mode = modeOf(opening, workplace);
   if (!mode || toPlain(location).includes(toPlain(mode))) return location;
   return location ? `${location}, ${mode}` : mode;
-}
-
-function namesCity(location: string, city: Exclude<Place, 'remoto'>): boolean {
-  return toPlain(location).includes(city.replace('-', ' '));
 }
