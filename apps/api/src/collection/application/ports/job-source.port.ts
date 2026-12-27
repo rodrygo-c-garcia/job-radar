@@ -27,6 +27,8 @@ export interface JobSource {
   readonly id: string;
   /** For people, such as the address of its site. */
   readonly name: string;
+  /** The page of its jobs for people, when it is not `https://<name>`. */
+  readonly url?: string;
 
   /**
    * Returns every open position of the source. Rejects with SourceReadError

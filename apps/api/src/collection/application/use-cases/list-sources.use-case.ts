@@ -15,6 +15,8 @@ export interface SourceStatus {
   id: string;
   /** For people. */
   name: string;
+  /** The page of its jobs, when it is not `https://<name>`. */
+  url?: string;
   enabled: boolean;
   /** Whatever its result, and also by hand. Null when it was never read. */
   lastRun: StoredRun | null;
@@ -31,7 +33,7 @@ export interface SourceStatus {
 /** Every source that the app knows, in the order it reads them. */
 export class ListSourcesUseCase {
   constructor(
-    private readonly sources: readonly Pick<JobSource, 'id' | 'name'>[],
+    private readonly sources: readonly Pick<JobSource, 'id' | 'name' | 'url'>[],
     private readonly reader: SourceReader,
     private readonly runs: SourceRunRepository,
     private readonly settings: SourceSettingRepository,
@@ -48,7 +50,7 @@ export class ListSourcesUseCase {
   }
 
   private toStatus(
-    { id, name }: Pick<JobSource, 'id' | 'name'>,
+    { id, name, url }: Pick<JobSource, 'id' | 'name' | 'url'>,
     setting: SourceSetting | undefined,
     runs: readonly StoredRun[],
   ): SourceStatus {
@@ -57,6 +59,7 @@ export class ListSourcesUseCase {
     return {
       id,
       name,
+      url,
       enabled,
       lastRun: runs.at(-1) ?? null,
       failingSince: incident?.startedAt ?? null,

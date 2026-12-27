@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createJobSources } from './job-sources.js';
 
 describe('createJobSources', () => {
-  it('has each company of evaluar.com and then Trabajito', () => {
+  it('has each company of evaluar.com, the software companies and then Trabajito', () => {
     // Creating a source does not read it.
     const sources = createJobSources({
       storedOpenings: { execute: () => Promise.resolve([]) },
@@ -29,6 +29,10 @@ describe('createJobSources', () => {
       'evaluar:tiendas3b',
       'evaluar:sofia',
       'evaluar:unifranz',
+      'assuresoft',
+      'workable:jalasoft',
+      'freshteam:tugerente',
+      'datec',
       'trabajito',
     ]);
   });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
+import { rendered, wordPressDate } from '../wordpress-list.js';
 
-const rendered = z.object({ rendered: z.string() });
 const flag = z.literal([0, 1]).transform((value) => value === 1);
 
 /**
@@ -10,11 +10,7 @@ const flag = z.literal([0, 1]).transform((value) => value === 1);
 export const jobListingsSchema = z.array(
   z.object({
     id: z.int(),
-    // WordPress sends it in UTC but without a zone.
-    date_gmt: z
-      .string()
-      .transform((value) => new Date(`${value}Z`))
-      .pipe(z.date()),
+    date_gmt: wordPressDate,
     link: z.url({ protocol: /^https?$/ }),
     title: rendered,
     content: rendered,

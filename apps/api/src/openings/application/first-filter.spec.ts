@@ -67,6 +67,22 @@ describe('applyFirstFilter', () => {
     );
   });
 
+  it('looks only at the title when the list has no place', () => {
+    const listed = { location: null, country: 'BO', remote: false };
+    expect(applyFirstFilter({ ...listed, title: 'Programador' })).toBe('pass');
+    expect(applyFirstFilter({ ...listed, title: 'Recepcionista' })).toBe(
+      'other-topic',
+    );
+  });
+
+  it('leaves out a remote job for another country', () => {
+    const listed = { title: 'Developer', country: 'BO', remote: true };
+    expect(applyFirstFilter({ ...listed, location: 'LATAM' })).toBe('pass');
+    expect(applyFirstFilter({ ...listed, location: 'Colombia' })).toBe(
+      'other-place',
+    );
+  });
+
   it('needs the country of an accepted city', () => {
     const developer = {
       title: 'desarrollador',

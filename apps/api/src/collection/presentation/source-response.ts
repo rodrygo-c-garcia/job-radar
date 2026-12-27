@@ -15,6 +15,8 @@ export interface LastRunResponse {
 export interface SourceResponse {
   id: string;
   name: string;
+  /** Only when its jobs are not in `https://<name>`. */
+  url?: string;
   enabled: boolean;
   lastRun: LastRunResponse | null;
   failingSince: string | null;
@@ -23,10 +25,11 @@ export interface SourceResponse {
 }
 
 export function toSource(source: SourceStatus): SourceResponse {
-  const { id, name, enabled, lastRun, isRunning } = source;
+  const { id, name, url, enabled, lastRun, isRunning } = source;
   return {
     id,
     name,
+    url,
     enabled,
     lastRun: lastRun && {
       status: lastRun.status,

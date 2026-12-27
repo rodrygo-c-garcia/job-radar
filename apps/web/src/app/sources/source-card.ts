@@ -24,6 +24,9 @@ const STATE_ICONS: Record<StateKind, IconName> = {
   doubtful: 'alert',
 };
 
+/** The sites with jobs of many companies. Each other one is of a company. */
+const MANY_COMPANIES = ['trabajito'];
+
 /** One site: how it is, and what the user can do with it. */
 @Component({
   selector: 'app-source-card',
@@ -47,9 +50,12 @@ export class SourceCard {
     const dot = name.indexOf('.');
     return { site: name.slice(0, dot), domain: name.slice(dot) };
   });
-  /** In evaluar.com each company has its site. The others have many. */
+  protected readonly link = computed(() => {
+    const { name, url } = this.source();
+    return url ?? `https://${name}`;
+  });
   protected readonly siteIcon = computed<IconName>(() =>
-    this.source().name.endsWith('.evaluar.com') ? 'building' : 'globe',
+    MANY_COMPANIES.includes(this.source().id) ? 'globe' : 'building',
   );
   protected readonly state = computed(() => {
     const state = sourceState(this.source(), this.now());

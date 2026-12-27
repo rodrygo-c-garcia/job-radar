@@ -22,7 +22,7 @@ const REMOTE_JOB_PHRASES = [
 
 /** They say something only together with what is remote. */
 const REMOTE_WORDS = new Set(
-  'remoto remota remotamente hibrido hibrida remote remotely hybrid'.split(' '),
+  'remoto remota remotamente remote remotely'.split(' '),
 );
 
 /** "Trabajo remoto" describes the job. */
@@ -52,13 +52,15 @@ const LINK_WORDS = new Set([
   ),
   ...FULLY_WORDS,
   ...REMOTE_WORDS,
+  // "Modalidad híbrida o remota". Alone it is not remote.
+  ...'hibrido hibrida hybrid'.split(' '),
 ]);
 
 const DENIAL_WORDS = new Set('no ni sin not'.split(' '));
 /** Enough for "no ofrecemos la opción de trabajo remoto". */
 const DENIAL_REACH = 6;
 
-/** Whether the source or the text says that the job is remote or hybrid. */
+/** Whether the source or the text says that the job can be done remotely. */
 export function isRemoteWork(opening: RemoteWorkText): boolean {
   return (
     opening.remote ||

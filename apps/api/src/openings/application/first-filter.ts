@@ -5,7 +5,8 @@ import { mayBeSoftware } from '../domain/opening-topic.js';
 export interface ListedTitle {
   /** Words of the title. They can come mixed with others, as the company. */
   title: string;
-  location: string;
+  /** Null when the list does not say it, so only its page can tell. */
+  location: string | null;
   /** ISO 3166-1 alpha-2 code. */
   country: string;
   remote: boolean;
@@ -18,6 +19,12 @@ export type FirstFilterResult = 'pass' | 'other-topic' | 'other-place';
  * the whole opening, so it only leaves out what they would never accept.
  */
 export function applyFirstFilter(listed: ListedTitle): FirstFilterResult {
-  if (!isAcceptedPlace({ ...listed, description: '' })) return 'other-place';
+  const { location } = listed;
+  if (
+    location !== null &&
+    !isAcceptedPlace({ ...listed, location, description: '' })
+  ) {
+    return 'other-place';
+  }
   return mayBeSoftware(listed.title) ? 'pass' : 'other-topic';
 }
