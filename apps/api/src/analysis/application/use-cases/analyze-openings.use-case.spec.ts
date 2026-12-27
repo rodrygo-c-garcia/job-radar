@@ -345,7 +345,7 @@ describe('AnalyzeOpeningsUseCase', () => {
           reading,
           score: 100,
           level: 'apply',
-          rulesVersion: 2,
+          rulesVersion: 3,
           analyzedAt: START,
         },
       ]);

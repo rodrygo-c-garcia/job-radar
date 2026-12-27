@@ -5,7 +5,7 @@ import type { JobLevel, JobRole, RequirementStatus } from './job-reading.js';
  * change, so the stored scores are computed again.
  */
 export const SCORE_RULES = {
-  version: 2,
+  version: 3,
 
   /** The maximum of each group. Together they are 100. */
   weights: {

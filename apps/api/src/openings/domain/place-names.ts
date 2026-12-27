@@ -66,6 +66,39 @@ const OTHER_NAMES = {
  */
 const AMBIGUOUS_CODES = ['BL', 'GD', 'JE', 'LC', 'MF', 'RE', 'SH'];
 
+/** What a place can say without naming a city. */
+const NO_CITY = new RegExp(
+  `\\b(?:${[
+    'bolivia',
+    'plurinational state of',
+    'estado plurinacional de',
+    ...WIDE_REGIONS,
+    'nivel nacional',
+    'nacional',
+    'todo el pais',
+    'any city',
+    'cualquier ciudad',
+    'varias ciudades',
+    'preferred',
+    'remot[eoa]',
+    'hybrid',
+    'hibrid[oa]',
+    'on ?site',
+    'presencial',
+    '100',
+    'only',
+    'solo',
+    'a',
+    'in',
+    'en',
+    'or',
+    'and',
+    'o',
+    'y',
+  ].join('|')})\\b`,
+  'g',
+);
+
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const COUNTRIES = countryNames();
 
@@ -105,6 +138,14 @@ export function namesHome(text: string): boolean {
     ...CITIES_OF_BOLIVIA,
     ...WIDE_REGIONS,
   ]);
+}
+
+/**
+ * Whether a place names no city, as "Bolivia", "Hybrid" or an empty one. An
+ * unknown name can be a city, and another country is not home.
+ */
+export function namesNoCity(place: string): boolean {
+  return normalizeText(place).replace(NO_CITY, '').trim() === '';
 }
 
 /** Whether a place is all the region of Bolivia or the world, as "LATAM". */

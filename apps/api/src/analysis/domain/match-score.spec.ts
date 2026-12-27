@@ -10,7 +10,11 @@ import {
 import { levelOf, scoreJob } from './match-score.js';
 
 /** He knows Java, Spring Boot, Angular and PostgreSQL. C#/.NET is not confirmed. */
-const profile = { yearsOfExperience: 3, isInHisCities: true };
+const profile = {
+  yearsOfExperience: 3,
+  isInHisCities: true,
+  mayBeInHisCities: false,
+};
 
 const java: JobRequirement = {
   text: 'Java',
@@ -109,7 +113,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [],
-      rulesVersion: 2,
+      rulesVersion: 3,
     });
   });
 
@@ -132,7 +136,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [{ name: 'above-his-experience', limit: 60 }],
-      rulesVersion: 2,
+      rulesVersion: 3,
     });
   });
 
@@ -154,7 +158,7 @@ describe('reference cases', () => {
         { name: 'conditions', points: 5, maximum: 5 },
       ],
       brakes: [{ name: 'main-technology-missing', limit: 45 }],
-      rulesVersion: 2,
+      rulesVersion: 3,
     });
   });
 });
@@ -265,11 +269,11 @@ describe('how and from where it can be done', () => {
   const at = (
     mode: Workplace['mode'],
     fromBolivia: Workplace['fromBolivia'],
-    isInHisCities = false,
+    where: { isInHisCities?: boolean; mayBeInHisCities?: boolean } = {},
   ) =>
     scoreJob(
       reading({ workplace: { mode, fromBolivia, evidence: 'Su texto' } }),
-      { yearsOfExperience: 3, isInHisCities },
+      { ...profile, isInHisCities: false, ...where },
     );
 
   it.each([
@@ -300,15 +304,39 @@ describe('how and from where it can be done', () => {
   it('never limits one in his cities, whatever the reading says', () => {
     for (const mode of WORK_MODES) {
       for (const from of FROM_BOLIVIA) {
-        expect(at(mode, from, true)).toMatchObject({ score: 100, brakes: [] });
+        expect(at(mode, from, { isInHisCities: true })).toMatchObject({
+          score: 100,
+          brakes: [],
+        });
       }
     }
   });
 
+  it('does not limit an office that may be in his cities', () => {
+    for (const mode of ['hybrid', 'on-site'] as const) {
+      for (const from of FROM_BOLIVIA) {
+        expect(at(mode, from, { mayBeInHisCities: true })).toMatchObject({
+          score: 100,
+          brakes: [],
+        });
+      }
+    }
+  });
+
+  it.each(['remote', 'unknown'] as const)(
+    'limits a %s one that cannot be done from Bolivia, whatever city it names',
+    (mode) => {
+      expect(at(mode, 'no', { mayBeInHisCities: true })).toMatchObject({
+        score: 45,
+        brakes: AWAY,
+      });
+    },
+  );
+
   it('leaves the score of a reading made before it was asked', () => {
     const old = reading({ workplace: null });
     for (const isInHisCities of [true, false]) {
-      expect(scoreJob(old, { yearsOfExperience: 3, isInHisCities })).toEqual(
+      expect(scoreJob(old, { ...profile, isInHisCities })).toEqual(
         resultOf({}),
       );
     }
@@ -320,7 +348,7 @@ describe('how and from where it can be done', () => {
         requirements: [java, dotNet, angular],
         workplace: { mode: 'on-site', fromBolivia: 'yes', evidence: 'Texto' },
       }),
-      { yearsOfExperience: 3, isInHisCities: false },
+      { ...profile, isInHisCities: false },
     );
     expect(brakes.map(({ name }) => name)).toEqual([
       'not-from-here',
@@ -337,7 +365,7 @@ describe('jobs that say little', () => {
       level: 'try',
       groups: [{ name: 'role', points: 15, maximum: 15 }],
       brakes: [{ name: 'no-technologies', limit: 70 }],
-      rulesVersion: 2,
+      rulesVersion: 3,
     });
   });
 
@@ -353,7 +381,7 @@ describe('jobs that say little', () => {
       level: 'low',
       groups: [{ name: 'role', points: 0, maximum: 15 }],
       brakes: [],
-      rulesVersion: 2,
+      rulesVersion: 3,
     });
   });
 });

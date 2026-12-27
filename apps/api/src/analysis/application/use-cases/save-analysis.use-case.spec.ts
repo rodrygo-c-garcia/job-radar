@@ -65,7 +65,7 @@ describe('SaveAnalysisUseCase', () => {
       // 2 years short: the brake of the rules acts.
       score: 60,
       level: 'try',
-      rulesVersion: 2,
+      rulesVersion: 3,
       analyzedAt: NOW,
     };
 

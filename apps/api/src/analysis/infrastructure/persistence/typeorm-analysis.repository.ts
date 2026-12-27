@@ -101,7 +101,7 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
 
   async rescore(
     rulesVersion: number,
-    score: (analysis: Analysis) => Promise<MatchScore>,
+    score: (analyses: readonly Analysis[]) => Promise<MatchScore[]>,
   ): Promise<RescoredAnalyses> {
     const result = { rescored: 0, changed: 0 };
     let lastId = 0;
@@ -115,10 +115,14 @@ export class TypeOrmAnalysisRepository implements AnalysisRepository {
       if (!last) return result;
       lastId = last.id;
 
-      for (const entity of entities) {
+      const readable = entities.flatMap((entity) => {
         const analysis = this.read(entity);
-        if (!analysis) continue;
-        const match = await score(analysis);
+        return analysis ? [{ entity, analysis }] : [];
+      });
+      const matches = await score(readable.map(({ analysis }) => analysis));
+      for (const [index, { entity }] of readable.entries()) {
+        const match = matches[index];
+        if (!match) continue;
         const { affected } = await this.analyses.update(
           // Not one that was replaced after it was read.
           { id: entity.id, rulesVersion: entity.rulesVersion },
