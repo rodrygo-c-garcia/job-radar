@@ -123,7 +123,14 @@ export class JobPages<Job extends JobWithPage, Page> {
       ? unreadable.length > 0 && openings.length === 0
       : unreadable.length >= MIN_UNREADABLE &&
         unreadable.length > openings.length;
-    if (isDoubtful && !(await this.canReadKnown(readBefore ?? known, signal))) {
+    if (
+      isDoubtful &&
+      !(await this.canReadKnown(
+        readBefore ?? known,
+        { triesAll: readBefore !== undefined },
+        signal,
+      ))
+    ) {
       this.finishRead();
       throw new SourceReadError(
         sourceId,
@@ -134,19 +141,23 @@ export class JobPages<Job extends JobWithPage, Page> {
   }
 
   /**
-   * Whether a page that was read before is still readable. The broken postings
+   * Whether some page that was read before is still readable. The broken postings
    * are visited on every read and the good ones are not, so counting them does
    * not tell a site that changed from a few mistakes.
    */
   private async canReadKnown(
     known: readonly CollectedOpening[],
+    { triesAll }: { triesAll: boolean },
     signal?: AbortSignal,
   ): Promise<boolean> {
     for (const { url } of known.slice(0, MAX_KNOWN_TRIES)) {
       await this.options.site.pause(signal);
       const { response, body } = await this.request(url, signal);
-      if (GONE_STATUSES.includes(response.status)) continue;
-      return response.status === 200 && this.options.readPage(body) !== null;
+      if (response.status === 200 && this.options.readPage(body) !== null) {
+        return true;
+      }
+      // In a site with few jobs that one can be broken too.
+      if (!triesAll && !GONE_STATUSES.includes(response.status)) return false;
     }
     return false;
   }

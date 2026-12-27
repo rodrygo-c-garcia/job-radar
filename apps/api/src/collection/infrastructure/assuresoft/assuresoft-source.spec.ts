@@ -188,6 +188,18 @@ describe('AssureSoftSource', () => {
       expect(site.visits).toEqual([LIST, FULL_STACK, BACKEND]);
     });
 
+    it('goes on too if the first one that it tries is broken', async () => {
+      stored = [
+        ...asStored(await create().fetchOpenings(), NOW)
+          .filter(({ url }) => url === SALES)
+          .map((opening) => ({ ...opening, description: 'Texto inventado.' })),
+        ...stored.filter(({ url }) => url !== SALES),
+      ];
+      site.answer(SALES, 500).takeVisits();
+      expect(await create().fetchOpenings()).toHaveLength(2);
+      expect(site.visits).toEqual([LIST, FULL_STACK, SALES, BACKEND]);
+    });
+
     it('fails if not, because the site changed', async () => {
       site.answer(BACKEND, broken);
       expect(await failure()).toBeInstanceOf(SourceReadError);
