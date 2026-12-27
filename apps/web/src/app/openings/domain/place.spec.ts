@@ -83,6 +83,14 @@ describe('placeText', () => {
     [at('LA PAZ', [], true), 'hybrid', 'La Paz, Híbrido'],
     [at('La Paz (Híbrido)', [], true), 'hybrid', 'La Paz (Híbrido)'],
     [at('', [], true), 'on-site', 'Presencial'],
+    // The place says it already, in English.
+    [at('Hybrid', [], true), 'hybrid', 'Hybrid'],
+    [at('Remote', [], true), 'remote', 'Remote'],
+    [at('Remote', [], true), 'unknown', 'Remote'],
+    [at('On-site', [], true), 'on-site', 'On-site'],
+    [at('Bolivia (On site)', [], true), 'on-site', 'Bolivia (On site)'],
+    // It says another one.
+    [at('Hybrid', [], true), 'on-site', 'Hybrid, Presencial'],
     // Not known, or new in the API.
     [at('Cochabamba', COCHABAMBA, true), 'unknown', 'Cochabamba, Remoto'],
     [at('Cochabamba', COCHABAMBA, true), 'something-new', 'Cochabamba, Remoto'],

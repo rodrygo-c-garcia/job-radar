@@ -39,6 +39,8 @@ export interface ScoreContext {
   yearsOfExperience: number;
   /** Whether the job is where he can go to an office. The AI never says it. */
   isInHisCities: boolean;
+  /** Whether its place names no city, and its text names one of his. */
+  mayBeInHisCities: boolean;
 }
 
 export function scoreJob(
@@ -70,32 +72,33 @@ export function levelOf(score: number): MatchLevel {
 }
 
 /** Every brake of the job, even if its score is already lower. */
-function findBrakes(
-  reading: JobReading,
-  { yearsOfExperience, isInHisCities }: ScoreContext,
-): BrakeName[] {
+function findBrakes(reading: JobReading, context: ScoreContext): BrakeName[] {
   const { requirements, level, isPaid } = reading;
   const technologies = requirements.filter(({ kind }) => kind === 'technology');
   const brakes: BrakeName[] = [];
 
   // First: nothing that he learns changes it.
-  if (!isInHisCities && isAway(reading.workplace)) brakes.push('not-from-here');
+  if (isAway(reading.workplace, context)) brakes.push('not-from-here');
   if (technologies.some(({ isMain, status }) => isMain && status === 'missing'))
     brakes.push('main-technology-missing');
   if (level === 'intern' && isPaid === false) brakes.push('unpaid-internship');
   if (level === 'intern' && isPaid === null)
     brakes.push('internship-pay-unknown');
-  if (isAboveExperience(reading, yearsOfExperience))
+  if (isAboveExperience(reading, context.yearsOfExperience))
     brakes.push('above-his-experience');
   if (technologies.length === 0) brakes.push('no-technologies');
   return brakes;
 }
 
-/** For a job out of his cities. What the posting does not say is no limit. */
-function isAway(workplace: Workplace | null): boolean {
-  if (!workplace) return false;
+/** What the posting does not say is no limit, nor an office in doubt. */
+function isAway(
+  workplace: Workplace | null,
+  { isInHisCities, mayBeInHisCities }: ScoreContext,
+): boolean {
+  if (!workplace || isInHisCities) return false;
   const { mode, fromBolivia } = workplace;
-  return fromBolivia === 'no' || mode === 'hybrid' || mode === 'on-site';
+  if (mode === 'hybrid' || mode === 'on-site') return !mayBeInHisCities;
+  return fromBolivia === 'no';
 }
 
 /** As in the groups, the level counts only when the job does not say years. */

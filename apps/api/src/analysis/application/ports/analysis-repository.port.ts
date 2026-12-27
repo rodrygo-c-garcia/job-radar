@@ -53,9 +53,12 @@ export interface AnalysisRepository {
    */
   listCurrent(openingIds: readonly number[]): Promise<CurrentAnalysis[]>;
 
-  /** Scores again the analyses made with other rules, current or not. */
+  /**
+   * Scores again the analyses made with other rules, current or not. It gives
+   * them in pages, and `score` answers one score for each, in the same order.
+   */
   rescore(
     rulesVersion: number,
-    score: (analysis: Analysis) => Promise<MatchScore>,
+    score: (analyses: readonly Analysis[]) => Promise<MatchScore[]>,
   ): Promise<RescoredAnalyses>;
 }

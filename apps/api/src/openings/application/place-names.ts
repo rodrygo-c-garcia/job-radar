@@ -1,8 +1,9 @@
 import {
   findAcceptedCities,
+  findCitiesInText,
   type OpeningPlace,
 } from '../domain/opening-place.js';
-import { findCountries } from '../domain/place-names.js';
+import { findCountries, namesNoCity } from '../domain/place-names.js';
 
 export { findMainCities } from '../domain/opening-place.js';
 export { isWideRegion } from '../domain/place-names.js';
@@ -15,6 +16,27 @@ export function isInHisCities(
   opening: Pick<OpeningPlace, 'country' | 'location'>,
 ): boolean {
   return findAcceptedCities(opening).length > 0;
+}
+
+/**
+ * Whether a job whose place names no city, as "Bolivia", names one of his in its
+ * title or its description. In doubt it does.
+ */
+export function mayBeInHisCities({
+  country,
+  location,
+  title,
+  description,
+}: Pick<
+  OpeningPlace,
+  'country' | 'location' | 'title' | 'description'
+>): boolean {
+  return (
+    namesNoCity(location) &&
+    [title, description].some(
+      (text) => findCitiesInText(text, country).length > 0,
+    )
+  );
 }
 
 /**

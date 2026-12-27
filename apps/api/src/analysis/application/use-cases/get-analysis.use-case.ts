@@ -15,8 +15,8 @@ export interface ExplainedAnalysis extends ListedAnalysis {
 }
 
 /**
- * The current analysis of an opening, or the one of another posting of its job.
- * Null when none has it.
+ * The analysis of the job of an opening, its own one first when it is of what the
+ * opening says now. Null when no posting of the job has one.
  */
 export class GetAnalysisUseCase {
   constructor(
@@ -36,14 +36,11 @@ export class GetAnalysisUseCase {
     const ids = [opening.id, ...sameJob.map((twin) => twin.openingId)];
     const current = await this.analyses.listCurrent(ids);
     const stored = new Map(current.map((one) => [one.openingId, one]));
-    const analysis = chooseAnalysis(ids, stored)?.analysis;
-    if (!analysis) return null;
-
     // Each posting has its own text, so it is compared with the one analyzed.
-    const [source] =
-      analysis.openingId === opening.id
-        ? [opening]
-        : await this.findOpenings.execute([analysis.openingId]);
+    const analyzed = await this.findOpenings.execute([...stored.keys()]);
+    const openings = new Map(analyzed.map((one) => [one.id, one]));
+    const analysis = chooseAnalysis(ids, stored, openings)?.analysis;
+    const source = analysis && openings.get(analysis.openingId);
     if (!source) return null;
 
     const [marks, profile] = await Promise.all([

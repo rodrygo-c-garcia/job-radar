@@ -8,7 +8,7 @@ import {
 import { type ToastAction, Toaster } from './toaster';
 
 /**
- * The message of the toaster. The region is always in the page, so that screen
+ * The messages of the toaster. The region is always in the page, so that screen
  * readers say what appears in it, and it never takes the focus.
  */
 @Component({
@@ -16,13 +16,15 @@ import { type ToastAction, Toaster } from './toaster';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'status',
+    // Only the new message is said, and not the ones next to it again.
+    'aria-atomic': 'false',
     '(pointerenter)': 'toaster.hold()',
     '(pointerleave)': 'leave()',
     '(focusin)': 'enter($event)',
     '(focusout)': 'leave()',
   },
   template: `
-    @if (toaster.toast(); as toast) {
+    @for (toast of toaster.toasts(); track toast) {
       <div class="message">
         <span>{{ toast.text }}</span>
         @if (toast.action; as action) {
@@ -43,20 +45,24 @@ export class ToastRegion {
 
   protected enter({ relatedTarget }: FocusEvent): void {
     this.toaster.hold();
+    // From one message to another, the user came from the same place.
+    if (this.isInside(relatedTarget)) return;
     this.origin = relatedTarget instanceof HTMLElement ? relatedTarget : null;
   }
 
   protected leave(): void {
-    if (this.toaster.toast()) this.toaster.release();
+    this.toaster.release();
   }
 
   protected run(action: ToastAction): void {
-    const hadFocus = this.host.nativeElement.contains(
-      this.document.activeElement,
-    );
+    const hadFocus = this.isInside(this.document.activeElement);
     action.run();
     // Its button leaves the page now, and the focus would be lost with it.
     if (hadFocus) this.returnFocus();
+  }
+
+  private isInside(target: EventTarget | null): boolean {
+    return target instanceof Node && this.host.nativeElement.contains(target);
   }
 
   private returnFocus(): void {

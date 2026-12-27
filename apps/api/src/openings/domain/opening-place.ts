@@ -65,6 +65,9 @@ const OTHER_DEPARTMENTS: Partial<Record<string, readonly string[]>> = {
   Mineros: ['oruro', 'potosi'],
 };
 
+/** In a text, these names of towns are words when they are in lower case. */
+const COMMON_WORDS = /\b(?:la guardia|el torno|mineros)\b/g;
+
 /** "C/ Santa Cruz" and "Av. Warnes" can be in any city. */
 const STREET = new RegExp(
   '\\b(?:calle|avenida|avda|av|pasaje|plaza|plazuela|edificio|edif) (?:ignacio )?' +
@@ -92,6 +95,12 @@ export function isAcceptedPlace(opening: OpeningPlace): boolean {
  */
 export function findAcceptedCities(place: NamedPlace): string[] {
   return matchCities(place).flatMap(({ names }) => names);
+}
+
+/** The same in a title or a description, which have more than places. */
+export function findCitiesInText(text: string, country: string): string[] {
+  const location = text.replace(COMMON_WORDS, ' ');
+  return findAcceptedCities({ location, country });
 }
 
 /**

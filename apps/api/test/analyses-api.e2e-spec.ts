@@ -419,6 +419,37 @@ describe('analyses API', () => {
       });
     });
 
+    it('does not limit an office when only the text names one of his cities', async () => {
+      const description = 'La oficina está en Santa Cruz.';
+      await register([
+        publish('1', { location: 'Bolivia', description }),
+        publish('2', { location: 'Bolivia', title: 'DESARROLLADOR JAVA' }),
+        publish('3', { location: 'LA PAZ', title: 'QA', description }),
+      ]);
+      const office: JobReading = {
+        ...reading,
+        workplace: { mode: 'on-site', fromBolivia: 'yes', evidence: 'oficina' },
+      };
+      for (const id of ['1', '2', '3']) await analyze(id, office);
+      const { items } = await list();
+      const scores = new Map(
+        items.map(({ opening, score }) => [opening.id, score]),
+      );
+      expect(scores).toEqual(
+        new Map([
+          [await idOf('1'), 100],
+          [await idOf('2'), 45],
+          [await idOf('3'), 45],
+        ]),
+      );
+      expect(await scoresOf('?level=apply')).toEqual([100]);
+      const { body } = await get(`/analyses/${await idOf('1')}`);
+      expect(body).toMatchObject({ score: 100, brakes: [] });
+      expect(
+        await database.query('SELECT score FROM job_analysis ORDER BY score'),
+      ).toEqual([{ score: 45 }, { score: 45 }, { score: 100 }]);
+    });
+
     it('has only the latest one of an opening, and filters by it', async () => {
       await store([100]);
       files = () => Promise.resolve(newerSources);
@@ -531,6 +562,37 @@ describe('analyses API', () => {
         });
         const { body } = await get(`/analyses/${await idOf('old')}`);
         expect(body).toMatchObject({ score: 100 });
+      });
+
+      it('does not prefer an old analysis to one of the present content', async () => {
+        await register([publish('new', NEWER)]);
+        await register([publish('old')], FIRST, 'source:b');
+        await analyze('new', READINGS[100]);
+        await analyze('old', READINGS[63]);
+        const edited = { ...NEWER, description: 'Ahora pide Go.' };
+        await register([publish('new', edited)], SECOND);
+        const expected = { score: 63, isContentOutdated: false };
+        expect(await list()).toMatchObject({
+          items: [{ ...expected, opening: { id: await idOf('new') } }],
+          total: 1,
+        });
+        const { body } = await get(`/analyses/${await idOf('new')}`);
+        expect(body).toMatchObject(expected);
+
+        // Without one of the present content, the latest one.
+        await register(
+          [publish('old', { description: 'Ahora pide Ruby.' })],
+          SECOND,
+          'source:b',
+        );
+        await analyze('new', READINGS[88], SECOND);
+        await register(
+          [publish('new', { ...NEWER, description: 'Ahora pide Rust.' })],
+          THIRD,
+        );
+        expect(await list()).toMatchObject({
+          items: [{ score: 88, isContentOutdated: true }],
+        });
       });
 
       it('uses the twin when the reading of a posting is damaged', async () => {

@@ -21,11 +21,19 @@ type WithPlace = Pick<
   'location' | 'remote' | 'acceptedPlace' | 'acceptedCities'
 >;
 
-/** The values of `mode` that say something. */
-const MODES = new Map([
-  ['remote', REMOTE],
-  ['hybrid', 'Híbrido'],
-  ['on-site', 'Presencial'],
+interface Mode {
+  name: string;
+  /** In a plain text that says it already, in Spanish or in English. */
+  said: RegExp;
+}
+
+const REMOTE_MODE: Mode = { name: REMOTE, said: /remot/ };
+
+/** The values of `mode` that say something. The alerts have the same words. */
+const MODES = new Map<string, Mode>([
+  ['remote', REMOTE_MODE],
+  ['hybrid', { name: 'Híbrido', said: /hibrid|hybrid/ }],
+  ['on-site', { name: 'Presencial', said: /presencial|on[- ]?site/ }],
 ]);
 
 /** Null is every place. */
@@ -59,16 +67,13 @@ export function isShownAsRemote(
   opening: WithPlace,
   workplace: Workplace | null,
 ): boolean {
-  return modeOf(opening, workplace) === REMOTE;
+  return modeOf(opening, workplace) === REMOTE_MODE;
 }
 
-/** How it is done, in words. Null when nobody knows it. */
-function modeOf(
-  opening: WithPlace,
-  workplace: Workplace | null,
-): string | null {
+/** How it is done. Null when nobody knows it. */
+function modeOf(opening: WithPlace, workplace: Workplace | null): Mode | null {
   const known = workplace && MODES.get(workplace.mode);
-  return known ?? (isRemote(opening) ? REMOTE : null);
+  return known ?? (isRemote(opening) ? REMOTE_MODE : null);
 }
 
 export function placeText(
@@ -77,6 +82,6 @@ export function placeText(
 ): string {
   const location = toNormalCase(opening.location.trim());
   const mode = modeOf(opening, workplace);
-  if (!mode || toPlain(location).includes(toPlain(mode))) return location;
-  return location ? `${location}, ${mode}` : mode;
+  if (!mode || mode.said.test(toPlain(location))) return location;
+  return location ? `${location}, ${mode.name}` : mode.name;
 }

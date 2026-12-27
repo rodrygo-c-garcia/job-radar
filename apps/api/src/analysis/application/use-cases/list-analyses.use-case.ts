@@ -2,7 +2,10 @@ import type {
   MarkStatus,
   OpeningMark,
 } from '../../../openings/application/opening-mark.js';
-import type { ListedOpening } from '../../../openings/application/ports/opening-reader.port.js';
+import type {
+  ListedOpening,
+  StoredOpening,
+} from '../../../openings/application/ports/opening-reader.port.js';
 import {
   findSameJob,
   type OpeningJob,
@@ -57,8 +60,8 @@ interface AnalyzedJob {
 
 /**
  * A page of the analyzed jobs, best score first. The twins and the score before
- * the brakes are not stored, so every current analysis is read and the page is
- * cut here. Only the descriptions that a page compares are read.
+ * the brakes are not stored, so every current analysis is read, with what its
+ * opening says, and the page is cut here.
  */
 export class ListAnalysesUseCase {
   constructor(
@@ -85,19 +88,25 @@ export class ListAnalysesUseCase {
   ): Promise<ListedAnalyses> {
     const jobs = await this.findJobs.execute(status);
     const ids = jobs.map((job) => job.map(({ id }) => id));
-    const [current, markOfOpening] = await Promise.all([
+    const [current, markOfOpening, profile] = await Promise.all([
       this.analyses.listCurrent(ids.flat()),
       this.findMarks.execute(ids),
+      findUsableProfile(this.getProfile),
     ]);
     const stored = new Map(current.map((one) => [one.openingId, one]));
+    const analyzed = await this.findOpenings.execute([...stored.keys()]);
+    const openings = new Map(analyzed.map((one) => [one.id, one]));
     const found = jobs
       .flatMap((job) => {
         const chosen = chooseAnalysis(
           job.map(({ id }) => id),
           stored,
+          openings,
         );
         const mark = markOfOpening.get(job[0].id);
-        return chosen && mark ? [toAnalyzedJob(job, mark, chosen)] : [];
+        return chosen && mark
+          ? [toAnalyzedJob(job, mark, chosen, openings)]
+          : [];
       })
       .filter(({ level }) => !levels || levels.includes(level))
       .filter(({ mark }) => !marks || marks.includes(mark.status))
@@ -105,16 +114,9 @@ export class ListAnalysesUseCase {
 
     // The total counts a damaged reading, so the pages do not move.
     const page = found.slice(offset, offset + limit);
-    const [analyzed, profile] = await Promise.all([
-      this.findOpenings.execute(
-        page.flatMap(({ analysis }) => analysis?.openingId ?? []),
-      ),
-      findUsableProfile(this.getProfile),
-    ]);
-    const byId = new Map(analyzed.map((opening) => [opening.id, opening]));
     return {
       items: page.flatMap(({ job, mark, analysis, match }) => {
-        const source = analysis && byId.get(analysis.openingId);
+        const source = analysis && openings.get(analysis.openingId);
         if (!source || !match) return [];
         const [opening] = job;
         return {
@@ -135,9 +137,10 @@ function toAnalyzedJob(
   job: OpeningJob,
   mark: OpeningMark,
   { analysis, score, level }: CurrentAnalysis,
+  openings: ReadonlyMap<number, StoredOpening>,
 ): AnalyzedJob {
-  const source = job.find(({ id }) => id === analysis?.openingId);
-  const match = analysis && scoreAnalysis(analysis, source);
+  const match =
+    analysis && scoreAnalysis(analysis, openings.get(analysis.openingId));
   return {
     job,
     mark,

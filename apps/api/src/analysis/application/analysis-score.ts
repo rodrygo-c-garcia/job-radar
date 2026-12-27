@@ -1,10 +1,16 @@
 import type { StoredOpening } from '../../openings/application/ports/opening-reader.port.js';
-import { isInHisCities } from '../../openings/application/place-names.js';
+import {
+  isInHisCities,
+  mayBeInHisCities,
+} from '../../openings/application/place-names.js';
 import type { Analysis } from '../domain/analysis.js';
 import { type MatchScore, scoreJob } from '../domain/match-score.js';
 
-/** Where a job is, for the rule of the places. */
-export type JobPlace = Pick<StoredOpening, 'country' | 'location'>;
+/** What says where a job is, for the rule of the places. */
+export type JobPlace = Pick<
+  StoredOpening,
+  'country' | 'location' | 'title' | 'description'
+>;
 
 /**
  * The score of a reading with the rules of now, for the place that its opening
@@ -20,5 +26,6 @@ export function scoreAnalysis(
   return scoreJob(reading, {
     yearsOfExperience,
     isInHisCities: !opening || isInHisCities(opening),
+    mayBeInHisCities: !opening || mayBeInHisCities(opening),
   });
 }

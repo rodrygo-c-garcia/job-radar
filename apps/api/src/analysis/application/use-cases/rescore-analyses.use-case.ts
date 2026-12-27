@@ -14,9 +14,14 @@ export class RescoreAnalysesUseCase {
   ) {}
 
   execute(): Promise<RescoredAnalyses> {
-    return this.analyses.rescore(SCORE_RULES.version, async (analysis) => {
-      const [opening] = await this.findOpenings.execute([analysis.openingId]);
-      return scoreAnalysis(analysis, opening);
+    return this.analyses.rescore(SCORE_RULES.version, async (analyses) => {
+      const openings = await this.findOpenings.execute(
+        analyses.map(({ openingId }) => openingId),
+      );
+      const byId = new Map(openings.map((opening) => [opening.id, opening]));
+      return analyses.map((analysis) =>
+        scoreAnalysis(analysis, byId.get(analysis.openingId)),
+      );
     });
   }
 }
