@@ -44,10 +44,17 @@ export class SourceCard {
 
   protected readonly sources = inject(Sources);
 
-  /** The name of the site stands out from the rest of its address. */
+  /**
+   * The name of the site stands out from the rest of its address. A name that is
+   * not an address goes with the site of its jobs.
+   */
   protected readonly address = computed(() => {
     const { name } = this.source();
     const dot = name.indexOf('.');
+    if (dot === -1) {
+      const { hostname } = new URL(this.link());
+      return { site: name, domain: hostname.replace(/^www\./, '') };
+    }
     return { site: name.slice(0, dot), domain: name.slice(dot) };
   });
   protected readonly link = computed(() => {

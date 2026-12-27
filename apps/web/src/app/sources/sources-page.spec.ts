@@ -67,6 +67,15 @@ describe('SourcesPage', () => {
     expect(link?.textContent).toContain('.example');
   });
 
+  it('shows the site of a source whose name is not an address', async () => {
+    const { answerSources, texts } = await openPanel('/fuentes');
+    await answerSources([
+      aSource({ name: 'Inventada', url: 'https://www.jobs.example/inventada' }),
+    ]);
+    expect(texts('h2 .site')).toEqual(['Inventada']);
+    expect(texts('h2 .domain')).toEqual(['jobs.example']);
+  });
+
   it('has a building for a company, and a globe for a site of many', async () => {
     const { answerSources, page } = await openPanel('/fuentes');
     await answerSources([

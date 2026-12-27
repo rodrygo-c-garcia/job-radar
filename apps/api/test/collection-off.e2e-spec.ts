@@ -84,6 +84,10 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'jalasoft.workable.com',
       'tugerente.freshteam.com',
       'datec.com.bo',
+      'contably.co',
+      'DuckWorks',
+      'salamancasolutions.com',
+      'indatta.com',
       'trabajito.com.bo',
     ]);
     // The others have their jobs in the address of their name.
@@ -94,6 +98,10 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'https://www.assuresoft.com/careers/open-positions',
       'https://tugerente.freshteam.com/jobs',
       'https://www.datec.com.bo/carreras-inicio/',
+      'https://contably.co/careers.html',
+      'https://job-boards.greenhouse.io/duckworksmillworksolutions',
+      'https://salamancasolutions.com/join-our-team/',
+      'https://www.indatta.com/encuentra-tu-oportunidad-laboral-en-indatta/',
     ]);
     expect((body as SourceResponse[])[0]).not.toHaveProperty('url');
   });
@@ -124,6 +132,10 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'workable:jalasoft',
       'freshteam:tugerente',
       'datec',
+      'contably',
+      'greenhouse:duckworksmillworksolutions',
+      'salamanca',
+      'indatta',
       'trabajito',
     ]);
   });
@@ -131,7 +143,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
   it('cannot reach any site even if a source is read by mistake', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
-    expect(sources).toHaveLength(23);
+    expect(sources).toHaveLength(27);
     for (const source of sources) {
       await expect(source.fetchOpenings()).rejects.toThrow(
         'The tests never use the network',

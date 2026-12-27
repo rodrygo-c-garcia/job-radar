@@ -1,10 +1,15 @@
 import type { JobSource } from '../application/ports/job-source.port.js';
 import { AssureSoftSource } from './assuresoft/assuresoft-source.js';
+import { ContablySource } from './contably/contably-source.js';
 import { DatecSource } from './datec/datec-source.js';
 import { EVALUAR_COMPANIES } from './evaluar/evaluar-companies.js';
 import { EvaluarSource } from './evaluar/evaluar-source.js';
 import { FRESHTEAM_COMPANIES } from './freshteam/freshteam-companies.js';
 import { FreshteamSource } from './freshteam/freshteam-source.js';
+import { GREENHOUSE_COMPANIES } from './greenhouse/greenhouse-companies.js';
+import { GreenhouseSource } from './greenhouse/greenhouse-source.js';
+import { IndattaSource } from './indatta/indatta-source.js';
+import { SalamancaSource } from './salamanca/salamanca-source.js';
 import {
   type TrabajitoDependencies,
   TrabajitoSource,
@@ -27,6 +32,10 @@ export function createJobSources(
       (company) => new FreshteamSource(company, dependencies),
     ),
     new DatecSource(dependencies),
+    new ContablySource(dependencies),
+    ...GREENHOUSE_COMPANIES.map((company) => new GreenhouseSource(company)),
+    new SalamancaSource(dependencies),
+    new IndattaSource(dependencies),
     new TrabajitoSource(dependencies),
   ];
 }
