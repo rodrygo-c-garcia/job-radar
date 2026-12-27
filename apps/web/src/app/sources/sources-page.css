@@ -19,9 +19,14 @@
   }
 }
 
-/* The cards of a row are as tall as the tallest one. */
+/*
+ * The cards of a row are as tall as the tallest one, and a long address does not
+ * make its column wider.
+ */
 li {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
 }
 
 .waiting {
