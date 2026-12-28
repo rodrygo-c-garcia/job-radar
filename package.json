@@ -19,6 +19,7 @@
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
     "test:e2e": "pnpm -r test:e2e",
+    "test:nginx": "pnpm --filter @job-radar/web test:nginx",
     "check": "pnpm format:check && pnpm lint && pnpm build && pnpm test"
   },
   "devDependencies": {

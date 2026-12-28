@@ -9,7 +9,8 @@
     "start": "ng serve",
     "lint": "oxlint --type-aware src/",
     "test": "ng test --watch=false",
-    "test:watch": "ng test"
+    "test:watch": "ng test",
+    "test:nginx": "node --test test/nginx.test.ts"
   },
   "dependencies": {
     "@angular/common": "^22.3.4",

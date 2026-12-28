@@ -443,7 +443,7 @@ The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http
 - **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. Each project links to its page in the portfolio. It is [the profile that the API loaded](#see-the-profile), and without one it says how to add it.
 - **The theme** follows the system until you switch it in the header.
 
-Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
+It has no login, so it answers only on this computer and only to the names `localhost` and `127.0.0.1`. To use it from another place, [open it from your phone](#open-the-panel-from-your-phone) with a login of Cloudflare before it.
 
 ## Read the analyses
 
@@ -655,23 +655,25 @@ It answers 202 when the read starts, without waiting for its end. `GET /sources`
 
 Docker Compose and the API read the same `.env` file.
 
-| Variable             | Default                 | Use                                                                                                                                |
-| -------------------- | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_USER`      | none, required          | Database user                                                                                                                      |
-| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                                                        |
-| `POSTGRES_DB`        | none, required          | Database name                                                                                                                      |
-| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                                                    |
-| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                                                     |
-| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login, and it only answers to [its own names](#which-hosts-it-answers-to) |
-| `PORT`               | `3000`                  | API port                                                                                                                           |
-| `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                                                        |
-| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                                                         |
-| `DISPLAY_NAME`       | none                    | How the panel calls you, up to 40 characters. It is never sent to the AI                                                           |
-| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                                                     |
-| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                                                            |
-| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app                                           |
-| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off                                   |
-| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                                                               |
+| Variable             | Default                 | Use                                                                                                                                                                 |
+| -------------------- | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_USER`      | none, required          | Database user                                                                                                                                                       |
+| `POSTGRES_PASSWORD`  | none, required          | Database password. Keep the single quotes if it has symbols                                                                                                         |
+| `POSTGRES_DB`        | none, required          | Database name                                                                                                                                                       |
+| `POSTGRES_HOST`      | `127.0.0.1`             | Database address for `pnpm dev`                                                                                                                                     |
+| `POSTGRES_PORT`      | `5433`                  | Database port on your computer                                                                                                                                      |
+| `HOST`               | `127.0.0.1`             | Interface the API listens on. Keep it local: there is no login, and it only answers to [its own names](#which-hosts-it-answers-to)                                  |
+| `PORT`               | `3000`                  | API port                                                                                                                                                            |
+| `WEB_PORT`           | `8080`                  | Port of the panel in Docker                                                                                                                                         |
+| `PROFILE_DIR`        | `config` in the root    | Folder with the files of the candidate for `pnpm dev`, as an absolute path                                                                                          |
+| `DISPLAY_NAME`       | none                    | How the panel calls you, up to 40 characters. It is never sent to the AI                                                                                            |
+| `GEMINI_API_KEY`     | none                    | Secret key of Gemini. Without it the AI is off                                                                                                                      |
+| `GEMINI_MODEL`       | `gemini-3.5-flash-lite` | Model of Gemini that reads the openings                                                                                                                             |
+| `COLLECTION_ENABLED` | `true`                  | `false` turns off the collection, on start, later and by hand. Other values stop the app                                                                            |
+| `TELEGRAM_BOT_TOKEN` | none                    | Secret token of the bot that sends the alerts. Without this one and the next, the alerts are off                                                                    |
+| `TELEGRAM_CHAT_ID`   | none                    | Chat that gets the alerts. Setting only one of the two stops the app                                                                                                |
+| `PUBLIC_HOST`        | none                    | One more name that the panel in Docker answers to, such as `radar.example.com`. Only for [the tunnel](#open-the-panel-from-your-phone). A wrong one stops the panel |
+| `TUNNEL_TOKEN`       | none                    | Secret token of the tunnel of Cloudflare. Only `docker compose --profile tunnel` uses it                                                                            |
 
 PostgreSQL reads the user, password and name only when it creates the database. To change them later, recreate it with `docker compose down -v`, which deletes its data, and then `pnpm db:up`.
 
@@ -683,19 +685,69 @@ docker compose up -d --build
 
 Stop `pnpm dev` first: both use port 3000. The panel is at `http://127.0.0.1:8080`. If that port is taken, set another one in `WEB_PORT`.
 
+## Open the panel from your phone
+
+This is optional. The panel gets a public address, such as `https://radar.example.com`, and only you can enter. You need a domain in Cloudflare.
+
+- **Cloudflare Access** is the login. It asks for your email and a code before anything reaches your computer.
+- **A tunnel** joins Cloudflare and the panel. The program `cloudflared` runs in Docker and calls out to Cloudflare, so no port of your computer or router is opened. It reaches the panel, and not the API nor the database.
+
+The panel itself has no login, so **the order matters**: the lock goes before the door.
+
+1. **The login.** In Cloudflare Zero Trust, create an Access application of the self-hosted type for `radar.example.com`, the whole site without a path. Give it one policy, which allows only your email, and leave the one-time PIN as the way to log in.
+2. **The tunnel.** Create one in Cloudflare and copy its token. The token is a secret: whoever has it can connect in the name of your tunnel. Add it to your `.env` file, still without `PUBLIC_HOST`, and start it:
+
+   ```ini
+   TUNNEL_TOKEN=the-token-of-your-tunnel
+   ```
+
+   ```bash
+   docker compose --profile tunnel up -d --build
+   ```
+
+3. **The route.** Add a published application to the tunnel, with the name `radar.example.com` and the service `http://web:8080`. In its settings, turn on **Protect with Access** and choose the application of step 1. Then `cloudflared` checks the signature of each request, and a mistake in Access closes the panel instead of opening it. Leave the setting of the HTTP Host header empty.
+4. **The name.** Until now the panel refuses the public name. When the three steps above are done, add it and run the same command again:
+
+   ```ini
+   PUBLIC_HOST=radar.example.com
+   ```
+
+`PUBLIC_HOST` is only the name, without `https://`, a port or symbols. With a wrong one the panel does not start, and `docker compose logs web` says why. Without `TUNNEL_TOKEN` the command ends with an error that names `tunnel-token-required`, and `docker compose logs tunnel-token-required` says what to do. Without `--profile tunnel` nothing of this runs.
+
+**Check that it is closed** before you use it:
+
+- A private window at `https://radar.example.com` must show the login of Cloudflare, never the panel.
+- `https://radar.example.com/api/profile` must show the same login.
+- With an email that is not yours, no code arrives. The page does not say that the email is not allowed.
+
+If the panel opens without a login, turn it off at once and look at step 1. For the public name, the panel also answers 403 to a request without the header that Access adds. It is only a second lock, because anyone can invent that header: the real ones are Access and "Protect with Access".
+
+**When the session ends,** the page that is open cannot read or save anything. It says "Fijate que la API esté corriendo" although the API is fine, "Reintentar" does not help, and a mark goes back with "No se pudo guardar". Reload the page and log in again. The duration of the session is a setting of the Access application.
+
+**To turn it off:**
+
+```bash
+docker compose --profile tunnel stop cloudflared
+```
+
+The panel stays on your computer as always. To remove it, delete the route and the tunnel in Cloudflare, take the two settings out of your `.env` file and run `docker compose up -d`. If the token leaks, change it in Cloudflare. Use `--profile tunnel` also with `docker compose down`, so it stops the tunnel too.
+
 ## Commands
 
-| Command                                      | What it does                                                                            |
-| -------------------------------------------- | --------------------------------------------------------------------------------------- |
-| `pnpm check`                                 | Format check, lint, build and unit tests                                                |
-| `pnpm test`                                  | Unit tests, no database needed                                                          |
-| `pnpm test:e2e`                              | Tests that need the database running                                                    |
-| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects) |
-| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                               |
+| Command                                      | What it does                                                                                                   |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                                 | Format check, lint, build and unit tests                                                                       |
+| `pnpm test`                                  | Unit tests, no database needed                                                                                 |
+| `pnpm test:e2e`                              | Tests that need the database running                                                                           |
+| `pnpm test:nginx`                            | Tests of the names that the panel answers to, with its real image. It needs Docker and the ports 4390 and 4391 |
+| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects)                        |
+| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                                                      |
 
 The API also applies pending migrations when it starts.
 
 `pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources, writes to Telegram nor asks Gemini either.
+
+`pnpm check` and the CI do not run `pnpm test:nginx`: run it after a change in `apps/web/nginx.conf` or `apps/web/Dockerfile`.
 
 ## License
 
