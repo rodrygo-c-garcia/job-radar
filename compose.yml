@@ -39,6 +39,8 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: 5432
       PROFILE_DIR: /app/config
+      # The file above has it, and only cloudflared needs it.
+      TUNNEL_TOKEN: ''
     volumes:
       # The private files of the candidate, which are never in the image.
       - ./config:/app/config:ro
@@ -52,8 +54,70 @@ services:
     restart: unless-stopped
     depends_on:
       - api
+    environment:
+      # One more name that the panel answers to. Empty: only this computer.
+      PUBLIC_HOST: ${PUBLIC_HOST:-}
     ports:
       - '127.0.0.1:${WEB_PORT:-8080}:8080'
+    networks:
+      - default
+      - tunnel
+
+  # Only with `--profile tunnel`. Compose reads the variables of every service,
+  # so a required one here would also fail without the profile. And cloudflared
+  # does not say what is missing. The error of Compose has the name of this one.
+  tunnel-token-required:
+    image: postgres:18-alpine
+    profiles: [tunnel]
+    restart: 'no'
+    # When it fails, Compose leaves out what it did not start yet, so the panel
+    # goes before.
+    depends_on:
+      web:
+        condition: service_started
+    environment:
+      # Whether there is one, not the token.
+      HAS_TOKEN: ${TUNNEL_TOKEN:+yes}
+    entrypoint:
+      - sh
+      - -c
+      - |
+        [ -n "$$HAS_TOKEN" ] && exit 0
+        echo 'TUNNEL_TOKEN is empty, so the tunnel does not start. Set it in .env' >&2
+        exit 1
+    user: nobody
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    # The image has a volume for the data, which this does not need.
+    tmpfs: /var/lib/postgresql
+
+  # Opens the panel to the public name, through Cloudflare and without a port.
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.1
+    profiles: [tunnel]
+    restart: unless-stopped
+    depends_on:
+      tunnel-token-required:
+        condition: service_completed_successfully
+      web:
+        condition: service_started
+    command: tunnel --no-autoupdate run
+    environment:
+      # Not in the command, which `docker ps` shows.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+      # With `debug` it writes every header, also the session of Access.
+      TUNNEL_LOGLEVEL: info
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    # It reaches the panel, but not the API nor the database.
+    networks:
+      - tunnel
+
+networks:
+  tunnel:
 
 volumes:
   db-data:
