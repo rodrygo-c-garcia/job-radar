@@ -178,14 +178,16 @@ describe('seeAllText', () => {
 });
 
 describe('pickClosingToday', () => {
-  it('has the ones to decide that close today, the best first', () => {
+  it('has the ones to decide that fit and close today, the best first', () => {
     const jobs = [
-      aJob(1, null, closesIn(0)),
+      aJob(1, 50, closesIn(0)),
       aJob(2, 60, closesIn(0)),
       aJob(3, 90, closesIn(0), { status: 'applied' }),
       aJob(4, 90, closesIn(1)),
       aJob(5, 90, { ...closesIn(0), status: 'closed' }),
       aJob(6, 90),
+      aJob(7, 49, closesIn(0)),
+      aJob(8, null, closesIn(0)),
     ];
     expect(
       pickClosingToday(jobs, now).map(({ opening }) => opening.id),
