@@ -95,10 +95,10 @@ export function seeAllText(jobs: readonly Job[], now: Date): string {
     : `Ver las ${best} para aplicar ya`;
 }
 
-/** The ones to decide that close today, the best first. */
+/** The ones to decide that fit him and close today, the best first. */
 export function pickClosingToday(jobs: readonly Job[], now: Date): Job[] {
-  return sortJobs(jobs, now).filter(
-    (job) => isToDecide(job, now) && daysToClose(job.opening, now) === 0,
+  return pickFitting(jobs, now).filter(
+    ({ opening }) => daysToClose(opening, now) === 0,
   );
 }
 
