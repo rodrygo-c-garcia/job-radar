@@ -109,25 +109,29 @@ describe('Desk', () => {
     const { answerList, page, texts } = await openPanel(
       '/vacantes?lugar=santa-cruz',
     );
-    await answerList([aJob(1, 95), aJob(2, 60, soon()), aJob(3, 45, soon())], {
-      open: [aJob(4, null, soon())],
-    });
+    await answerList(
+      [
+        aJob(1, 95),
+        aJob(2, 60, soon()),
+        aJob(3, 55, soon()),
+        aJob(4, 45, soon()),
+      ],
+      { open: [aJob(5, null, soon())] },
+    );
     expect(texts('app-featured-job h2')).toEqual(['Vacante 2']);
     expect(texts('app-featured-job .tag')).toEqual(['Cierra en 2 días']);
     expect(page.querySelector('#destacada')?.getAttribute('href')).toBe(
       '/vacantes/2?lugar=santa-cruz',
     );
-    expect(texts('.side h3')).toEqual(['Vacante 3', 'Vacante 4']);
-    expect(texts('.side li .tag')).toEqual([
-      'Cierra: 2 días',
-      'Cierra: 2 días',
-    ]);
+    // Neither the low one nor the one without a score.
+    expect(texts('.side h3')).toEqual(['Vacante 3']);
+    expect(texts('.side li .tag')).toEqual(['Cierra: 2 días']);
     // The closing has a place of its own.
     expect(texts('.side li app-job-facts')[0]).toBe(
       'Empresa Inventada , Santa Cruz',
     );
     expect(page.querySelector('[role=img]')?.getAttribute('aria-label')).toBe(
-      'Radar con 3 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
+      'Radar con 4 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
     );
   });
 

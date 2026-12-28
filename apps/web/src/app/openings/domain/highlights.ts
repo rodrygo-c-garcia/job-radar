@@ -12,10 +12,7 @@ const SOON_JOBS = 4;
  * with the best score. Null when none of the ones to decide fits.
  */
 export function pickFeatured(jobs: readonly Job[], now: Date): Job | null {
-  const fitting = sortJobs(
-    [...toDecide(jobs, 'apply', now), ...toDecide(jobs, 'try', now)],
-    now,
-  );
+  const fitting = pickFitting(jobs, now);
   return (
     fitting.find(({ opening }) => closingOf(opening, now).isUrgent) ??
     fitting[0] ??
@@ -23,14 +20,14 @@ export function pickFeatured(jobs: readonly Job[], now: Date): Job | null {
   );
 }
 
-/** The ones to decide that close first, whatever their score. */
+/** The ones to decide that fit him and close first, the best first in a day. */
 export function pickClosingSoon(
   jobs: readonly Job[],
   featured: Job | null,
   now: Date,
 ): Job[] {
-  return sortJobs(jobs, now)
-    .filter((job) => job !== featured && isToDecide(job, now))
+  return pickFitting(jobs, now)
+    .filter((job) => job !== featured)
     .map((job) => ({ job, days: daysToClose(job.opening, now) ?? Infinity }))
     .filter(({ days }) => days <= SOON_DAYS)
     .toSorted((one, other) => one.days - other.days)
@@ -102,6 +99,14 @@ export function seeAllText(jobs: readonly Job[], now: Date): string {
 export function pickClosingToday(jobs: readonly Job[], now: Date): Job[] {
   return sortJobs(jobs, now).filter(
     (job) => isToDecide(job, now) && daysToClose(job.opening, now) === 0,
+  );
+}
+
+/** The ones to decide with points enough to apply or to try, the best first. */
+function pickFitting(jobs: readonly Job[], now: Date): Job[] {
+  return sortJobs(
+    [...toDecide(jobs, 'apply', now), ...toDecide(jobs, 'try', now)],
+    now,
   );
 }
 

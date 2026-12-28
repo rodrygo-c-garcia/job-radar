@@ -66,12 +66,28 @@ describe('pickClosingSoon', () => {
     expect(
       soonOf([
         aJob(1, 90),
-        aJob(2, 45, closesIn(14)),
+        aJob(2, 75, closesIn(14)),
         aJob(3, 90, closesIn(15)),
-        aJob(4, null, closesIn(0)),
+        aJob(4, 50, closesIn(0)),
         aJob(5, 60, closesIn(5)),
       ]),
     ).toEqual([4, 5, 2]);
+  });
+
+  it('has only the ones that fit, although others close before', () => {
+    expect(
+      soonOf([
+        aJob(1, 49, closesIn(0)),
+        aJob(2, null, closesIn(1)),
+        aJob(3, 50, closesIn(7)),
+      ]),
+    ).toEqual([3]);
+  });
+
+  it('has the best score first when they close the same day', () => {
+    expect(
+      soonOf([aJob(1, 60, closesIn(2)), aJob(2, 90, closesIn(2))]),
+    ).toEqual([2, 1]);
   });
 
   it('has 4 at most, without the featured one', () => {
