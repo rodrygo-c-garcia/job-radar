@@ -315,6 +315,22 @@ describe('the public name', () => {
       ...[`GET http://${PUBLIC_HOST}/api/refused HTTP/1.1`, 'Host: localhost'],
     );
     assert.match(fullAddress, /^HTTP\/1\.1 403 /);
+    const localFirst = await askRaw(
+      WITH_PUBLIC_HOST,
+      ...['GET /api/refused HTTP/1.1', 'Host: localhost'],
+      `Host: ${PUBLIC_HOST}`,
+    );
+    assert.match(localFirst, /^HTTP\/1\.1 400 /);
+    const dotAndPort = await askRaw(
+      WITH_PUBLIC_HOST,
+      ...['GET /api/refused HTTP/1.1', `Host: ${PUBLIC_HOST}.:80`],
+    );
+    assert.match(dotAndPort, /^HTTP\/1\.1 403 /);
+    const oldVersion = await askRaw(
+      WITH_PUBLIC_HOST,
+      ...['GET /api/refused HTTP/1.0', `Host: ${PUBLIC_HOST}`],
+    );
+    assert.match(oldVersion, /^HTTP\/1\.1 403 /);
     assert.ok(!apiLog().includes('refused'));
   });
 
@@ -425,7 +441,8 @@ function runBriefly(
     execFile(
       'docker',
       [...args, '-e', `PUBLIC_HOST=${value}`, IMAGE],
-      { timeout: 8000 },
+      // A slow disk needs time to create the container.
+      { timeout: 30_000 },
       (error, _, stderr) => {
         const code = error ? error.code : 0;
         resolve({ code: typeof code === 'number' ? code : null, stderr });

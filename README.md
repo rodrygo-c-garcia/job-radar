@@ -705,14 +705,14 @@ The panel itself has no login, so **the order matters**: the lock goes before th
    docker compose --profile tunnel up -d --build
    ```
 
-3. **The route.** Add a published application to the tunnel, with the name `radar.example.com` and the service `http://web:8080`. In its settings, turn on **Protect with Access** and choose the application of step 1. Then `cloudflared` checks the signature of each request, and a mistake in Access closes the panel instead of opening it. Leave the setting of the HTTP Host header empty.
+3. **The route.** Add a published application to the tunnel, with the name `radar.example.com` and the service `http://web:8080`. In its settings, turn on **Protect with Access** and choose the application of step 1. Then `cloudflared` checks the signature of each request, and a mistake in Access closes the panel instead of opening it. Leave the setting of the HTTP Host header empty: with `localhost` there, the panel would take every visit as one from this computer, and its own lock would not work.
 4. **The name.** Until now the panel refuses the public name. When the three steps above are done, add it and run the same command again:
 
    ```ini
    PUBLIC_HOST=radar.example.com
    ```
 
-`PUBLIC_HOST` is only the name, without `https://`, a port or symbols. With a wrong one the panel does not start, and `docker compose logs web` says why. Without `TUNNEL_TOKEN` the command ends with an error that names `tunnel-token-required`, and `docker compose logs tunnel-token-required` says what to do. Without `--profile tunnel` nothing of this runs.
+`PUBLIC_HOST` is only the name, without `https://`, a port or symbols. With a wrong one the panel does not start, not even on this computer, and Docker tries again and again until you correct it. The command does not fail, but `docker compose logs web` says why. Without `TUNNEL_TOKEN` the panel starts on this computer but not the tunnel, the command ends with an error that names `tunnel-token-required`, and `docker compose logs tunnel-token-required` says what to do. Without `--profile tunnel` nothing of this runs.
 
 **Check that it is closed** before you use it:
 
@@ -730,24 +730,24 @@ If the panel opens without a login, turn it off at once and look at step 1. For 
 docker compose --profile tunnel stop cloudflared
 ```
 
-The panel stays on your computer as always. To remove it, delete the route and the tunnel in Cloudflare, take the two settings out of your `.env` file and run `docker compose up -d`. If the token leaks, change it in Cloudflare. Use `--profile tunnel` also with `docker compose down`, so it stops the tunnel too.
+The panel stays on your computer as always. To remove it, delete the route and the tunnel in Cloudflare, take the two settings out of your `.env` file, stop `cloudflared` with the command above and run `docker compose up -d`. If the token leaks, change it in Cloudflare. Use `--profile tunnel` also with `docker compose down`, so it stops the tunnel too.
 
 ## Commands
 
-| Command                                      | What it does                                                                                                   |
-| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| `pnpm check`                                 | Format check, lint, build and unit tests                                                                       |
-| `pnpm test`                                  | Unit tests, no database needed                                                                                 |
-| `pnpm test:e2e`                              | Tests that need the database running                                                                           |
-| `pnpm test:nginx`                            | Tests of the names that the panel answers to, with its real image. It needs Docker and the ports 4390 and 4391 |
-| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects)                        |
-| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                                                      |
+| Command                                      | What it does                                                                                                                                       |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                                 | Format check, lint, build and unit tests                                                                                                           |
+| `pnpm test`                                  | Unit tests, no database needed                                                                                                                     |
+| `pnpm test:e2e`                              | Tests that need the database running                                                                                                               |
+| `pnpm test:nginx`                            | Tests of the names that the panel answers to and of the tunnel without its token, with the real images. It needs Docker and the ports 4390 to 4394 |
+| `pnpm profile:refresh`                       | Compares the CV and the projects with [the portfolio](#refresh-the-cv-and-the-projects)                                                            |
+| `pnpm --filter @job-radar/api migration:run` | Applies pending migrations, after a build                                                                                                          |
 
 The API also applies pending migrations when it starts.
 
 `pnpm test:e2e` never writes to your data. Each run drops and creates a second database on the same server, named like yours plus `_test`, such as `job_radar_test`. It never visits the sources, writes to Telegram nor asks Gemini either.
 
-`pnpm check` and the CI do not run `pnpm test:nginx`: run it after a change in `apps/web/nginx.conf` or `apps/web/Dockerfile`.
+`pnpm check` and the CI do not run `pnpm test:nginx`: run it after a change in `compose.yml`, `apps/web/nginx.conf` or `apps/web/Dockerfile`.
 
 ## License
 

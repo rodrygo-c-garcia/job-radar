@@ -70,6 +70,11 @@ services:
     image: postgres:18-alpine
     profiles: [tunnel]
     restart: 'no'
+    # When it fails, Compose leaves out what it did not start yet, so the panel
+    # goes before.
+    depends_on:
+      web:
+        condition: service_started
     environment:
       # Whether there is one, not the token.
       HAS_TOKEN: ${TUNNEL_TOKEN:+yes}
