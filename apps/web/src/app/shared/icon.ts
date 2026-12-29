@@ -17,6 +17,7 @@ const ICONS = {
   refresh: 'M20 11a8 8 0 1 0-.6 4.5M20 4.5V11h-6.5',
   pause: 'M9 6v12M15 6v12',
   alert: 'M12 8v5M12 16.5v.1M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0',
+  warning: 'M12 4 2.8 19.5h18.4zM12 10v4.3M12 16.9v.1',
   calendar: 'M4.5 6h15v13.5h-15zM4.5 10.5h15M8.5 3.5V7M15.5 3.5V7',
   building:
     'M5 20.5V4.5h9v16M14 9.5h5v11M3.5 20.5h17M8 8.5h3M8 12.5h3M8 16.5h3',

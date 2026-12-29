@@ -69,23 +69,29 @@ export function sortJobs(jobs: readonly Job[], now: Date): Job[] {
   );
 }
 
-/** Why a job has no alert or no score. Empty for one that fits. */
-export function noteOf({ opening, match }: Job, now: Date): string {
+/**
+ * What sets the highest score of a job, in words, the lowest one first. Without
+ * the ones that the panel does not know yet.
+ */
+export function limitsOf({ opening, match }: Job): string[] {
+  if (!match) return [];
+  const job = { location: opening.location, workplace: match.workplace };
+  return match.brakes.flatMap(({ name }) => brakeText(name, job) ?? []);
+}
+
+/**
+ * Why a job has no alert or no score. Empty for one that fits, and for one with
+ * a limit, which already says why.
+ */
+export function noteOf(job: Job, now: Date): string {
+  const { opening, match } = job;
   if (!match) {
     return hasClosed(opening, now)
       ? 'Cerró antes de que la IA la leyera'
       : 'La IA la lee en unos minutos';
   }
-  if (match.level !== 'low') return '';
-  const [first] = match.brakes;
-  return (
-    (first &&
-      brakeText(first.name, {
-        location: opening.location,
-        workplace: match.workplace,
-      })) ??
-    'Pocas coincidencias con tu perfil'
-  );
+  const isExplained = match.level !== 'low' || limitsOf(job).length > 0;
+  return isExplained ? '' : 'Pocas coincidencias con tu perfil';
 }
 
 function scoreOf({ match }: Job): number {
