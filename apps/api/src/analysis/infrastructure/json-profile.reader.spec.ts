@@ -30,7 +30,7 @@ describe('JsonProfileReader', () => {
   const write = (name: Name, text: string) =>
     writeFile(join(folder, `${name}.local.json`), text);
 
-  /** As the README says to start, and then with a change in one file. */
+  /** As docs/profile.md says to start, and then with a change in one file. */
   async function copyExamples(
     changed?: Name,
     change: (content: Content) => void = () => {},
