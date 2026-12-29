@@ -1,0 +1,41 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+# CodeRabbit reviews the pull requests. Its comments are advice: the tests and
+# the owner decide.
+language: es
+reviews:
+  profile: chill
+  # In a comment, so the description of the pull request stays as it was written.
+  high_level_summary_in_walkthrough: true
+  in_progress_fortune: false
+  suggested_reviewers: false
+  auto_review:
+    enabled: true
+    drafts: false
+    # Besides master, which is the default branch.
+    base_branches:
+      - development
+  path_filters:
+    - '!pnpm-lock.yaml'
+    - '!**/*.fixture.*'
+    - '!docs/images/**'
+  path_instructions:
+    - path: 'apps/api/src/*/domain/**'
+      instructions: >-
+        Plain TypeScript with pure rules. It must not import NestJS, TypeORM nor
+        files of other layers.
+    - path: 'apps/api/src/collection/infrastructure/**'
+      instructions: >-
+        Adapters of real job sites. A read that fails or has an unexpected shape
+        must be an error, and never an empty list. No names nor emails of people.
+    - path: 'apps/api/src/shared/database/migrations/**'
+      instructions: >-
+        Every migration needs a `down` that works, and must not lose stored data.
+    - path: 'apps/web/src/**'
+      instructions: >-
+        The texts that the user sees are in Spanish with voseo. Check that it can
+        be used with a keyboard and a screen reader.
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - AGENTS.md
