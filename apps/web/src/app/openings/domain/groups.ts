@@ -65,7 +65,7 @@ export function sortJobs(jobs: readonly Job[], now: Date): Job[] {
       (other.match?.scoreBeforeBrakes ?? 0) -
         (one.match?.scoreBeforeBrakes ?? 0) ||
       compare(closingTime(one, now), closingTime(other, now)) ||
-      Date.parse(other.opening.postedAt) - Date.parse(one.opening.postedAt),
+      postedTime(other) - postedTime(one),
   );
 }
 
@@ -90,6 +90,11 @@ export function noteOf({ opening, match }: Job, now: Date): string {
 
 function scoreOf({ match }: Job): number {
   return match?.score ?? -1;
+}
+
+/** Without a publication date, the day it was found. */
+function postedTime({ opening }: Job): number {
+  return Date.parse(opening.postedAt ?? opening.firstSeenAt);
 }
 
 /** Without a closing ahead it goes last. */

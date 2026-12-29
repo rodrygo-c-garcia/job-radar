@@ -1,7 +1,12 @@
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { aJob, anExplanation, anOpening } from '../../../testing/openings';
+import {
+  aJob,
+  anExplanation,
+  anOpening,
+  daysAgo,
+} from '../../../testing/openings';
 import { DOWN, openPanel } from '../../../testing/panel';
 import { Toaster } from '../../core/toaster';
 import type { Explanation, Requirement } from '../domain/explanation';
@@ -45,7 +50,7 @@ describe('OpeningDetail', () => {
     expect(texts('header .tag')).toEqual(['Aplicá ya']);
     expect(texts('.score app-score-ring')).toEqual(['Puntaje 90 de 100']);
     expect(texts('app-job-facts')[0]).toMatch(
-      /^Empresa Inventada , Santa Cruz , Publicada el 1 dic.* , Sin fecha/,
+      /^Empresa Inventada , Santa Cruz , Publicada .+, el 1 dic.* , Sin fecha/,
     );
     expect(texts('.reason')).toEqual(['Usás casi todo lo que piden.']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe(
@@ -58,6 +63,21 @@ describe('OpeningDetail', () => {
     expect(posting.href).toBe('https://www.empleos.example/aviso/1');
     expect(posting.rel).toBe('noopener');
     expect(posting.target).toBe('_blank');
+  });
+
+  it('says that one is recent, or that its date is not known', async () => {
+    const recent = await openAnalyzed({}, { postedAt: daysAgo(7) });
+    expect(recent.texts('app-job-facts')[0]).toMatch(
+      /Publicada hace 7 días, el \d+ \w+( \d+)? , Reciente , Sin fecha/,
+    );
+    recent.leave();
+    TestBed.resetTestingModule();
+
+    const firstSeenAt = '2025-12-26T15:00:00.000Z';
+    const { texts } = await openAnalyzed({}, { postedAt: null, firstSeenAt });
+    expect(texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , No dice cuándo se publicó , La encontramos el 26 dic( 2025)? , Sin fecha/,
+    );
   });
 
   it('links to every site of the job, this one first', async () => {

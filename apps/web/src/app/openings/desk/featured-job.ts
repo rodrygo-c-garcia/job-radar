@@ -46,7 +46,7 @@ export class FeaturedJob {
   /** The tag already says a near closing. */
   protected readonly parts = computed((): FactPart[] =>
     this.closing().isUrgent
-      ? ['company', 'place']
-      : ['company', 'place', 'closing'],
+      ? ['company', 'place', 'age']
+      : ['company', 'place', 'age', 'closing'],
   );
 }

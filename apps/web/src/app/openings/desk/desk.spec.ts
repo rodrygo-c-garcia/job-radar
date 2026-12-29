@@ -1,6 +1,11 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { aJob, aMatch, anExplanation } from '../../../testing/openings';
+import {
+  aJob,
+  aMatch,
+  anExplanation,
+  daysAgo,
+} from '../../../testing/openings';
 import { aPage, DOWN, openPanel } from '../../../testing/panel';
 import { aRun, aSource } from '../../../testing/sources';
 import { Toaster } from '../../core/toaster';
@@ -135,6 +140,26 @@ describe('Desk', () => {
     );
   });
 
+  it('says the age of the featured one, also when it closes soon', async () => {
+    const facts = 'app-featured-job app-job-facts';
+    const { answerList, click, texts } = await openPanel('/vacantes');
+    await answerList([
+      aJob(1, 90, { ...soon(), postedAt: daysAgo(1) }),
+      aJob(2, 80, { postedAt: null }),
+    ]);
+    // What closes soon is in the only tag of the card.
+    expect(texts('app-featured-job .tag')).toEqual(['Cierra en 2 días']);
+    expect(texts(facts)).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada ayer , Reciente',
+    ]);
+    await click('app-featured-job button', 'Descartar');
+    await click('dialog button', 'Descartar');
+    expect(texts(facts)).toEqual([
+      'Empresa Inventada , Santa Cruz , No dice cuándo se publicó , ' +
+        'Sin fecha de cierre',
+    ]);
+  });
+
   it('shows the groups with their rows', async () => {
     const { answerList, texts } = await openPanel('/vacantes');
     await answerList(
@@ -142,7 +167,7 @@ describe('Desk', () => {
         aJob(
           1,
           45,
-          {},
+          { postedAt: daysAgo(8) },
           {
             status: 'seen',
             match: aMatch({
@@ -156,14 +181,15 @@ describe('Desk', () => {
           location: 'COCHABAMBA',
           acceptedCities: ['Cochabamba'],
           remote: true,
+          postedAt: daysAgo(2),
         }),
-        aJob(3, 60),
+        aJob(3, 60, { postedAt: null }),
       ],
       // The API gives the analyzed ones here too.
       {
         open: [
           aJob(1, null),
-          aJob(4, null),
+          aJob(4, null, { postedAt: daysAgo(400) }),
           aJob(5, null, { acceptedPlace: false }),
         ],
       },
@@ -176,14 +202,15 @@ describe('Desk', () => {
     ]);
     expect(texts('.rows > li')).toEqual([
       'Puntaje 90 de 100 Desarrollador .NET ' +
-        'Empresa Inventada , Cochabamba, Remoto ' +
-        'Sin fecha de cierre Nueva',
-      'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz ' +
-        'Sin fecha de cierre Nueva',
-      'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz ' +
-        'La IA la lee en unos minutos Sin fecha de cierre Nueva',
-      'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz ' +
-        'Te falta la tecnología principal Sin fecha de cierre Vista',
+        'Empresa Inventada , Cochabamba, Remoto , ' +
+        'Publicada hace 2 días , Reciente Sin fecha de cierre Sin ver',
+      'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz , ' +
+        'No dice cuándo se publicó Sin fecha de cierre Sin ver',
+      'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz , ' +
+        'Publicada hace más de 1 año La IA la lee en unos minutos ' +
+        'Sin fecha de cierre Sin ver',
+      'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz , ' +
+        'Publicada hace 8 días Te falta la tecnología principal Sin fecha de cierre Vista',
     ]);
   });
 

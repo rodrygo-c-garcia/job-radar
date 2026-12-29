@@ -56,6 +56,18 @@ app-icon {
   }
 }
 
+/* As a tag, but small: what closes soon matters more. */
+.recent {
+  align-self: center;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--mint);
+  color: var(--on-mint);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 .urgent {
   color: var(--alert);
   font-weight: 650;
