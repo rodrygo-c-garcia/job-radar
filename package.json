@@ -1,6 +1,6 @@
 {
   "name": "job-radar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Watches job sources in Bolivia, scores software openings with AI and alerts on Telegram",
   "license": "MIT",
