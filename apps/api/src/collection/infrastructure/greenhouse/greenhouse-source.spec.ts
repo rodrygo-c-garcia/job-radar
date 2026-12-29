@@ -78,11 +78,14 @@ describe('GreenhouseSource', () => {
     ]);
   });
 
-  it('takes the last change when it does not know the first date', async () => {
-    publish({ first_published: null });
-    const [opening] = await source.fetchOpenings();
-    expect(opening?.postedAt).toEqual(new Date('2026-12-10T20:56:09Z'));
-  });
+  it.each([null, undefined])(
+    'does not take the last change for the date when it is %s',
+    async (first_published) => {
+      publish({ first_published, updated_at: '2026-12-10T16:56:09-04:00' });
+      const [opening] = await source.fetchOpenings();
+      expect(opening?.postedAt).toBeNull();
+    },
+  );
 
   it('returns an empty list when the company honestly has no jobs', async () => {
     site.answer(LIST, '{"jobs": [], "meta": {"total": 0}}');

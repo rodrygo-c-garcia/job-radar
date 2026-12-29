@@ -40,6 +40,8 @@ export function findOpeningChanges(source: SourceRead): OpeningChanges {
     const previous = storedById.get(published.externalId);
     const opening: Opening = {
       ...published,
+      // A source can say it only in some reads, as when it visits the page.
+      postedAt: published.postedAt ?? previous?.postedAt ?? null,
       sourceId,
       topic: classifyTopic(published),
       acceptedPlace: isAcceptedPlace(published),

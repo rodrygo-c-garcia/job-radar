@@ -318,6 +318,18 @@ describe('analysis of the openings with PostgreSQL', () => {
     expect(gemini).toHaveBeenCalledTimes(1);
   });
 
+  it('does not ask again when only the publication date changes', async () => {
+    await collect('source:a', publish('1', { postedAt: null }));
+    await check();
+    await collect('source:a', publish('1'));
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(1);
+    expect(await analysisOf('1')).toMatchObject({
+      isContentOutdated: false,
+      opening: { postedAt: '2026-03-01T12:00:00.000Z' },
+    });
+  });
+
   it('asks again once when the current reading is damaged', async () => {
     await collect('source:a', publish('1'));
     await check();

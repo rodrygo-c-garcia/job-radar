@@ -112,6 +112,12 @@ describe('toTelegramMessage', () => {
     );
   });
 
+  it('says no posting day when it is not known', () => {
+    expect(alone({ postedOn: null })).toBe(
+      alone().replace('\n\n🗓 <i>Publicada el 22/12</i>', ''),
+    );
+  });
+
   it.each([
     [0, '<b>HOY</b>', '<b>HOY</b>'],
     [1, '<b>mañana</b>', '<b>mañana</b>'],

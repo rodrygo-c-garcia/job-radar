@@ -71,7 +71,7 @@ describe('AssureSoftSource', () => {
       country: 'BO',
       remote: false,
       description: '',
-      postedAt: NOW,
+      postedAt: null,
       closesAt: null,
       url: SALES,
     });
@@ -91,8 +91,8 @@ describe('AssureSoftSource', () => {
         '- First task',
         '- Write to [email]',
       ].join('\n'),
-      // The start of that day in Bolivia.
-      postedAt: NOW,
+      // Its page has the day of the visit as the one of publication.
+      postedAt: null,
       closesAt: null,
       url: FULL_STACK,
     });
@@ -147,28 +147,15 @@ describe('AssureSoftSource', () => {
     expect(site.visits).toEqual([LIST, FULL_STACK]);
   });
 
-  it('keeps the day that it first saw a job without a visit', async () => {
+  it('never says a date, also in a job that it visits again', async () => {
     const before = new Date('2026-12-20T12:00:00Z');
-    stored = asStored(await source.fetchOpenings(), before).map((opening) => ({
-      ...opening,
-      postedAt: before,
-    }));
-    const [sales] = await create().fetchOpenings();
-    expect(sales?.postedAt).toEqual(before);
-  });
-
-  it('does not move the date of a job that it visits again', async () => {
-    const before = new Date('2026-12-20T12:00:00Z');
-    stored = asStored(await source.fetchOpenings(), before).map((opening) => ({
-      ...opening,
-      postedAt: before,
-    }));
+    stored = asStored(await source.fetchOpenings(), before);
     site.answer(LIST, list.replace('Full Stack', 'Senior Full Stack'));
     const openings = await create().fetchOpenings();
     expect(openings.map(({ postedAt }) => postedAt)).toEqual([
-      before,
-      before,
-      before,
+      null,
+      null,
+      null,
     ]);
   });
 

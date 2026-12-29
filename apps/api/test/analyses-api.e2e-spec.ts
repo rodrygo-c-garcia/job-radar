@@ -294,6 +294,7 @@ describe('analyses API', () => {
               remote: false,
               url: 'https://example.com/1',
               postedAt: '2026-03-01T12:00:00.000Z',
+              firstSeenAt: '2026-03-10T11:00:00.000Z',
               closesAt: '2026-04-02T03:59:59.000Z',
               topic: 'development',
               acceptedPlace: true,

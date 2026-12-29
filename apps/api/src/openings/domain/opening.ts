@@ -13,7 +13,8 @@ export interface PublishedOpening {
   /** Remote flag of the source. */
   remote: boolean;
   description: string;
-  postedAt: Date;
+  /** When it was published. Null when the source does not say it. */
+  postedAt: Date | null;
   /** Last moment to apply. Null when the source does not publish it. */
   closesAt: Date | null;
   url: string;

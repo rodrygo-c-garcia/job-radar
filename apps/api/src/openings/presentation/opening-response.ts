@@ -24,13 +24,15 @@ export interface OpeningItem {
   remote: boolean;
   /** The original posting. */
   url: string;
-  postedAt: string;
+  /** Null when the source does not say it. */
+  postedAt: string | null;
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
   /** His main cities that the place belongs to: Montero is Santa Cruz. */
   acceptedCities: string[];
   status: 'open' | 'closed';
+  /** When job-radar found it. */
   firstSeenAt: string;
   closedAt: string | null;
   /** The same in every posting of its job. */
@@ -69,7 +71,7 @@ export function toItem(
     country: opening.country,
     remote: opening.remote,
     url: opening.url,
-    postedAt: opening.postedAt.toISOString(),
+    postedAt: opening.postedAt?.toISOString() ?? null,
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,

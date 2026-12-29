@@ -60,7 +60,7 @@ describe('IndattaSource', () => {
         country: 'BO',
         remote: false,
         description: '',
-        postedAt: NOW,
+        postedAt: null,
         closesAt: null,
         url: 'https://www.indatta.com/trabajo/auxiliar-de-proyectos-industriales/',
       },
@@ -106,14 +106,9 @@ describe('IndattaSource', () => {
     expect(await read()).toHaveLength(1);
   });
 
-  it('gives to a job without a date the day that it was first seen', async () => {
+  it('says no date when the page of a job has none', async () => {
     site.answer(DEVELOPER, page.replace(/<time[^]*<\/time>/, ''));
-    const before = new Date('2026-12-01T12:00:00Z');
-    stored = asStored(await read(), NOW).map((opening) => ({
-      ...opening,
-      postedAt: before,
-    }));
-    expect((await read())[1]?.postedAt).toEqual(before);
+    expect((await read())[1]?.postedAt).toBeNull();
   });
 
   it('keeps a job that it cannot name nor place well', async () => {

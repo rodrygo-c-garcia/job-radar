@@ -172,6 +172,26 @@ describe('openings API', () => {
       ]);
     });
 
+    it('uses the day it was found when its date is not known', async () => {
+      // Found on 10 March.
+      await register([
+        publish('later', { postedAt: new Date('2026-03-11T12:00:00Z') }),
+        publish('undated', { postedAt: null }),
+        publish('earlier', { postedAt: new Date('2026-03-09T12:00:00Z') }),
+      ]);
+      expect(await idsOf('')).toEqual(['later', 'undated', 'earlier']);
+      expect(await idsOf('?to=2026-03-09')).toEqual(['earlier']);
+
+      const undated = {
+        postedAt: null,
+        firstSeenAt: '2026-03-10T11:00:00.000Z',
+      };
+      const { body } = await get('/openings?from=2026-03-10&to=2026-03-10');
+      expect(body).toMatchObject({ items: [undated], total: 1 });
+      const detail = await get(`/openings/${await idOf('undated')}`);
+      expect(detail.body).toMatchObject(undated);
+    });
+
     describe('pages', () => {
       // Equal dates, so only the id keeps the pages apart.
       const store = (count: number) =>

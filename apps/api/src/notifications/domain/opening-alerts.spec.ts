@@ -163,6 +163,11 @@ describe('findOpeningAlerts', () => {
     });
   });
 
+  it('has no posting day when the source does not say it', () => {
+    const [alert] = find([pending(1, { postedAt: null })]);
+    expect(alert?.openings[0]?.postedOn).toBeNull();
+  });
+
   it('has no closing day when the source does not publish it', () => {
     expect(find([pending(1)])[0]?.openings[0]?.closes).toBeNull();
   });

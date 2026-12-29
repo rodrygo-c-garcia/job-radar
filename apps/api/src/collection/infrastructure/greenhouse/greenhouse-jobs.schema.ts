@@ -16,9 +16,8 @@ export const greenhouseBoardSchema = z.object({
       location: z.object({ name: z.string() }),
       // HTML that is escaped once more.
       content: z.string().transform((html) => load(html, null, false).text()),
-      /** `updated_at` moves with every edition. */
+      /** Not `updated_at`, which moves with every edition. */
       first_published: date.nullish(),
-      updated_at: date,
     }),
   ),
   meta: z.object({ total: z.int() }),

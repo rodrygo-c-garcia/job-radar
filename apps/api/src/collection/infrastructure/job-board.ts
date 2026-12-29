@@ -24,12 +24,11 @@ export interface BoardJob {
 export interface BoardPage {
   /** Plain text. */
   description: string;
-  /** Null when the site does not say it: then it is the day it was first seen. */
+  /** Null when the site does not say it. */
   postedAt: Date | null;
 }
 
-interface SeenJob extends BoardJob {
-  firstSeenAt: Date;
+interface JobToRead extends BoardJob {
   /** When its page has to be visited in every read. */
   visitedAt: Date | null;
 }
@@ -57,7 +56,7 @@ export interface JobBoardOptions {
  */
 export class JobBoard {
   private readonly site: SiteClient;
-  private readonly pages: JobPages<SeenJob, BoardPage>;
+  private readonly pages: JobPages<JobToRead, BoardPage>;
 
   constructor(
     private readonly options: JobBoardOptions,
@@ -95,12 +94,11 @@ export class JobBoard {
 
     const known: CollectedOpening[] = [];
     const readBefore: CollectedOpening[] = [];
-    const toVisit: SeenJob[] = [];
+    const toVisit: JobToRead[] = [];
     for (const listed of jobs) {
       const opening = stored.get(listed.externalId);
       const job = {
         ...listed,
-        firstSeenAt: opening?.postedAt ?? now(),
         visitedAt: isListOld ? now() : null,
       };
       const wasVisited =
@@ -118,7 +116,8 @@ export class JobBoard {
       }
       const kept = this.toOpening(job, {
         description: wasVisited ? opening.description : (job.description ?? ''),
-        postedAt: null,
+        // The list has no dates: only its page said it, if it did.
+        postedAt: opening?.postedAt ?? null,
       });
       known.push(kept);
       if (wasVisited) readBefore.push(kept);
@@ -129,7 +128,7 @@ export class JobBoard {
     );
   }
 
-  private toOpening(job: SeenJob, page: BoardPage): CollectedOpening {
+  private toOpening(job: JobToRead, page: BoardPage): CollectedOpening {
     return {
       sourceId: this.options.sourceId,
       externalId: job.externalId,
@@ -139,7 +138,7 @@ export class JobBoard {
       country: job.country,
       remote: job.remote,
       description: page.description,
-      postedAt: page.postedAt ?? job.firstSeenAt,
+      postedAt: page.postedAt,
       closesAt: null,
       url: job.url,
     };

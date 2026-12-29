@@ -1,6 +1,7 @@
 import type { INestApplication } from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AddOpeningHasPostedAt1798318800000 } from '../src/shared/database/migrations/1798318800000-add-opening-has-posted-at.js';
 import { AddSourceRunIsManual1798311600000 } from '../src/shared/database/migrations/1798311600000-add-source-run-is-manual.js';
 import { CreateOpeningMark1798308000000 } from '../src/shared/database/migrations/1798308000000-create-opening-mark.js';
 import { startTestApp } from './support/start-test-app.js';
@@ -108,5 +109,60 @@ describe('migrations', () => {
     expect(await tables()).toEqual(TABLES);
     expect(await pendingChanges()).toEqual([]);
     expect(await stored()).toEqual(before);
+  });
+
+  it('tell which stored dates are of the source, without changing them', async () => {
+    await database.query('DELETE FROM job_opening');
+    const found = '2026-12-26T23:41:26.482Z';
+    // The time of the read, as the ones without a date were stored.
+    const read = '2026-12-26T23:41:28.035Z';
+    const rows: [string, string, string, boolean][] = [
+      ['evaluar:bnb', '2026-12-26T22:44:18.000Z', 'Texto', true],
+      ['workable:jalasoft', '2026-12-08T04:00:00.000Z', 'Texto', true],
+      ['trabajito', '2026-12-17T03:11:56.000Z', 'Texto', true],
+      ['datec', '2026-12-04T19:04:49.000Z', '', true],
+      ['freshteam:tugerente', '2026-03-05T16:59:34.000Z', 'Texto', true],
+      ['contably', '2026-09-01T04:00:00.000Z', 'Texto', true],
+      ['indatta', '2026-12-20T04:00:00.000Z', 'Texto', true],
+      ['freshteam:tugerente', read, '', false],
+      ['contably', read, 'Texto', false],
+      ['indatta', read, 'Texto', false],
+      ['assuresoft', read, 'Texto', false],
+      ['salamanca', read, 'Texto', false],
+      // It can be the one of the last change.
+      ['greenhouse:some', '2026-12-10T20:56:09.000Z', 'Texto', false],
+    ];
+    const stored = (): Promise<object[]> =>
+      database.query('SELECT * FROM job_opening ORDER BY id');
+    const migration = new AddOpeningHasPostedAt1798318800000();
+    const runner = database.createQueryRunner();
+    try {
+      await migration.down(runner);
+      for (const [index, [source, postedAt, text]] of rows.entries()) {
+        await database.query(
+          `INSERT INTO job_opening (source_id, external_id, title, company,
+             location, country, remote, description, posted_at, url, topic,
+             accepted_place, first_seen_at)
+           VALUES ($1, $2, 'QA', 'Empresa Inventada', 'Oruro', 'BO', false, $3,
+             $4, 'https://example.com/1', 'qa', false, $5)`,
+          [source, `${index}`, text, postedAt, found],
+        );
+      }
+      const before = await stored();
+      await migration.up(runner);
+      expect(await stored()).toEqual(
+        before.map((row, index) => ({
+          ...row,
+          has_posted_at: rows[index]?.[3],
+        })),
+      );
+      await migration.down(runner);
+      expect(await stored()).toEqual(before);
+      await migration.up(runner);
+    } finally {
+      await runner.release();
+    }
+    expect(await pendingChanges()).toEqual([]);
+    await database.query('DELETE FROM job_opening');
   });
 });
