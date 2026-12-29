@@ -44,9 +44,12 @@ export function splitTechnologies(
   return parts.filter((part) => part.text !== '');
 }
 
-/** Its signs mean something else in a pattern, as the ones of "C++". */
+/**
+ * Its signs mean something else in a pattern, as the ones of "C++". A hyphen
+ * does not, and the pattern would be wrong with it escaped.
+ */
 function escapeSigns(name: string): string {
-  return name.replace(/[\\^$.*+?()[\]{}|/-]/g, '\\$&');
+  return name.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&');
 }
 
 /** Whether a common word is written as the name of a technology. */
