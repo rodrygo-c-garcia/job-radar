@@ -133,6 +133,19 @@ describe('RegisterOpeningsUseCase with PostgreSQL', () => {
     ]);
   });
 
+  it('takes a date that arrives later, and does not lose it', async () => {
+    const undated = publish('1', { postedAt: null });
+    const { added } = await register('source:a', [undated], FIRST);
+    expect(added).toMatchObject([{ postedAt: null, firstSeenAt: FIRST }]);
+    expect(await storedOpenings('source:a')).toEqual(added);
+
+    const dated = [{ ...added[0], postedAt: publish('1').postedAt }];
+    await register('source:a', [publish('1')], SECOND);
+    expect(await storedOpenings('source:a')).toEqual(dated);
+    await register('source:a', [undated], THIRD);
+    expect(await storedOpenings('source:a')).toEqual(dated);
+  });
+
   it('closes a missing opening and opens it again when it returns', async () => {
     const { added } = await register('source:a', [publish('1')], FIRST);
 
@@ -153,7 +166,10 @@ describe('RegisterOpeningsUseCase with PostgreSQL', () => {
     });
     const rows = (): Promise<unknown> =>
       database.query('SELECT * FROM job_opening ORDER BY id');
-    const expired = publish('2', { closesAt: new Date('2026-03-09T12:00Z') });
+    const expired = publish('2', {
+      closesAt: new Date('2026-03-09T12:00Z'),
+      postedAt: null,
+    });
     const changedAt = new Date('2026-03-05T18:29:11-04:00');
     await register(
       'source:a',
@@ -162,8 +178,8 @@ describe('RegisterOpeningsUseCase with PostgreSQL', () => {
     );
     const before = await rows();
     expect(before).toMatchObject([
-      { source_updated_at: changedAt, closed_at: null },
-      { source_updated_at: null, closed_at: FIRST },
+      { source_updated_at: changedAt, closed_at: null, has_posted_at: true },
+      { source_updated_at: null, closed_at: FIRST, has_posted_at: false },
     ]);
 
     const stored = await findStoredOpenings.execute('source:a');

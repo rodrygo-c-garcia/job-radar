@@ -33,3 +33,30 @@ it('says none for a remote job of another place', () => {
     toItem({ ...opening, location: 'La Paz', remote: true }, mark, []),
   ).toMatchObject({ acceptedPlace: true, acceptedCities: [] });
 });
+
+it('says that the publication date is not known, and when it was found', () => {
+  const undated = { ...opening, postedAt: null };
+  const expected = { postedAt: null, firstSeenAt: '2026-03-10T11:00:00.000Z' };
+  expect(toItem(undated, mark, [])).toMatchObject(expected);
+  expect(toDetail(undated, mark, [])).toMatchObject(expected);
+});
+
+it('says when each other posting of the job was published, if it is known', () => {
+  const twin = (openingId: number, postedAt: Date | null) => ({
+    openingId,
+    sourceId: 'source:b',
+    url: `https://example.com/${openingId}`,
+    postedAt,
+  });
+  const twins = [twin(2, new Date('2026-02-01T12:00:00Z')), twin(3, null)];
+  const sameJob = [
+    { ...twins[0], postedAt: '2026-02-01T12:00:00.000Z' },
+    twins[1],
+  ];
+  expect(toItem(opening, mark, twins).sameJob).toStrictEqual(sameJob);
+  expect(toDetail(opening, mark, twins).sameJob).toStrictEqual(sameJob);
+  // Its own is the one of its site, although another one is older.
+  expect(toItem(opening, mark, twins).postedAt).toBe(
+    '2026-03-01T12:00:00.000Z',
+  );
+});

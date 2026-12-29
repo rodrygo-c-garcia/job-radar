@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { aJob, aPosting } from '../../../testing/openings';
+import { aJob, aPosting, aTwin } from '../../../testing/openings';
 import type { Job, ListedOpening } from './opening';
 import { jobsBySource } from './jobs-by-source';
 
@@ -48,7 +48,7 @@ describe('jobsBySource', () => {
       80,
       {},
       {
-        sameJob: [{ openingId: 9, url: 'https://b.example/9' }],
+        sameJob: [aTwin(9)],
       },
     );
     expect(countsOf(openings, [job])).toEqual({

@@ -1,7 +1,13 @@
 import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { aJob, anExplanation, anOpening } from '../../../testing/openings';
+import {
+  aJob,
+  anExplanation,
+  anOpening,
+  aTwin,
+  daysAgo,
+} from '../../../testing/openings';
 import { DOWN, openPanel } from '../../../testing/panel';
 import { Toaster } from '../../core/toaster';
 import type { Explanation, Requirement } from '../domain/explanation';
@@ -45,7 +51,7 @@ describe('OpeningDetail', () => {
     expect(texts('header .tag')).toEqual(['Aplicá ya']);
     expect(texts('.score app-score-ring')).toEqual(['Puntaje 90 de 100']);
     expect(texts('app-job-facts')[0]).toMatch(
-      /^Empresa Inventada , Santa Cruz , Publicada el 1 dic.* , Sin fecha/,
+      /^Empresa Inventada , Santa Cruz , Publicada .+, el 1 dic.* , Sin fecha/,
     );
     expect(texts('.reason')).toEqual(['Usás casi todo lo que piden.']);
     expect(page.querySelector('.back')?.getAttribute('href')).toBe(
@@ -60,12 +66,49 @@ describe('OpeningDetail', () => {
     expect(posting.target).toBe('_blank');
   });
 
+  it('says that one is recent, or that its date is not known', async () => {
+    const recent = await openAnalyzed({}, { postedAt: daysAgo(7) });
+    expect(recent.texts('app-job-facts')[0]).toMatch(
+      /Publicada hace 7 días, el \d+ \w+( \d+)? , Reciente , Sin fecha/,
+    );
+    recent.leave();
+    TestBed.resetTestingModule();
+
+    const firstSeenAt = '2025-12-26T15:00:00.000Z';
+    const { texts } = await openAnalyzed({}, { postedAt: null, firstSeenAt });
+    expect(texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , No dice cuándo se publicó , La encontramos el 26 dic( 2025)? , Sin fecha/,
+    );
+  });
+
+  it('says the oldest known date of the sites of the job', async () => {
+    const older = await openAnalyzed(
+      {},
+      { postedAt: daysAgo(1) },
+      { sameJob: [aTwin(8), aTwin(9, { postedAt: daysAgo(20) })] },
+    );
+    expect(older.texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , Publicada hace 20 días, el \d+ \w+( \d+)? , Sin fecha/,
+    );
+    older.leave();
+    TestBed.resetTestingModule();
+
+    const { texts } = await openAnalyzed(
+      {},
+      { postedAt: null },
+      { sameJob: [aTwin(9, { postedAt: daysAgo(2) })] },
+    );
+    expect(texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , Publicada hace 2 días, el [^,]+ , Reciente , Sin fecha/,
+    );
+  });
+
   it('links to every site of the job, this one first', async () => {
     const url = 'https://otra.example/9';
     const { page, texts } = await openAnalyzed(
       {},
       {},
-      { sameJob: [{ openingId: 9, url }] },
+      { sameJob: [aTwin(9, { url })] },
     );
     const links = [...page.querySelectorAll('.actions a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([
@@ -98,6 +141,9 @@ describe('OpeningDetail', () => {
       'Lo que cumplís suma 90, pero este aviso tiene un tope y queda en 45.',
       'También: Tope 60: piden más experiencia de la que tenés',
     ]);
+    // Both with their drawing.
+    expect(page.querySelectorAll('.limit svg')).toHaveLength(1);
+    expect(page.querySelectorAll('.note svg')).toHaveLength(1);
     expect(page.querySelectorAll('.fill i')).toHaveLength(4);
     expect(page.querySelectorAll('.fill i.over')).toHaveLength(3);
     expect(

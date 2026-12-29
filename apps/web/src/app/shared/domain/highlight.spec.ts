@@ -36,6 +36,16 @@ describe('splitTechnologies', () => {
     expect(mark(text)).toBe(marked);
   });
 
+  it('takes a name with any sign, without failing', () => {
+    expect(mark('Usás AI-assisted tools', ['AI-assisted tools'])).toBe(
+      'Usás [AI-assisted tools]',
+    );
+    for (const sign of '\\^$.*+?()[]{}|/-&~#@!%:;=<>"\'`_,') {
+      const name = `Uno${sign}Dos`;
+      expect(mark(`Con ${name} hoy`, [name])).toBe(`Con [${name}] hoy`);
+    }
+  });
+
   it('takes common words only as they are written for a technology', () => {
     expect(mark('Go y REST en C', ['Go', 'C'])).toBe('[Go] y [REST] en [C]');
     expect(mark('El rest es c y go, servicio express', ['Go', 'C'])).toBe(

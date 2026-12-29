@@ -100,7 +100,7 @@ describe('ContablySource', () => {
         externalId: 'developer',
         title: 'Developer',
         description: 'Invented & short text. Write to [email]',
-        postedAt: NOW,
+        postedAt: null,
         url: `${LIST}#apply`,
       }),
     );

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { aJob } from '../../../testing/openings';
-import { changeMessage, isInView, isToDecide, readView, VIEWS } from './mark';
+import {
+  changeMessage,
+  isInView,
+  isToDecide,
+  MARK_NAMES,
+  readView,
+  VIEWS,
+} from './mark';
 import type { MarkStatus } from './opening';
 
 const now = new Date('2026-12-26T19:00:00.000Z');
@@ -12,6 +19,18 @@ const STATUSES: MarkStatus[] = [
   'discarded',
 ];
 const CLOSED = { status: 'closed' } as const;
+
+describe('MARK_NAMES', () => {
+  it('says of a new one that he did not see it, not that it is recent', () => {
+    expect(STATUSES.map((status) => MARK_NAMES[status])).toEqual([
+      'Sin ver',
+      'Vista',
+      'Me interesa',
+      'Postulada',
+      'Descartada',
+    ]);
+  });
+});
 
 describe('isToDecide', () => {
   it('is new, seen or interested, and open', () => {

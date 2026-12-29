@@ -5,6 +5,7 @@ import type {
   MarkStatus,
   Match,
   Opening,
+  Posting,
 } from '../app/openings/domain/opening';
 
 // Everything here is invented: the repository is public.
@@ -18,12 +19,18 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     remote: false,
     url: 'https://www.empleos.example/aviso/1',
     postedAt: '2026-12-01T15:00:00.000Z',
+    firstSeenAt: '2026-12-02T15:00:00.000Z',
     closesAt: null,
     acceptedPlace: true,
     acceptedCities: ['Santa Cruz'],
     status: 'open',
     ...changes,
   };
+}
+
+/** That many days ago, for the pages, which use the time of now. */
+export function daysAgo(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
 /** A posting of a site, as the list of openings has it. */
@@ -33,6 +40,19 @@ export function aPosting(
   changes: Partial<Opening> = {},
 ): ListedOpening {
   return { ...anOpening({ id, title: `Vacante ${id}`, ...changes }), sourceId };
+}
+
+/** The same job in another site, which does not say when it published it. */
+export function aTwin(
+  openingId: number,
+  changes: Partial<Posting> = {},
+): Posting {
+  return {
+    openingId,
+    url: `https://otro.example/${openingId}`,
+    postedAt: null,
+    ...changes,
+  };
 }
 
 export function aMatch(changes: Partial<Match> = {}): Match {

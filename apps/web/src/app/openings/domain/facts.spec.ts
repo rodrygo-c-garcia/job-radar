@@ -4,7 +4,7 @@ import { type FactPart, factsOf } from './facts';
 
 /** The 26th at 15:00 in Bolivia. */
 const now = new Date('2026-12-26T19:00:00.000Z');
-const ALL: FactPart[] = ['company', 'place', 'posted', 'closing'];
+const ALL: FactPart[] = ['company', 'place', 'posted', 'found', 'closing'];
 
 describe('factsOf', () => {
   it('tells who, where and when apart', () => {
@@ -17,8 +17,41 @@ describe('factsOf', () => {
     expect(factsOf(opening, ALL, now)).toEqual([
       { kind: 'company', text: 'Glow', isUrgent: false },
       { kind: 'place', text: 'Santa Cruz', isUrgent: false },
-      { kind: 'posted', text: 'Publicada el 2 dic', isUrgent: false },
+      {
+        kind: 'posted',
+        text: 'Publicada hace 24 días, el 2 dic',
+        isUrgent: false,
+      },
       { kind: 'closing', text: 'Cierra en 7 días', isUrgent: false },
+    ]);
+  });
+
+  it('tags a recent one, in the list and in the detail', () => {
+    const tagsOf = (postedAt: string | null) =>
+      factsOf(anOpening({ postedAt }), ['age', 'posted'], now).map(
+        ({ text, tag }) => [text, tag],
+      );
+    expect(tagsOf('2026-12-19T15:00:00.000Z')).toEqual([
+      ['Publicada hace 7 días', 'Reciente'],
+      ['Publicada hace 7 días, el 19 dic', 'Reciente'],
+    ]);
+    expect(tagsOf('2026-12-18T15:00:00.000Z')).toEqual([
+      ['Publicada hace 8 días', undefined],
+      ['Publicada hace 8 días, el 18 dic', undefined],
+    ]);
+  });
+
+  it('says that the date is not known, and when it was found', () => {
+    const opening = anOpening({
+      postedAt: null,
+      firstSeenAt: '2026-12-26T15:00:00.000Z',
+    });
+    expect(factsOf(opening, ['age'], now)).toEqual([
+      { kind: 'posted', text: 'No dice cuándo se publicó', isUrgent: false },
+    ]);
+    expect(factsOf(opening, ['posted', 'found'], now)).toEqual([
+      { kind: 'posted', text: 'No dice cuándo se publicó', isUrgent: false },
+      { kind: 'found', text: 'La encontramos el 26 dic', isUrgent: false },
     ]);
   });
 

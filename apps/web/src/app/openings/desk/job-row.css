@@ -20,7 +20,7 @@ h4 {
   overflow-wrap: anywhere;
 }
 
-/* Who and where, and then why it has no alert. */
+/* Who, where and since when, and then why it has no alert. */
 .about {
   display: flex;
   flex-wrap: wrap;

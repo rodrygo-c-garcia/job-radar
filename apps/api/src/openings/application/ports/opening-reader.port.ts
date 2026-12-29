@@ -12,7 +12,10 @@ export interface StoredOpening extends Opening {
 /** An opening in a list. A description is long, so only a detail has it. */
 export type ListedOpening = Omit<StoredOpening, 'description'>;
 
-/** An opening must pass every filter given. */
+/**
+ * An opening must pass every filter given. Without a publication date, the
+ * filters and the order use the day it was found.
+ */
 export interface OpeningFilters {
   status: 'open' | 'closed' | 'all';
   /** Any of these. Without ids nothing passes. */

@@ -283,6 +283,15 @@ describe('SendAlertsUseCase', () => {
       });
     });
 
+    it('does not send one again when only its date changes', async () => {
+      notifyBefore();
+      for (const postedAt of [LATER, null, FIRST_OK]) {
+        reader.openings = [stored(1, { postedAt })];
+        await sendAlerts.execute();
+      }
+      expect(notifier.sent).toEqual(['opening 1']);
+    });
+
     it('sends nothing when nothing is pending', async () => {
       await sendAlerts.execute();
       expect(notifier.sent).toEqual([]);

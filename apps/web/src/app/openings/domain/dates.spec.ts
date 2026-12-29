@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { aJob, aTwin } from '../../../testing/openings';
 import {
+  ageText,
   closingOf,
   closingTag,
   daysToClose,
+  foundText,
   hasClosed,
+  isRecent,
+  oldestPostedAt,
   postedText,
 } from './dates';
 
@@ -89,13 +94,100 @@ describe('daysToClose', () => {
   });
 });
 
+/** The end or the start of a day in Bolivia, whatever the one of UTC. */
+const endOf = (day: string) => `${day}T23:59:59.000-04:00`;
+const startOf = (day: string) => `${day}T00:00:00.000-04:00`;
+
+describe('isRecent', () => {
+  it('has 7 calendar days of Bolivia, whatever the hour', () => {
+    const at = (postedAt: string | null, today: string) =>
+      isRecent({ postedAt }, new Date(today));
+    for (const postedAt of [startOf('2026-12-21'), endOf('2026-12-21')]) {
+      expect(at(postedAt, startOf('2026-12-28'))).toBe(true);
+      expect(at(postedAt, endOf('2026-12-28'))).toBe(true);
+      expect(at(postedAt, startOf('2026-12-29'))).toBe(false);
+    }
+  });
+
+  it('takes a date in the future for today, and none for not recent', () => {
+    expect(isRecent({ postedAt: '2027-02-01T12:00:00.000Z' }, now)).toBe(true);
+    expect(isRecent({ postedAt: null }, now)).toBe(false);
+  });
+});
+
+describe('oldestPostedAt', () => {
+  const [old, recent] = [
+    '2026-11-24T15:00:00.000Z',
+    '2026-12-26T15:00:00.000Z',
+  ];
+
+  it.each([
+    [recent, [], recent],
+    [recent, [old], old],
+    [old, [recent], old],
+    [null, [recent, null, old], old],
+    [old, [null], old],
+    [null, [null], null],
+    [null, [], null],
+  ])('of %s and %j is %s', (postedAt, others, oldest) => {
+    const sameJob = others.map((one, id) => aTwin(id + 2, { postedAt: one }));
+    const job = aJob(1, 90, { postedAt }, { sameJob });
+    expect(oldestPostedAt(job)).toBe(oldest);
+  });
+});
+
+describe('ageText', () => {
+  it.each([
+    [endOf('2026-12-26'), 'Publicada hoy'],
+    [startOf('2026-12-26'), 'Publicada hoy'],
+    // Already the 26th in UTC.
+    [endOf('2026-12-25'), 'Publicada ayer'],
+    [endOf('2026-12-24'), 'Publicada hace 2 días'],
+    [startOf('2026-12-21'), 'Publicada hace 5 días'],
+    [startOf('2026-12-19'), 'Publicada hace 7 días'],
+    [endOf('2026-12-18'), 'Publicada hace 8 días'],
+    [startOf('2026-11-27'), 'Publicada hace 29 días'],
+    [endOf('2026-11-26'), 'Publicada hace 1 mes'],
+    [startOf('2026-10-27'), 'Publicada hace 1 mes'],
+    [endOf('2026-10-26'), 'Publicada hace 2 meses'],
+    [startOf('2025-12-27'), 'Publicada hace 11 meses'],
+    [endOf('2025-12-26'), 'Publicada hace más de 1 año'],
+    [startOf('2023-01-01'), 'Publicada hace más de 1 año'],
+    ['2027-02-01T12:00:00.000Z', 'Publicada hoy'],
+    [null, 'No dice cuándo se publicó'],
+  ])('%s is "%s"', (postedAt, text) => {
+    expect(ageText({ postedAt }, now)).toBe(text);
+  });
+
+  it('says 1 month from 30 days, also when the month has 31', () => {
+    const at = (today: string) =>
+      ageText({ postedAt: startOf('2026-12-01') }, new Date(startOf(today)));
+    expect(at('2026-12-30')).toBe('Publicada hace 29 días');
+    expect(at('2026-12-31')).toBe('Publicada hace 1 mes');
+  });
+});
+
 describe('postedText', () => {
-  it('uses the day of Bolivia, with the year only when it is another', () => {
-    expect(postedText('2026-12-03T02:00:00.000Z', now)).toBe(
-      'Publicada el 2 dic',
+  it.each([
+    ['2026-11-24T15:00:00.000Z', 'Publicada hace 1 mes, el 24 nov'],
+    ['2026-12-26T12:00:00.000Z', 'Publicada hoy, el 26 dic'],
+    // Still the 2nd in Bolivia.
+    ['2026-12-03T02:00:00.000Z', 'Publicada hace 24 días, el 2 dic'],
+    ['2025-05-12T19:16:00.000Z', 'Publicada hace más de 1 año, el 12 may 2025'],
+    // A day ahead would deny that it is of today.
+    ['2027-02-01T12:00:00.000Z', 'Publicada hoy'],
+    [null, 'No dice cuándo se publicó'],
+  ])('%s is "%s"', (postedAt, text) => {
+    expect(postedText({ postedAt }, now)).toBe(text);
+  });
+});
+
+describe('foundText', () => {
+  it('says the day it was found only without a publication date', () => {
+    const firstSeenAt = '2026-12-27T02:00:00.000Z';
+    expect(foundText({ postedAt: null, firstSeenAt }, now)).toBe(
+      'La encontramos el 26 dic',
     );
-    expect(postedText('2025-05-12T19:16:00.000Z', now)).toBe(
-      'Publicada el 12 may 2025',
-    );
+    expect(foundText({ postedAt: firstSeenAt, firstSeenAt }, now)).toBe('');
   });
 });

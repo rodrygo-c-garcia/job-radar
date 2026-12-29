@@ -9,6 +9,9 @@ import { toTelegramMessage } from './telegram-message.js';
 
 const MAX = 4096;
 
+const RECENT = { ago: 'hace 4 días', on: '22/12', isRecent: true };
+const OLD = { ago: 'hace 1 mes', on: '24/11', isRecent: false };
+
 function opening(changes: Partial<AlertedOpening> = {}): AlertedOpening {
   return {
     id: 1,
@@ -16,7 +19,7 @@ function opening(changes: Partial<AlertedOpening> = {}): AlertedOpening {
     company: 'BATEBOL S.A.',
     city: 'Santa Cruz',
     topic: 'development',
-    postedOn: '22/12',
+    posted: RECENT,
     closes: null,
     url: 'https://www.trabajito.com.bo/trabajo/1',
     twins: [],
@@ -83,10 +86,9 @@ describe('toTelegramMessage', () => {
         '📍 Santa Cruz',
         '💻 Desarrollo',
         '⏳ Cierra <b>el 22/01</b>, en 27 días',
+        '🆕 Publicada <b>hace 4 días</b>, el 22/12',
         '',
         '🤖 <i>Sin puntaje todavía</i>',
-        '',
-        '🗓 <i>Publicada el 22/12</i>',
       ].join('\n'),
       buttons: [
         {
@@ -104,11 +106,51 @@ describe('toTelegramMessage', () => {
         '',
         '<b>Programador Full Stack</b>',
         '💻 Desarrollo',
+        '🆕 Publicada <b>hace 4 días</b>, el 22/12',
         '',
         '🤖 <i>Sin puntaje todavía</i>',
-        '',
-        '🗓 <i>Publicada el 22/12</i>',
       ].join('\n'),
+    );
+  });
+
+  it.each([
+    ['a recent day', RECENT, '🆕 Publicada <b>hace 4 días</b>, el 22/12'],
+    ['an old day', OLD, '🗓 Publicada <b>hace 1 mes</b>, el 24/11'],
+    [
+      'today',
+      { ago: 'hoy', on: null, isRecent: true },
+      '🆕 Publicada <b>hoy</b>',
+    ],
+    ['no day', null, '🗓 No dice cuándo se publicó'],
+  ])('tells the age next to the closing day, with %s', (_, posted, line) => {
+    const closes = { on: '22/01', daysLeft: 27 };
+    for (const match of [null, matchOf()]) {
+      expect(alone({ posted, match })).toContain(`\n${line}\n\n`);
+      expect(alone({ posted, match, closes })).toContain(
+        `\n⏳ Cierra <b>el 22/01</b>, en 27 días\n${line}\n\n`,
+      );
+      expect(alone({ posted, match }).match(/public/gi)).toHaveLength(1);
+    }
+  });
+
+  it('says that an opening without a score is new only when it is recent', () => {
+    const header = (posted: AlertedOpening['posted']) =>
+      alone({ posted }).split('\n')[0];
+    expect(header(RECENT)).toBe('🆕 <b>VACANTE NUEVA</b>');
+    expect(header(OLD)).toBe('🔎 <b>VACANTE ENCONTRADA</b>');
+    expect(header(null)).toBe('🔎 <b>VACANTE ENCONTRADA</b>');
+  });
+
+  it('tells the age in a summary without entities, or nothing without a day', () => {
+    const item = (posted: AlertedOpening['posted']) =>
+      summary([opening({ posted, closes: { on: '22/01', daysLeft: 27 } })]);
+    const without = item(null);
+    expect(without).toContain('Santa Cruz\n⏳ Cierra el 22/01</blockquote>');
+    expect(item(RECENT)).toBe(
+      without.replace('\n⏳', '\n🆕 Publicada hace 4 días\n⏳'),
+    );
+    expect(item(OLD)).toBe(
+      without.replace('\n⏳', '\n🗓 Publicada hace 1 mes\n⏳'),
     );
   });
 
@@ -118,9 +160,9 @@ describe('toTelegramMessage', () => {
     [2, '<b>el 28/12</b>, en 2 días', 'el 28/12'],
   ])('tells how near the closing day is: %i', (daysLeft, long, short) => {
     const closes = { on: '28/12', daysLeft };
-    expect(alone({ closes })).toContain(`\n⏳ Cierra ${long}\n\n`);
+    expect(alone({ closes })).toContain(`\n⏳ Cierra ${long}\n🆕 `);
     expect(summary([opening({ closes })])).toContain(
-      `Santa Cruz\n⏳ Cierra ${short}</blockquote>`,
+      `Santa Cruz\n🆕 Publicada hace 4 días\n⏳ Cierra ${short}</blockquote>`,
     );
   });
 
@@ -174,7 +216,7 @@ describe('toTelegramMessage', () => {
       expect(buttons).toEqual([
         { text: 'Ver el aviso en example.com', url: good },
       ]);
-      expect(text).toMatch(/22\/12<\/i>\n\n🔗 [^\n]*$/);
+      expect(text).toMatch(/todavía<\/i>\n\n🔗 [^\n]*$/);
       expect(text).toContain(`🔗 <a href="${url}">Ver en `);
       expect(textWithLinks).toBe(
         `${text}\n🔗 <a href="${good}">Ver en example.com</a>`,
@@ -213,10 +255,15 @@ describe('toTelegramMessage', () => {
             title: 'Data Engineer',
             topic: 'data',
             city: '',
+            posted: null,
             url: url(1),
           }),
           opening({ closes: { on: '22/01', daysLeft: 27 }, url: url(2) }),
-          opening({ title: 'Desarrollador Backend', url: url(3) }),
+          opening({
+            title: 'Desarrollador Backend',
+            posted: OLD,
+            url: url(3),
+          }),
           opening({ title: 'Tester', topic: 'qa', url: url(4) }),
           opening({
             title: 'Desarrollador(a) Full Stack Semi Senior',
@@ -233,19 +280,23 @@ describe('toTelegramMessage', () => {
         '⏰ <b>CIERRAN PRONTO</b>',
         '<blockquote><a href="https://example.com/5">Desarrollador(a) Full Stack Semi Senior</a>',
         'Conecta Redes · Santa Cruz',
+        '🆕 Publicada hace 4 días',
         '⏳ Cierra <b>HOY</b></blockquote>',
         '',
         '💻 <b>DESARROLLO</b>',
         '<blockquote><a href="https://example.com/2">Programador Full Stack</a>',
         'BATEBOL S.A. · Santa Cruz',
+        '🆕 Publicada hace 4 días',
         '⏳ Cierra el 22/01',
         '',
         '<a href="https://example.com/3">Desarrollador Backend</a>',
-        'BATEBOL S.A. · Santa Cruz</blockquote>',
+        'BATEBOL S.A. · Santa Cruz',
+        '🗓 Publicada hace 1 mes</blockquote>',
         '',
         '🧪 <b>QA</b>',
         '<blockquote><a href="https://example.com/4">Tester</a>',
-        'BATEBOL S.A. · Santa Cruz</blockquote>',
+        'BATEBOL S.A. · Santa Cruz',
+        '🆕 Publicada hace 4 días</blockquote>',
         '',
         '📊 <b>DATOS E IA</b>',
         '<blockquote><a href="https://example.com/1">Data Engineer</a>',
@@ -263,7 +314,8 @@ describe('toTelegramMessage', () => {
         '📡 <b>1 vacante para vos</b>',
         '',
         '💻 <b>DESARROLLO</b>',
-        '<blockquote><a href="https://www.trabajito.com.bo/trabajo/1">Programador Full Stack</a></blockquote>',
+        '<blockquote><a href="https://www.trabajito.com.bo/trabajo/1">Programador Full Stack</a>',
+        '🆕 Publicada hace 4 días</blockquote>',
         '',
         '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
@@ -290,7 +342,7 @@ describe('toTelegramMessage', () => {
     expect(text).not.toContain('DATOS E IA');
     expect(text).toMatch(
       new RegExp(
-        `BATEBOL S\\.A\\. · Santa Cruz</blockquote>\n\n… y ${104 - items.length} más que no entran en este mensaje\n\n<i>Tocá [^\n]*</i>$`,
+        `BATEBOL S\\.A\\. · Santa Cruz\n🆕 Publicada hace 4 días</blockquote>\n\n… y ${104 - items.length} más que no entran en este mensaje\n\n<i>Tocá [^\n]*</i>$`,
       ),
     );
   });
@@ -338,7 +390,7 @@ describe('toTelegramMessage', () => {
         messageOf({
           title: 'Ingeniero de Software',
           company: 'Glow',
-          postedOn: '02/12',
+          posted: OLD,
           closes: { on: '02/01', daysLeft: 7 },
           match: matchOf({ warnings: ['Pide viajar'] }),
         }),
@@ -350,6 +402,7 @@ describe('toTelegramMessage', () => {
           '🏢 Glow',
           '📍 Santa Cruz',
           '⏳ Cierra <b>el 02/01</b>, en 7 días',
+          '🗓 Publicada <b>hace 1 mes</b>, el 24/11',
           '',
           '✅ <b>Cumplís</b>',
           '<blockquote>• TypeScript',
@@ -364,8 +417,6 @@ describe('toTelegramMessage', () => {
           '<blockquote>• Pide viajar</blockquote>',
           '',
           '💬 <i>Tenés experiencia sólida en TypeScript, React y PostgreSQL.</i>',
-          '',
-          '🗓 <i>Publicada el 02/12</i>',
         ].join('\n'),
         buttons: [{ text: 'Ver el aviso en trabajito.com.bo' }],
       });
@@ -406,7 +457,9 @@ describe('toTelegramMessage', () => {
 
     it('leaves out what it does not know', () => {
       const text = scored({ met: [], missing: [], reason: ' ' });
-      expect(text).toMatch(/📍 Santa Cruz\n\n🗓 <i>Publicada el 22\/12<\/i>$/);
+      expect(text).toMatch(
+        /📍 Santa Cruz\n🆕 Publicada <b>hace 4 días<\/b>, el 22\/12$/,
+      );
       expect(text).not.toContain('Sin puntaje');
     });
 
@@ -510,25 +563,30 @@ describe('toTelegramMessage', () => {
           '⏰ <b>CIERRAN PRONTO</b>',
           '<blockquote><b>55</b> · <a href="https://example.com/5">Vacante 5</a>',
           'BATEBOL S.A. · Santa Cruz',
+          '🆕 Publicada hace 4 días',
           '⏳ Cierra <b>HOY</b></blockquote>',
           '',
           '🟢 <b>APLICÁ YA</b>',
           '<blockquote><b>95</b> · <a href="https://example.com/4">Vacante 4</a>',
           'BATEBOL S.A. · Santa Cruz',
+          '🆕 Publicada hace 4 días',
           '',
           '<b>80</b> · <a href="https://example.com/3">Vacante 3</a>',
-          'BATEBOL S.A. · Santa Cruz</blockquote>',
+          'BATEBOL S.A. · Santa Cruz',
+          '🆕 Publicada hace 4 días</blockquote>',
           '',
           '🟡 <b>PODÉS INTENTAR</b>',
           '<blockquote><b>60</b> · <a href="https://example.com/2">Vacante 2</a>',
           'BATEBOL S.A. · Santa Cruz',
+          '🆕 Publicada hace 4 días',
           '⏳ Cierra el 22/01',
           '✋ Piden 5 años y tenés 3 · Es &lt;una&gt; pasantía',
           '🔗 También en <a href="https://www.trabajito.com.bo/9">trabajito.com.bo</a></blockquote>',
           '',
           '🤖 <b>SIN PUNTAJE TODAVÍA</b>',
           '<blockquote><a href="https://example.com/1">Vacante 1</a>',
-          'BATEBOL S.A. · Santa Cruz</blockquote>',
+          'BATEBOL S.A. · Santa Cruz',
+          '🆕 Publicada hace 4 días</blockquote>',
           '',
           '<i>Tocá un título para abrir el aviso.</i>',
         ].join('\n'),
@@ -596,6 +654,7 @@ describe('toTelegramMessage', () => {
           '📊 <b>DATOS E IA</b>',
           '<blockquote><a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
           'NEXOCORP · Santa Cruz de la Sierra',
+          '🆕 Publicada hace 4 días',
           '⏳ Cierra el 16/01/2027',
           '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/K62Y">trabajito.com.bo</a></blockquote>',
           '',

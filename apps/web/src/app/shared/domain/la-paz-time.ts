@@ -9,6 +9,16 @@ export function daysBetween(from: Date, to: Date): number {
   return dayNumber(to) - dayNumber(from);
 }
 
+/** The whole months from one date to a later one on that calendar. */
+export function monthsBetween(from: Date, to: Date): number {
+  const [start, end] = [inBolivia(from), inBolivia(to)];
+  const months =
+    (end.getUTCFullYear() - start.getUTCFullYear()) * 12 +
+    end.getUTCMonth() -
+    start.getUTCMonth();
+  return end.getUTCDate() < start.getUTCDate() ? months - 1 : months;
+}
+
 /** "22 ene", with the year only when it is not the current one. */
 export function dateText(date: Date, now: Date): string {
   const local = inBolivia(date);

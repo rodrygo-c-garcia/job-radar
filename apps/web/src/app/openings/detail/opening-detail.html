@@ -18,10 +18,9 @@
       <span class="tag" [class]="header.level">{{ header.levelName }}</span>
       <h1 [class.long]="isLongTitle(header.title)">{{ header.title }}</h1>
       <app-job-facts
-        [opening]="header.opening"
-        [workplace]="header.workplace"
+        [job]="header.job"
         [now]="header.now"
-        [parts]="['company', 'place', 'posted', 'closing']"
+        [parts]="['company', 'place', 'posted', 'found', 'closing']"
       />
     </header>
 

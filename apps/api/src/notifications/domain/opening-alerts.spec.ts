@@ -153,7 +153,7 @@ describe('findOpeningAlerts', () => {
           company: 'Empresa Inventada',
           city: 'Cochabamba',
           topic: 'data',
-          postedOn: '28/02',
+          posted: { ago: 'hace 10 días', on: '28/02', isRecent: false },
           closes: { on: '01/04', daysLeft: 22 },
           url: 'https://example.com/7',
           twins: [],
@@ -161,6 +161,11 @@ describe('findOpeningAlerts', () => {
         },
       ],
     });
+  });
+
+  it('has no posting day when the source does not say it', () => {
+    const [alert] = find([pending(1, { postedAt: null })]);
+    expect(alert?.openings[0]?.posted).toBeNull();
   });
 
   it('has no closing day when the source does not publish it', () => {
@@ -301,6 +306,26 @@ describe('findOpeningAlerts', () => {
         ['summary', 1],
         ['opening', 4],
       ]);
+    });
+
+    it('has the oldest known date of whoever publishes it', () => {
+      const day = (text: string) => new Date(`${text}T12:00:00-04:00`);
+      const posted = (...dates: (Date | null)[]) => {
+        const [first = null, ...others] = dates;
+        const twins = others.map((postedAt, index) =>
+          twin(index + 2, { postedAt }),
+        );
+        const jobs: PendingJob[] = [
+          [pending(1, { postedAt: first }), ...twins],
+        ];
+        return findJobs(jobs)[0]?.openings[0]?.posted;
+      };
+      const old = { ago: 'hace 1 mes', on: '01/02', isRecent: false };
+      expect(posted(day('2026-03-09'), day('2026-02-01'))).toEqual(old);
+      expect(posted(day('2026-02-01'), day('2026-03-09'))).toEqual(old);
+      expect(posted(null, day('2026-03-09'), day('2026-02-01'))).toEqual(old);
+      expect(posted(day('2026-02-01'), null)).toEqual(old);
+      expect(posted(null, null)).toBeNull();
     });
 
     it('has the closing day of whoever publishes it, the first one first', () => {

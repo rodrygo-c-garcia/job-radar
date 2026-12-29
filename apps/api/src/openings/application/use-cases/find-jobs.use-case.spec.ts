@@ -82,11 +82,19 @@ describe('findSameJob', () => {
   it('gives the others of the job, without the opening itself', async () => {
     const jobs = await findJobs(
       opening(3, 'a'),
-      opening(2, 'b'),
+      opening(2, 'b', { postedAt: null }),
       opening(1, 'a', { title: 'Tester QA' }),
     );
     expect(findSameJob(jobs, 2)).toEqual([
-      { openingId: 3, sourceId: 'a', url: 'https://example.com/3' },
+      {
+        openingId: 3,
+        sourceId: 'a',
+        url: 'https://example.com/3',
+        postedAt: DAY,
+      },
+    ]);
+    expect(findSameJob(jobs, 3)).toMatchObject([
+      { openingId: 2, postedAt: null },
     ]);
     expect(findSameJob(jobs, 1)).toEqual([]);
     expect(findSameJob(jobs, 99)).toEqual([]);

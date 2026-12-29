@@ -11,22 +11,18 @@
   </h4>
   <div class="about">
     <app-job-facts
-      [opening]="job().opening"
-      [workplace]="job().match?.workplace"
+      [job]="job()"
       [now]="now()"
-      [parts]="['company', 'place']"
+      [parts]="['company', 'place', 'age']"
     />
     @if (note(); as note) {
       <p class="note">{{ note }}</p>
     }
   </div>
+  <app-job-limits [job]="job()" />
 </div>
 <div class="state">
-  <app-job-facts
-    [opening]="job().opening"
-    [now]="now()"
-    [parts]="['closing']"
-  />
+  <app-job-facts [job]="job()" [now]="now()" [parts]="['closing']" />
   <span>{{ markName() }}</span>
 </div>
 <span class="circle small" aria-hidden="true">

@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
-import { aJob, aMatch, anExplanation } from '../../../testing/openings';
+import {
+  aJob,
+  aTwin,
+  aMatch,
+  anExplanation,
+  daysAgo,
+} from '../../../testing/openings';
 import { aPage, DOWN, openPanel } from '../../../testing/panel';
 import { aRun, aSource } from '../../../testing/sources';
 import { Toaster } from '../../core/toaster';
@@ -109,36 +115,100 @@ describe('Desk', () => {
     const { answerList, page, texts } = await openPanel(
       '/vacantes?lugar=santa-cruz',
     );
-    await answerList([aJob(1, 95), aJob(2, 60, soon()), aJob(3, 45, soon())], {
-      open: [aJob(4, null, soon())],
-    });
+    await answerList(
+      [
+        aJob(1, 95),
+        aJob(2, 60, soon()),
+        aJob(3, 55, soon()),
+        aJob(4, 45, soon()),
+      ],
+      { open: [aJob(5, null, soon())] },
+    );
     expect(texts('app-featured-job h2')).toEqual(['Vacante 2']);
     expect(texts('app-featured-job .tag')).toEqual(['Cierra en 2 días']);
     expect(page.querySelector('#destacada')?.getAttribute('href')).toBe(
       '/vacantes/2?lugar=santa-cruz',
     );
-    expect(texts('.side h3')).toEqual(['Vacante 3', 'Vacante 4']);
-    expect(texts('.side li .tag')).toEqual([
-      'Cierra: 2 días',
-      'Cierra: 2 días',
-    ]);
+    // Neither the low one nor the one without a score.
+    expect(texts('.side h3')).toEqual(['Vacante 3']);
+    expect(texts('.side li .tag')).toEqual(['Cierra: 2 días']);
     // The closing has a place of its own.
     expect(texts('.side li app-job-facts')[0]).toBe(
       'Empresa Inventada , Santa Cruz',
     );
     expect(page.querySelector('[role=img]')?.getAttribute('aria-label')).toBe(
-      'Radar con 3 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
+      'Radar con 4 vacantes: cuanto más cerca del centro, mejor encaja con tu CV',
     );
   });
 
-  it('shows the groups with their rows', async () => {
+  it('says the age of the featured one, also when it closes soon', async () => {
+    const facts = 'app-featured-job app-job-facts';
+    const { answerList, click, texts } = await openPanel('/vacantes');
+    await answerList([
+      aJob(1, 90, { ...soon(), postedAt: daysAgo(1) }),
+      aJob(2, 80, { postedAt: null }),
+    ]);
+    // What closes soon is in the only tag of the card.
+    expect(texts('app-featured-job .tag')).toEqual(['Cierra en 2 días']);
+    expect(texts(facts)).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada ayer , Reciente',
+    ]);
+    await click('app-featured-job button', 'Descartar');
+    await click('dialog button', 'Descartar');
+    expect(texts(facts)).toEqual([
+      'Empresa Inventada , Santa Cruz , No dice cuándo se publicó , ' +
+        'Sin fecha de cierre',
+    ]);
+  });
+
+  it('says the oldest known date of the sites of a job, and keeps the order', async () => {
     const { answerList, texts } = await openPanel('/vacantes');
+    await answerList([
+      aJob(1, 90, { postedAt: daysAgo(3) }),
+      aJob(
+        2,
+        90,
+        { postedAt: daysAgo(1) },
+        { sameJob: [aTwin(8, { postedAt: daysAgo(40) }), aTwin(9)] },
+      ),
+      aJob(
+        3,
+        90,
+        { postedAt: null, firstSeenAt: daysAgo(5) },
+        { sameJob: [aTwin(7, { postedAt: daysAgo(6) })] },
+      ),
+    ]);
+    // By the posting that the list has, as in the API.
+    expect(texts('.rows .about app-job-facts')).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada hace 1 mes',
+      'Empresa Inventada , Santa Cruz , Publicada hace 3 días , Reciente',
+      'Empresa Inventada , Santa Cruz , Publicada hace 6 días , Reciente',
+    ]);
+    expect(texts('app-featured-job app-job-facts')).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada hace 1 mes , ' +
+        'Sin fecha de cierre',
+    ]);
+  });
+
+  it('says what limits the job to look at first', async () => {
+    const { answerList, texts } = await openPanel('/vacantes');
+    const brakes = [{ name: 'above-his-experience', limit: 60 }];
+    await answerList([
+      aJob(1, 60, {}, { match: aMatch({ score: 60, level: 'try', brakes }) }),
+    ]);
+    expect(texts('app-featured-job app-job-limits')).toEqual([
+      'Limitante: Piden más experiencia de la que tenés',
+    ]);
+  });
+
+  it('shows the groups with their rows', async () => {
+    const { answerList, page, texts } = await openPanel('/vacantes');
     await answerList(
       [
         aJob(
           1,
           45,
-          {},
+          { postedAt: daysAgo(8) },
           {
             status: 'seen',
             match: aMatch({
@@ -152,14 +222,26 @@ describe('Desk', () => {
           location: 'COCHABAMBA',
           acceptedCities: ['Cochabamba'],
           remote: true,
+          postedAt: daysAgo(2),
         }),
-        aJob(3, 60),
+        aJob(
+          3,
+          60,
+          { postedAt: null },
+          {
+            match: aMatch({
+              score: 60,
+              level: 'try',
+              brakes: [{ name: 'above-his-experience', limit: 60 }],
+            }),
+          },
+        ),
       ],
       // The API gives the analyzed ones here too.
       {
         open: [
           aJob(1, null),
-          aJob(4, null),
+          aJob(4, null, { postedAt: daysAgo(400) }),
           aJob(5, null, { acceptedPlace: false }),
         ],
       },
@@ -172,15 +254,21 @@ describe('Desk', () => {
     ]);
     expect(texts('.rows > li')).toEqual([
       'Puntaje 90 de 100 Desarrollador .NET ' +
-        'Empresa Inventada , Cochabamba, Remoto ' +
-        'Sin fecha de cierre Nueva',
-      'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz ' +
-        'Sin fecha de cierre Nueva',
-      'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz ' +
-        'La IA la lee en unos minutos Sin fecha de cierre Nueva',
-      'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz ' +
-        'Te falta la tecnología principal Sin fecha de cierre Vista',
+        'Empresa Inventada , Cochabamba, Remoto , ' +
+        'Publicada hace 2 días , Reciente Sin fecha de cierre Sin ver',
+      'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz , ' +
+        'No dice cuándo se publicó ' +
+        'Limitante: Piden más experiencia de la que tenés ' +
+        'Sin fecha de cierre Sin ver',
+      'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz , ' +
+        'Publicada hace más de 1 año La IA la lee en unos minutos ' +
+        'Sin fecha de cierre Sin ver',
+      'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz , ' +
+        'Publicada hace 8 días Limitante: Te falta la tecnología principal ' +
+        'Sin fecha de cierre Vista',
     ]);
+    // With its drawing, and not only for a low one.
+    expect(page.querySelectorAll('.rows app-job-limits svg')).toHaveLength(2);
   });
 
   it('keeps a closed one that was decided, also without analysis', async () => {
@@ -364,7 +452,7 @@ describe('Desk', () => {
 
     it('shows it in the two pages, whichever posting is open', async () => {
       const twin = (id: number, other: number) =>
-        aJob(id, 90, {}, { sameJob: [{ openingId: other, url: '' }] });
+        aJob(id, 90, {}, { sameJob: [aTwin(other)] });
       const { answerList, api, click, go, markRequest, settle, texts } =
         await openPanel('/vacantes');
       await answerList([twin(2, 1)]);

@@ -172,6 +172,26 @@ describe('openings API', () => {
       ]);
     });
 
+    it('uses the day it was found when its date is not known', async () => {
+      // Found on 10 March.
+      await register([
+        publish('later', { postedAt: new Date('2026-03-11T12:00:00Z') }),
+        publish('undated', { postedAt: null }),
+        publish('earlier', { postedAt: new Date('2026-03-09T12:00:00Z') }),
+      ]);
+      expect(await idsOf('')).toEqual(['later', 'undated', 'earlier']);
+      expect(await idsOf('?to=2026-03-09')).toEqual(['earlier']);
+
+      const undated = {
+        postedAt: null,
+        firstSeenAt: '2026-03-10T11:00:00.000Z',
+      };
+      const { body } = await get('/openings?from=2026-03-10&to=2026-03-10');
+      expect(body).toMatchObject({ items: [undated], total: 1 });
+      const detail = await get(`/openings/${await idOf('undated')}`);
+      expect(detail.body).toMatchObject(undated);
+    });
+
     describe('pages', () => {
       // Equal dates, so only the id keeps the pages apart.
       const store = (count: number) =>
@@ -485,6 +505,7 @@ describe('openings API', () => {
       openingId: await idOf(externalId),
       sourceId,
       url: `https://example.com/${externalId}`,
+      postedAt: '2026-03-01T12:34:56.789Z',
     });
 
     /** The external ids of the twins of each opening of a list. */
@@ -523,6 +544,21 @@ describe('openings API', () => {
           sameJob: [await linkTo(twin, source)],
         });
       }
+    });
+
+    it('has the date of each posting, or null when it is not known', async () => {
+      await register([publish('a')]);
+      await register([publish('b', { postedAt: null })], FIRST, 'source:b');
+      const a = await get(`/openings/${await idOf('a')}`);
+      expect(a.body).toMatchObject({
+        postedAt: '2026-03-01T12:34:56.789Z',
+        sameJob: [{ ...(await linkTo('b', 'source:b')), postedAt: null }],
+      });
+      const b = await get(`/openings/${await idOf('b')}`);
+      expect(b.body).toMatchObject({
+        postedAt: null,
+        sameJob: [await linkTo('a', 'source:a')],
+      });
     });
 
     it('does not depend on the page nor on the other filters', async () => {

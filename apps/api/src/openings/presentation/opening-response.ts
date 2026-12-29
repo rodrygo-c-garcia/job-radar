@@ -12,6 +12,12 @@ export interface MarkResponse extends Omit<OpeningMark, 'changedAt'> {
   changedAt: string | null;
 }
 
+/** Another posting of the same job. */
+export interface SameJobResponse extends Omit<SameJobLink, 'postedAt'> {
+  /** Null when its source does not say it. */
+  postedAt: string | null;
+}
+
 /** An opening in the list. Times are ISO 8601, in UTC. */
 export interface OpeningItem {
   id: number;
@@ -24,19 +30,21 @@ export interface OpeningItem {
   remote: boolean;
   /** The original posting. */
   url: string;
-  postedAt: string;
+  /** Null when the source does not say it. */
+  postedAt: string | null;
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
   /** His main cities that the place belongs to: Montero is Santa Cruz. */
   acceptedCities: string[];
   status: 'open' | 'closed';
+  /** When job-radar found it. */
   firstSeenAt: string;
   closedAt: string | null;
   /** The same in every posting of its job. */
   mark: MarkResponse;
   /** The other postings of the same job. Empty without any. */
-  sameJob: SameJobLink[];
+  sameJob: SameJobResponse[];
 }
 
 export interface OpeningDetail extends OpeningItem {
@@ -69,7 +77,7 @@ export function toItem(
     country: opening.country,
     remote: opening.remote,
     url: opening.url,
-    postedAt: opening.postedAt.toISOString(),
+    postedAt: opening.postedAt?.toISOString() ?? null,
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,
@@ -78,7 +86,10 @@ export function toItem(
     firstSeenAt: opening.firstSeenAt.toISOString(),
     closedAt: opening.closedAt?.toISOString() ?? null,
     mark: toMark(mark),
-    sameJob,
+    sameJob: sameJob.map((twin) => ({
+      ...twin,
+      postedAt: twin.postedAt?.toISOString() ?? null,
+    })),
   };
 }
 

@@ -1,13 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { aJob } from '../../../testing/openings';
+import { aJob, aTwin } from '../../../testing/openings';
 import { joinJobs } from './join-jobs';
 import type { Job } from './opening';
 
 const twinOf = (...ids: number[]) => ({
-  sameJob: ids.map((openingId) => ({
-    openingId,
-    url: `https://otro.example/${openingId}`,
-  })),
+  sameJob: ids.map((id) => aTwin(id)),
 });
 const idsOf = (jobs: Job[]) => jobs.map(({ opening }) => opening.id);
 

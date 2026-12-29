@@ -1,8 +1,8 @@
 {
   "name": "job-radar",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Watches job sources in Bolivia and alerts about software development openings",
+  "description": "Watches job sources in Bolivia, scores software openings with AI and alerts on Telegram",
   "license": "MIT",
   "type": "module",
   "packageManager": "pnpm@12.29.0",

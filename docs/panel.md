@@ -1,0 +1,44 @@
+# The panel
+
+The panel is a web page to review the openings, see why each one has its score and mark what you think of it. The images have invented data.
+
+![The list of openings of the panel: a greeting to Ana, the job to look at first with 94 points, a radar, the ones that close soon and the list in groups](images/panel-desk.png)
+
+## See the openings in the panel
+
+The panel is in Spanish. It runs [in Docker](configuration.md#run-everything-in-docker) at `http://127.0.0.1:8080`, or [in development](development.md#run-it-for-development). To be greeted by name, set `DISPLAY_NAME` in your `.env` file and restart the API.
+
+- **The cover** says how many jobs there are to apply to now, which ones with 50 points or more close today, when the radar last looked for jobs and when it will again. The logo goes back to it.
+- **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are up to 4 of the others with 50 points or more that close within 14 days, the soonest first, and a radar with every open analyzed job, nearer to the center with a better score.
+- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row, with [how long ago it was published](#which-ones-are-recent) and its mark, which is "Sin ver" until you open it. You can search in titles and companies and choose a place and a mark, and the address keeps the filters. The places are Santa Cruz and Cochabamba, each with [all its cities](sources.md#accepted-places), and Remoto: a job in Montero is in Santa Cruz, and also in Remoto only when it is remote. What limits a score, such as "Te falta la tecnología principal", is there with a warning icon, whatever the score is.
+- **The detail** has the exact posting date and explains the score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
+- **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](scoring.md#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
+- **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. One that you did not open yet is "Sin ver", and opening its detail turns it into "Vista". Each change can be undone for 8 seconds, also after marking another job, with up to 3 messages at once. It goes back alone if it could not be saved, and it is saved although you close the tab right after. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](api.md#mark-an-opening).
+- **"Fuentes"** has a card for each site. It says first how many of its open jobs fit you, with 50 points or more, or "Ninguna para vos por ahora". Then where that number comes from: how many it publishes, how many of those are of software in [your places](sources.md#accepted-places) and how many fit. The ones that fit open from the card, best score first. A job in two sites counts in both, one that you discarded does not count as one that fits, and one you applied to does. After a read that failed, what is not known is left out. The state has the last read, and the next one is there only when it is not the one at the top.
+- **The order of the sites** is: with problems, then with jobs that fit you, the most first, then the rest, and last the ones that are off. It stays the same while you are in the page. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](api.md#see-and-control-the-sources).
+- **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. Each project links to its page in the portfolio. It is [the profile that the API loaded](api.md#see-the-profile), and without one it says how to add it.
+- **The theme** follows the system until you switch it in the header.
+
+Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
+
+### Which ones are recent
+
+The list, the first job of the desk and the detail say how long ago a job was published, by the date that its site gives and in calendar days of Bolivia:
+
+| Published          | What it says                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| 7 days ago or less | "Publicada hoy", "Publicada ayer" or "Publicada hace 5 días", with the tag "Reciente" |
+| Up to 29 days ago  | "Publicada hace 20 días"                                                              |
+| Before that        | "Publicada hace 1 mes", "hace 2 meses" and, from 12 months, "hace más de 1 año"       |
+| It is not known    | "No dice cuándo se publicó", and in the detail also "La encontramos el 26 dic"        |
+
+- **"Reciente" is not "Sin ver".** The first one is about the date of the job, and the second one only says that you did not open it yet.
+- **A job in several sites** has the oldest date that any of them gives, because it is not newer when another one publishes it later. Its date is not known only when none gives it. The alerts do the same.
+- **A date in the future** counts as today.
+- **An old job is not hidden** and loses no points: its age changes neither the score, the order of the list nor the alerts.
+
+## A score explained
+
+This is the detail of [the example of the score](scoring.md#an-example): it adds up to 85, and the brake of the missing years leaves it at 60.
+
+![The detail of a Senior full stack job with 60 points: the points of each group, the limit for the missing years, what the job asks for against what Ana has, and what to put first in the CV](images/panel-detail.png)

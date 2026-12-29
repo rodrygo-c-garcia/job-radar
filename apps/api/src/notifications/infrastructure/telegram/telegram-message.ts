@@ -1,6 +1,6 @@
 import type { Alert } from '../../domain/alert.js';
 import type { AlertedMatch, AlertLevel } from '../../domain/job-match.js';
-import type { ClosingDay } from '../../domain/la-paz-time.js';
+import type { ClosingDay, PostedDay } from '../../domain/la-paz-time.js';
 import type { AlertedOpening } from '../../domain/opening-alerts.js';
 import type {
   DownSource,
@@ -124,24 +124,41 @@ function withLinks(text: string, urls: readonly string[]): string {
 }
 
 function openingText(opening: AlertedOpening): string {
-  const { match, closes } = opening;
+  const { match, closes, posted } = opening;
   const company = toHtml(opening.company, ALONE.other);
   const city = toHtml(opening.city, ALONE.other);
   const topic = TOPICS[opening.topic];
   return joinBlocks([
-    match ? scoreLine(match) : '🆕 <b>VACANTE NUEVA</b>',
+    match ? scoreLine(match) : headerWithoutScore(posted),
     joinLines([
       `<b>${toHtml(opening.title, ALONE.title)}</b>`,
       company && `🏢 ${company}`,
       city && `📍 ${city}`,
       !match && `${topic.emoji} ${topic.name}`,
       closes && `⏳ Cierra ${closingDay(closes)}`,
+      postedLine(posted),
     ]),
     ...(match
       ? matchBlocks(match)
       : [`${WITHOUT_SCORE.emoji} <i>${WITHOUT_SCORE.name}</i>`]),
-    `🗓 <i>Publicada el ${opening.postedOn}</i>`,
   ]);
+}
+
+/** It is new for him, but not always for its site. */
+function headerWithoutScore(posted: PostedDay | null): string {
+  return posted?.isRecent
+    ? '🆕 <b>VACANTE NUEVA</b>'
+    : '🔎 <b>VACANTE ENCONTRADA</b>';
+}
+
+function postedLine(posted: PostedDay | null): string {
+  if (!posted) return '🗓 No dice cuándo se publicó';
+  const line = `${postedEmoji(posted)} Publicada <b>${posted.ago}</b>`;
+  return posted.on ? `${line}, el ${posted.on}` : line;
+}
+
+function postedEmoji({ isRecent }: PostedDay): string {
+  return isRecent ? '🆕' : '🗓';
 }
 
 function scoreLine({ score, level }: AlertedMatch): string {
@@ -221,7 +238,7 @@ function summaryText(openings: readonly AlertedOpening[]): string {
 
 /** The score and the title, and then a line for each kind of detail. */
 function summaryItem(opening: AlertedOpening): string {
-  const { closes, match, twins } = opening;
+  const { closes, match, posted, twins } = opening;
   const place = [opening.company, opening.city]
     .map((text) => toHtml(text, IN_LIST.other))
     .filter(Boolean)
@@ -236,6 +253,8 @@ function summaryItem(opening: AlertedOpening): string {
   return joinLines([
     score + link(opening.url, toHtml(opening.title, IN_LIST.title)),
     place,
+    // Not in bold, which would leave room for fewer openings.
+    posted && `${postedEmoji(posted)} Publicada ${posted.ago}`,
     closes && `⏳ Cierra ${nearDay(closes.daysLeft) ?? `el ${closes.on}`}`,
     !!brakes && `✋ ${brakes}`,
     others && `🔗 También en ${others}`,

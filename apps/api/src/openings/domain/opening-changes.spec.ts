@@ -144,6 +144,51 @@ describe('findOpeningChanges', () => {
     });
   });
 
+  describe('the publication date', () => {
+    const undated = { ...published, postedAt: null };
+    const storedUndated = { ...stored, postedAt: null };
+
+    it('is not known when the source does not say it', () => {
+      expect(changes([], [undated])).toEqual({
+        ...none,
+        added: [{ ...storedUndated, firstSeenAt: NOW }],
+      });
+      expect(changes([storedUndated], [undated])).toEqual({
+        ...none,
+        updated: [storedUndated],
+      });
+    });
+
+    it('is taken when the source starts to say it', () => {
+      expect(changes([storedUndated], [published])).toEqual({
+        ...none,
+        updated: [stored],
+      });
+    });
+
+    it('stays when a later read does not say it', () => {
+      expect(changes([stored], [undated])).toEqual({
+        ...none,
+        updated: [stored],
+      });
+      const closed = { ...stored, closedAt: YESTERDAY };
+      expect(changes([closed], [undated])).toEqual({
+        ...none,
+        reopened: [stored],
+      });
+    });
+  });
+
+  it('has always the same known date when only some reads say it', () => {
+    const undated = { ...published, postedAt: null };
+    let before = [stored];
+    for (const read of [undated, published, undated, undated, published]) {
+      const after = changes(before, [read]);
+      expect(after).toEqual({ ...none, updated: [stored] });
+      before = after.updated;
+    }
+  });
+
   describe('an opening missing from the read', () => {
     it('is closed with the time', () => {
       expect(changes([stored], [])).toEqual({

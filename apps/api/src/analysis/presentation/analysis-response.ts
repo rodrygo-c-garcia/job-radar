@@ -22,7 +22,10 @@ export interface OpeningSummary {
   remote: boolean;
   /** The original posting. */
   url: string;
-  postedAt: string;
+  /** Null when the source does not say it. */
+  postedAt: string | null;
+  /** When job-radar found it. */
+  firstSeenAt: string;
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
@@ -38,6 +41,12 @@ export interface JobMark {
   reason: string | null;
   /** Null while it is new. */
   changedAt: string | null;
+}
+
+/** Another posting of the same job, as in `GET /openings`. */
+export interface SameJobPosting extends Omit<SameJobLink, 'postedAt'> {
+  /** Null when its source does not say it. */
+  postedAt: string | null;
 }
 
 /** An analysis in the list. Times are ISO 8601, in UTC. */
@@ -60,7 +69,7 @@ export interface AnalysisItem {
   opening: OpeningSummary;
   mark: JobMark;
   /** The other postings of the same job. Empty without any. */
-  sameJob: SameJobLink[];
+  sameJob: SameJobPosting[];
 }
 
 export interface AnalysisDetail extends AnalysisItem {
@@ -106,7 +115,10 @@ export function toItem({
     isContentOutdated,
     opening: toSummary(opening),
     mark: { ...mark, changedAt: mark.changedAt?.toISOString() ?? null },
-    sameJob,
+    sameJob: sameJob.map((twin) => ({
+      ...twin,
+      postedAt: twin.postedAt?.toISOString() ?? null,
+    })),
   };
 }
 
@@ -136,7 +148,8 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     location: opening.location,
     remote: opening.remote,
     url: opening.url,
-    postedAt: opening.postedAt.toISOString(),
+    postedAt: opening.postedAt?.toISOString() ?? null,
+    firstSeenAt: opening.firstSeenAt.toISOString(),
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,

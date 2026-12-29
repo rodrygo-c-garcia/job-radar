@@ -27,8 +27,13 @@ describe('Cover', () => {
     expect(texts('h1')).toEqual(['Job Radar para Ana']);
 
     await answerOpen(
-      [aJob(1, 90), aJob(2, 80)],
-      [aJob(3, null, closesToday())],
+      [
+        aJob(1, 90),
+        aJob(2, 80),
+        aJob(3, 60, closesToday()),
+        aJob(4, 45, closesToday()),
+      ],
+      [aJob(5, null, closesToday())],
     );
     expect(texts('.button')).toEqual(['Ver las 2 para aplicar ya']);
     expect(page.querySelector('.button')?.getAttribute('href')).toBe(
@@ -54,7 +59,7 @@ describe('Cover', () => {
 
   it('goes to the desk when several close today', async () => {
     const { answerOpen, page, texts } = await openPanel('/');
-    await answerOpen([aJob(1, 90, closesToday()), aJob(2, 45, closesToday())]);
+    await answerOpen([aJob(1, 90, closesToday()), aJob(2, 50, closesToday())]);
     expect(texts('.ways .circle-link')).toEqual(['2 cierran hoy']);
     expect(page.querySelector('.ways .circle-link')?.getAttribute('href')).toBe(
       '/vacantes',

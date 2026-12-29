@@ -63,3 +63,37 @@ it('says the main city of a town, in the list and in the detail', () => {
   expect(toItem(explained)).toMatchObject({ opening });
   expect(toDetail(explained)).toMatchObject({ opening });
 });
+
+it('says when it was published, or that it is not known, and when it was found', () => {
+  const firstSeenAt = '2026-03-10T11:00:00.000Z';
+  expect(toItem(explained).opening).toMatchObject({
+    postedAt: '2026-03-01T12:00:00.000Z',
+    firstSeenAt,
+  });
+  const undated: ExplainedAnalysis = {
+    ...explained,
+    opening: { ...explained.opening, postedAt: null },
+  };
+  const opening = { postedAt: null, firstSeenAt };
+  expect(toItem(undated)).toMatchObject({ opening });
+  expect(toDetail(undated)).toMatchObject({ opening });
+});
+
+it('says when each other posting of the job was published, if it is known', () => {
+  const twin = (openingId: number, postedAt: Date | null) => ({
+    openingId,
+    sourceId: 'source:b',
+    url: `https://example.com/${openingId}`,
+    postedAt,
+  });
+  const twins = [twin(2, new Date('2026-02-01T12:00:00Z')), twin(3, null)];
+  const sameJob = [
+    { ...twins[0], postedAt: '2026-02-01T12:00:00.000Z' },
+    twins[1],
+  ];
+  const job = { ...explained, sameJob: twins };
+  expect(toItem(job).sameJob).toStrictEqual(sameJob);
+  expect(toDetail(job).sameJob).toStrictEqual(sameJob);
+  // Its own is the one of its site, although another one is older.
+  expect(toItem(job).opening.postedAt).toBe('2026-03-01T12:00:00.000Z');
+});

@@ -60,7 +60,7 @@ describe('IndattaSource', () => {
         country: 'BO',
         remote: false,
         description: '',
-        postedAt: NOW,
+        postedAt: null,
         closesAt: null,
         url: 'https://www.indatta.com/trabajo/auxiliar-de-proyectos-industriales/',
       },
@@ -106,14 +106,26 @@ describe('IndattaSource', () => {
     expect(await read()).toHaveLength(1);
   });
 
-  it('gives to a job without a date the day that it was first seen', async () => {
+  it('says no date when the page of a job has none', async () => {
     site.answer(DEVELOPER, page.replace(/<time[^]*<\/time>/, ''));
-    const before = new Date('2026-12-01T12:00:00Z');
-    stored = asStored(await read(), NOW).map((opening) => ({
-      ...opening,
-      postedAt: before,
-    }));
-    expect((await read())[1]?.postedAt).toEqual(before);
+    expect((await read())[1]?.postedAt).toBeNull();
+  });
+
+  it('does not take a date of its text for the one of publication', async () => {
+    const own = /<time[^]*?<\/time>/;
+    const inText = page.replace(
+      'Texto inventado',
+      'Empieza el <time datetime="2027-01-15">15 de enero</time>. Texto inventado',
+    );
+    site.answer(DEVELOPER, inText.replace(own, ''));
+    const [, undated] = await read();
+    expect(undated?.description).toContain('15 de enero');
+    expect(undated?.postedAt).toBeNull();
+
+    site.answer(DEVELOPER, inText);
+    expect((await read())[1]?.postedAt).toEqual(
+      new Date('2026-12-20T04:00:00Z'),
+    );
   });
 
   it('keeps a job that it cannot name nor place well', async () => {

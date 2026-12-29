@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aJob, aMatch } from '../../../testing/openings';
-import { groupJobs, noteOf } from './groups';
+import { groupJobs, limitsOf, noteOf } from './groups';
 import type { Job } from './opening';
 
 const now = new Date('2026-12-26T19:00:00.000Z');
@@ -79,6 +79,18 @@ describe('groupJobs', () => {
     ]);
   });
 
+  it('uses the day it was found when the date is not known', () => {
+    const undated = (id: number, day: string) =>
+      aJob(id, 45, { postedAt: null, firstSeenAt: `${day}T15:00:00.000Z` });
+    expect(
+      idsOf([
+        undated(1, '2026-12-10'),
+        aJob(2, 45, { postedAt: '2026-12-15T15:00:00.000Z' }),
+        undated(3, '2026-12-20'),
+      ]),
+    ).toEqual([['low', [3, 2, 1]]]);
+  });
+
   it('does not change what it gets', () => {
     const jobs = [aJob(1, 45), aJob(2, 90)];
     groupJobs(jobs, now);
@@ -86,14 +98,21 @@ describe('groupJobs', () => {
   });
 });
 
-describe('noteOf', () => {
-  it('says the first brake of a low one in words', () => {
-    expect(noteOf(braked('main-technology-missing'), now)).toBe(
-      'Te falta la tecnología principal',
-    );
+describe('limitsOf', () => {
+  it('says every brake in words, the lowest one first', () => {
     expect(
-      noteOf(braked('internship-pay-unknown', 'above-his-experience'), now),
-    ).toBe('Es una pasantía y no aclara si es paga');
+      limitsOf(braked('internship-pay-unknown', 'above-his-experience')),
+    ).toEqual([
+      'Es una pasantía y no aclara si es paga',
+      'Piden más experiencia de la que tenés',
+    ]);
+  });
+
+  it('says them also when the job still fits', () => {
+    const brakes = [{ name: 'above-his-experience', limit: 60 }];
+    expect(
+      limitsOf(aJob(1, 60, {}, { match: aMatch({ score: 60, brakes }) })),
+    ).toEqual(['Piden más experiencia de la que tenés']);
   });
 
   it('says why it cannot be done from here', () => {
@@ -103,11 +122,22 @@ describe('noteOf', () => {
       workplace: { mode: 'hybrid', fromBolivia: 'yes', evidence: 'Híbrido' },
     });
     expect(
-      noteOf(
+      limitsOf(
         aJob(1, 45, { location: 'LA PAZ', acceptedCities: [] }, { match }),
-        now,
       ),
-    ).toBe('Pide ir a la oficina en La Paz');
+    ).toEqual(['Pide ir a la oficina en La Paz']);
+  });
+
+  it('has none without a brake that it knows, nor without a score', () => {
+    expect(limitsOf(aJob(1, 30))).toEqual([]);
+    expect(limitsOf(aJob(1, null))).toEqual([]);
+    expect(limitsOf(braked('something-new'))).toEqual([]);
+  });
+});
+
+describe('noteOf', () => {
+  it('leaves the word to the brakes when there is one', () => {
+    expect(noteOf(braked('main-technology-missing'), now)).toBe('');
   });
 
   it('has words for a low one without a brake that it knows', () => {
