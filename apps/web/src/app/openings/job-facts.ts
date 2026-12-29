@@ -13,10 +13,11 @@ const FACT_ICONS: Record<Fact['kind'], IconName> = {
   place: 'pin',
   remote: 'globe',
   posted: 'calendar',
+  found: 'search',
   closing: 'clock',
 };
 
-/** Who publishes a job, where it is and when it closes, each with its look. */
+/** Who publishes a job, where it is and its dates, each with its look. */
 @Component({
   selector: 'app-job-facts',
   imports: [Icon],
@@ -29,11 +30,19 @@ const FACT_ICONS: Record<Fact['kind'], IconName> = {
           <app-icon [name]="icons[fact.kind]" />
           <span
             >{{ fact.text }}
-            @if (!$last) {
+            @if (fact.tag || !$last) {
               <span class="visually-hidden">, </span>
             }
           </span>
         </span>
+        @if (fact.tag; as tag) {
+          <span class="recent"
+            >{{ tag }}
+            @if (!$last) {
+              <span class="visually-hidden">, </span>
+            }
+          </span>
+        }
       }
     </p>
   `,

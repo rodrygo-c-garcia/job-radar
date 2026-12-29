@@ -140,7 +140,7 @@ function openingText(opening: AlertedOpening): string {
     ...(match
       ? matchBlocks(match)
       : [`${WITHOUT_SCORE.emoji} <i>${WITHOUT_SCORE.name}</i>`]),
-    `🗓 <i>Publicada el ${opening.postedOn}</i>`,
+    opening.postedOn && `🗓 <i>Publicada el ${opening.postedOn}</i>`,
   ]);
 }
 

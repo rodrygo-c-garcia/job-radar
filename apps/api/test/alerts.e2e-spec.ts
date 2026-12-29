@@ -412,6 +412,16 @@ describe('alerts with PostgreSQL', () => {
     expect(await saved()).toEqual(['opening 1 accepted']);
   });
 
+  it('does not repeat one when only its publication date changes', async () => {
+    await collect(collected('1', { postedAt: null }));
+    await check();
+    expect(messages()).toHaveLength(1);
+    expect(messages()[0]).not.toContain('Publicada');
+    await collect(collected('1'));
+    await check();
+    expect(telegram).toHaveBeenCalledTimes(1);
+  });
+
   describe('of a job in two sources', () => {
     const NEXOCORP = 'evaluar:nexocorp';
     const TRABAJITO = 'trabajito';

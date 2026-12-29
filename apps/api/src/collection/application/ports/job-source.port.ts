@@ -12,7 +12,8 @@ export interface CollectedOpening {
   remote: boolean;
   /** Plain text, with line breaks between paragraphs and list items. */
   description: string;
-  postedAt: Date;
+  /** When it was published. Null when the source does not say it. */
+  postedAt: Date | null;
   /** Null when the source does not publish it. */
   closesAt: Date | null;
   url: string;

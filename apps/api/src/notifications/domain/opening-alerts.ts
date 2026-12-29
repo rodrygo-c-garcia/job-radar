@@ -24,7 +24,8 @@ export interface PendingOpening extends AnalyzedOpening {
   company: string;
   /** City or place, as published. */
   location: string;
-  postedAt: Date;
+  /** Null when the source does not say it. */
+  postedAt: Date | null;
   closesAt: Date | null;
   url: string;
   topic: AlertTopic;
@@ -51,8 +52,8 @@ export interface AlertedOpening {
   /** With the mode of work when the analysis knows it: "Cochabamba, Híbrido". */
   city: string;
   topic: AlertTopic;
-  /** In La Paz, as `toShortDay` writes it. */
-  postedOn: string;
+  /** In La Paz, as `toShortDay` writes it. Null when it is not known. */
+  postedOn: string | null;
   closes: ClosingDay | null;
   url: string;
   twins: OpeningTwin[];
@@ -155,7 +156,7 @@ function toAlerted(
     company: opening.company,
     city: placeInWords(city, match?.workplace ?? null),
     topic: opening.topic,
-    postedOn: toShortDay(opening.postedAt, now),
+    postedOn: opening.postedAt && toShortDay(opening.postedAt, now),
     closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),

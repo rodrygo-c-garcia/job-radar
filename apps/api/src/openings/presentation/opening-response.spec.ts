@@ -33,3 +33,10 @@ it('says none for a remote job of another place', () => {
     toItem({ ...opening, location: 'La Paz', remote: true }, mark, []),
   ).toMatchObject({ acceptedPlace: true, acceptedCities: [] });
 });
+
+it('says that the publication date is not known, and when it was found', () => {
+  const undated = { ...opening, postedAt: null };
+  const expected = { postedAt: null, firstSeenAt: '2026-03-10T11:00:00.000Z' };
+  expect(toItem(undated, mark, [])).toMatchObject(expected);
+  expect(toDetail(undated, mark, [])).toMatchObject(expected);
+});

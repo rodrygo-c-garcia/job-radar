@@ -69,7 +69,7 @@ export class GreenhouseSource implements JobSource {
       country: countryOfPlace(location, this.company.country),
       remote: isRemotePlace(location),
       description: removeEmails(htmlToText(job.content)),
-      postedAt: job.first_published ?? job.updated_at,
+      postedAt: job.first_published ?? null,
       closesAt: null,
       url: job.absolute_url,
     };

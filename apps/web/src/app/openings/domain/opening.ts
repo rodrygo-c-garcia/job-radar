@@ -11,7 +11,10 @@ export interface Opening {
   remote: boolean;
   /** The original posting. */
   url: string;
-  postedAt: string;
+  /** When it was published. Null when its site does not say it. */
+  postedAt: string | null;
+  /** When the radar found it. */
+  firstSeenAt: string;
   closesAt: string | null;
   acceptedPlace: boolean;
   /** His main cities that the place belongs to: a town is its city. */

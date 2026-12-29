@@ -22,7 +22,10 @@ export interface OpeningSummary {
   remote: boolean;
   /** The original posting. */
   url: string;
-  postedAt: string;
+  /** Null when the source does not say it. */
+  postedAt: string | null;
+  /** When job-radar found it. */
+  firstSeenAt: string;
   closesAt: string | null;
   topic: string;
   acceptedPlace: boolean;
@@ -136,7 +139,8 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     location: opening.location,
     remote: opening.remote,
     url: opening.url,
-    postedAt: opening.postedAt.toISOString(),
+    postedAt: opening.postedAt?.toISOString() ?? null,
+    firstSeenAt: opening.firstSeenAt.toISOString(),
     closesAt: opening.closesAt?.toISOString() ?? null,
     topic: opening.topic,
     acceptedPlace: opening.acceptedPlace,

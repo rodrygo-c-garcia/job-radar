@@ -1,15 +1,19 @@
-import { closingOf, postedText } from './dates';
+import { ageText, closingOf, foundText, isRecent, postedText } from './dates';
 import type { Opening, Workplace } from './opening';
 import { isShownAsRemote, placeText } from './place';
 
-export type FactPart = 'company' | 'place' | 'posted' | 'closing';
+/** `age` is `posted` without its exact date. */
+export type FactPart =
+  'company' | 'place' | 'age' | 'posted' | 'found' | 'closing';
 
 export interface Fact {
   /** What tells one from another without reading it. */
-  kind: FactPart | 'remote';
+  kind: Exclude<FactPart, 'age'> | 'remote';
   text: string;
   /** It closes in a few days. */
   isUrgent: boolean;
+  /** A word that stands out after the text. */
+  tag?: string;
 }
 
 /** Who, where and when, each one apart. Without the ones that are not said. */
@@ -39,13 +43,18 @@ function factOf(
         text: placeText(opening, workplace),
         isUrgent: false,
       };
+    case 'age':
+      return postedFact(opening, ageText(opening, now), now);
     case 'posted':
-      return {
-        kind: part,
-        text: postedText(opening.postedAt, now),
-        isUrgent: false,
-      };
+      return postedFact(opening, postedText(opening, now), now);
+    case 'found':
+      return { kind: part, text: foundText(opening, now), isUrgent: false };
     case 'closing':
       return { kind: part, ...closingOf(opening, now) };
   }
+}
+
+function postedFact(opening: Opening, text: string, now: Date): Fact {
+  const fact: Fact = { kind: 'posted', text, isUrgent: false };
+  return isRecent(opening, now) ? { ...fact, tag: 'Reciente' } : fact;
 }

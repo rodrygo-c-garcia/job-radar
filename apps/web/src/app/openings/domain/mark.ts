@@ -2,7 +2,7 @@ import { hasClosed } from './dates';
 import type { Job, MarkStatus } from './opening';
 
 export const MARK_NAMES: Record<MarkStatus, string> = {
-  new: 'Nueva',
+  new: 'Sin ver',
   seen: 'Vista',
   interested: 'Me interesa',
   applied: 'Postulada',

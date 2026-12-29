@@ -37,7 +37,7 @@ Eight companies that build or sell software, or that hire who builds it, each on
 
 | Source                    | Id                                      | How it is read                                                                                                                                                                                               |
 | ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `assuresoft.com`          | `assuresoft`                            | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is the day that the job was first read                                        |
+| `assuresoft.com`          | `assuresoft`                            | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is not known                                                                  |
 | `jalasoft.workable.com`   | `workable:jalasoft`                     | The public list of Workable, in one request. To add another company of Workable, write it in `workable-companies.ts`                                                                                         |
 | `tugerente.freshteam.com` | `freshteam:tugerente`                   | Its list in Freshteam, and the page of each software job. To add another company of Freshteam, write it in `freshteam-companies.ts`                                                                          |
 | `datec.com.bo`            | `datec`                                 | The WordPress API of its site, and the page of each software job, the only one that says the place. Its page `/vacantes/` is not read: it did not change since April 2025 and has no dates, places nor links |
@@ -46,7 +46,7 @@ Eight companies that build or sell software, or that hire who builds it, each on
 | `salamancasolutions.com`  | `salamanca`                             | One page with all its jobs and their texts. It says how many there are, and another number is an error                                                                                                       |
 | `indatta.com`             | `indatta`                               | Its page of jobs, without its tenders, and the page of each software job in every read: the list keeps jobs that expired, and only their page says it                                                        |
 
-Except in Indatta, a page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft, Freshteam or Contably is not seen. The jobs that are not of software are stored without a visit: without their text and with the day that they were first seen in AssureSoft, Freshteam, Contably and Indatta, and without their place in Datec. Salamanca Solutions gives no dates, so its jobs also have the day that they were first seen.
+Except in Indatta, a page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft, Freshteam or Contably is not seen. The jobs that are not of software are stored without a visit: without their text and their posting date in AssureSoft, Freshteam, Contably and Indatta, and without their place in Datec. Salamanca Solutions gives no dates, and a job of Greenhouse has one only when the list says when it was first published, because the date of its last change is not that one. [Without a posting date](#read-the-openings), the API says that it is not known.
 
 In these sites, except Indatta, the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
 
@@ -149,7 +149,7 @@ What arrives about open development, data or AI openings in [an accepted place](
 
   The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
 
-- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing date is there only if it is known, and a date has its year only when it is more than half a year away:
+- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing and the posting dates are there only if they are known, and a date has its year only when it is more than half a year away:
 
   ```text
   🟡 60 · PODÉS INTENTAR
@@ -434,16 +434,31 @@ The panel is in Spanish. It runs [in Docker](#run-everything-in-docker) at `http
 
 - **The cover** says how many jobs there are to apply to now, which ones with 50 points or more close today, when the radar last looked for jobs and when it will again. The logo goes back to it.
 - **The desk** starts with one job to look at first: of the ones to decide with 50 points or more, one that closes within 3 days, or else the one with the best score. Next to it are the others with 50 points or more that close within 14 days, the soonest first, and a radar with every open analyzed job, nearer to the center with a better score.
-- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row. You can search in titles and companies and choose a place and a mark, and the address keeps the filters. The places are Santa Cruz and Cochabamba, each with [all its cities](#accepted-places), and Remoto: a job in Montero is in Santa Cruz, and also in Remoto only when it is remote.
-- **The detail** explains a score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
+- **The list** below has every job in groups: "Aplicá ya", "Podés intentar", "Sin analizar" and "Guardadas sin avisarte". In each group the highest score goes first, then the highest one without its brakes, and then the one that closes first. A job in two sites is one row, with [how long ago it was published](#which-ones-are-recent) and its mark, which is "Sin ver" until you open it. You can search in titles and companies and choose a place and a mark, and the address keeps the filters. The places are Santa Cruz and Cochabamba, each with [all its cities](#accepted-places), and Remoto: a job in Montero is in Santa Cruz, and also in Remoto only when it is remote.
+- **The detail** has the exact posting date and explains the score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site.
 - **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
-- **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. Opening a detail marks a new one as seen. Each change can be undone for 8 seconds, also after marking another job, with up to 3 messages at once. It goes back alone if it could not be saved, and it is saved although you close the tab right after. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
+- **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. One that you did not open yet is "Sin ver", and opening its detail turns it into "Vista". Each change can be undone for 8 seconds, also after marking another job, with up to 3 messages at once. It goes back alone if it could not be saved, and it is saved although you close the tab right after. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](#mark-an-opening).
 - **"Fuentes"** has a card for each site. It says first how many of its open jobs fit you, with 50 points or more, or "Ninguna para vos por ahora". Then where that number comes from: how many it publishes, how many of those are of software in [your places](#accepted-places) and how many fit. The ones that fit open from the card, best score first. A job in two sites counts in both, one that you discarded does not count as one that fits, and one you applied to does. After a read that failed, what is not known is left out. The state has the last read, and the next one is there only when it is not the one at the top.
 - **The order of the sites** is: with problems, then with jobs that fit you, the most first, then the rest, and last the ones that are off. It stays the same while you are in the page. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](#see-and-control-the-sources).
 - **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. Each project links to its page in the portfolio. It is [the profile that the API loaded](#see-the-profile), and without one it says how to add it.
 - **The theme** follows the system until you switch it in the header.
 
 Without a login, it answers only on this computer and only to the names `localhost` and `127.0.0.1`.
+
+### Which ones are recent
+
+The list, the first job of the desk and the detail say how long ago a job was published, by the date that its site gives and in calendar days of Bolivia:
+
+| Published          | What it says                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| 7 days ago or less | "Publicada hoy", "Publicada ayer" or "Publicada hace 5 días", with the tag "Reciente" |
+| Up to 29 days ago  | "Publicada hace 20 días"                                                              |
+| Before that        | "Publicada hace 1 mes", "hace 2 meses" and, from 12 months, "hace más de 1 año"       |
+| It is not known    | "No dice cuándo se publicó", and in the detail also "La encontramos el 26 dic"        |
+
+- **"Reciente" is not "Sin ver".** The first one is about the date of the job, and the second one only says that you did not open it yet.
+- **A date in the future** counts as today.
+- **An old job is not hidden** and loses no points: its age changes neither the score, the order of the list nor the alerts.
 
 ## Read the analyses
 
@@ -494,6 +509,8 @@ Two endpoints answer in JSON. There is no login, so keep the API on your compute
 
 Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
 
+Its `postedAt` is when it was published, or null when the source does not say it, and `firstSeenAt` is when job-radar found it, which is always there. The openings of [the analyses](#read-the-analyses) have both too. A date that a source gives later is taken, and one that it stops giving stays. Without a posting date, the order and the filters `from` and `to` use the day it was found.
+
 Its `acceptedCities` are the main cities that its place belongs to, by the list of [accepted places](#accepted-places): `["Santa Cruz"]` for Montero, `["Cochabamba"]` for Quillacollo, both for "Santa Cruz / Cochabamba", and an empty list for La Paz or LATAM. The filter `city` does not use it: it looks for the published words.
 
 Every parameter of the list is optional, and an opening must pass all the ones given:
@@ -540,13 +557,13 @@ curl -X PUT http://127.0.0.1:3000/openings/1/mark \
 }
 ```
 
-| Status       | Use                                                                          |
-| ------------ | ---------------------------------------------------------------------------- |
-| `new`        | Nobody touched it. Its `reason` and `changedAt` are null                     |
-| `seen`       | You read it                                                                  |
-| `interested` | You want to apply                                                            |
-| `discarded`  | It is not for you. Only this one accepts a `reason`, of up to 500 characters |
-| `applied`    | You sent your application                                                    |
+| Status       | Use                                                                                                                            |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `new`        | You did not open it yet: "Sin ver" in the panel. It does not say that the job is recent. Its `reason` and `changedAt` are null |
+| `seen`       | You read it                                                                                                                    |
+| `interested` | You want to apply                                                                                                              |
+| `discarded`  | It is not for you. Only this one accepts a `reason`, of up to 500 characters                                                   |
+| `applied`    | You sent your application                                                                                                      |
 
 - **To undo,** send the previous `status` and `reason`. With `new` it is as if you never marked it.
 - **It is yours, not of the site.** It stays when the posting changes, closes or opens again. It does not change the score, the analysis nor the alerts, and it is not the `status` of the opening, which says whether it is open.

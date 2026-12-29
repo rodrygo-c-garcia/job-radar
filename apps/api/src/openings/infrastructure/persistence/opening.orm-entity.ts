@@ -35,8 +35,13 @@ export class OpeningOrmEntity {
   @Column({ type: 'text' })
   description: string;
 
+  /** To order and filter. Without `hasPostedAt` it is when it was found. */
   @Column({ name: 'posted_at', type: 'timestamptz' })
   postedAt: Date;
+
+  /** Whether `postedAt` is the publication date that the source gives. */
+  @Column({ name: 'has_posted_at', type: 'boolean', default: false })
+  hasPostedAt: boolean;
 
   @Column({ name: 'closes_at', type: 'timestamptz', nullable: true })
   closesAt: Date | null;

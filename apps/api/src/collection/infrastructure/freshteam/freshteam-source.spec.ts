@@ -60,7 +60,7 @@ describe('FreshteamSource', () => {
         country: 'BO',
         remote: false,
         description: '',
-        postedAt: NOW,
+        postedAt: null,
         closesAt: null,
         url: MANAGER,
       },

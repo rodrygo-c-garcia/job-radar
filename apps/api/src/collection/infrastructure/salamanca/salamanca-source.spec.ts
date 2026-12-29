@@ -62,7 +62,7 @@ describe('SalamancaSource', () => {
         '- First requirement',
         '- Write to [email]',
       ].join('\n'),
-      postedAt: NOW,
+      postedAt: null,
       closesAt: null,
       url: `${LIST}?position=market-insights-specialist#joinus-form`,
     });
@@ -73,17 +73,12 @@ describe('SalamancaSource', () => {
   it('visits no page for a software job, and sees its new text', async () => {
     const jobs = list.replaceAll('UX Designer', 'Backend Developer');
     site.answer(LIST, jobs);
-    const before = new Date('2026-12-20T12:00:00Z');
-    stored = asStored(await read(), before).map((opening) => ({
-      ...opening,
-      postedAt: before,
-    }));
+    stored = asStored(await read(), new Date('2026-12-20T12:00:00Z'));
     site.takeVisits();
     site.answer(LIST, jobs.replace('Another invented', 'A changed'));
     const [, developer] = await read();
     expect(developer?.description).toContain('A changed text.');
-    // The day that it was first seen.
-    expect(developer?.postedAt).toEqual(before);
+    expect(developer?.postedAt).toBeNull();
     expect(site.visits).toEqual([LIST]);
   });
 

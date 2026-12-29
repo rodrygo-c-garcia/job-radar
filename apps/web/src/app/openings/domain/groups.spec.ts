@@ -79,6 +79,18 @@ describe('groupJobs', () => {
     ]);
   });
 
+  it('uses the day it was found when the date is not known', () => {
+    const undated = (id: number, day: string) =>
+      aJob(id, 45, { postedAt: null, firstSeenAt: `${day}T15:00:00.000Z` });
+    expect(
+      idsOf([
+        undated(1, '2026-12-10'),
+        aJob(2, 45, { postedAt: '2026-12-15T15:00:00.000Z' }),
+        undated(3, '2026-12-20'),
+      ]),
+    ).toEqual([['low', [3, 2, 1]]]);
+  });
+
   it('does not change what it gets', () => {
     const jobs = [aJob(1, 45), aJob(2, 90)];
     groupJobs(jobs, now);

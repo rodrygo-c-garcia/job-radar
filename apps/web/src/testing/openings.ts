@@ -18,12 +18,18 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     remote: false,
     url: 'https://www.empleos.example/aviso/1',
     postedAt: '2026-12-01T15:00:00.000Z',
+    firstSeenAt: '2026-12-02T15:00:00.000Z',
     closesAt: null,
     acceptedPlace: true,
     acceptedCities: ['Santa Cruz'],
     status: 'open',
     ...changes,
   };
+}
+
+/** That many days ago, for the pages, which use the time of now. */
+export function daysAgo(days: number): string {
+  return new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 }
 
 /** A posting of a site, as the list of openings has it. */
