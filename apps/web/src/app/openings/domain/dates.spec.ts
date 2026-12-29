@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { aJob, aTwin } from '../../../testing/openings';
 import {
   ageText,
   closingOf,
@@ -7,6 +8,7 @@ import {
   foundText,
   hasClosed,
   isRecent,
+  oldestPostedAt,
   postedText,
 } from './dates';
 
@@ -110,6 +112,27 @@ describe('isRecent', () => {
   it('takes a date in the future for today, and none for not recent', () => {
     expect(isRecent({ postedAt: '2027-02-01T12:00:00.000Z' }, now)).toBe(true);
     expect(isRecent({ postedAt: null }, now)).toBe(false);
+  });
+});
+
+describe('oldestPostedAt', () => {
+  const [old, recent] = [
+    '2026-11-24T15:00:00.000Z',
+    '2026-12-26T15:00:00.000Z',
+  ];
+
+  it.each([
+    [recent, [], recent],
+    [recent, [old], old],
+    [old, [recent], old],
+    [null, [recent, null, old], old],
+    [old, [null], old],
+    [null, [null], null],
+    [null, [], null],
+  ])('of %s and %j is %s', (postedAt, others, oldest) => {
+    const sameJob = others.map((one, id) => aTwin(id + 2, { postedAt: one }));
+    const job = aJob(1, 90, { postedAt }, { sameJob });
+    expect(oldestPostedAt(job)).toBe(oldest);
   });
 });
 

@@ -493,7 +493,8 @@ describe('alerts with PostgreSQL', () => {
       '📍 Santa Cruz de la Sierra',
       '📊 Datos e IA',
       '⏳ Cierra <b>el 16/01/2099</b>, en N días',
-      '🗓 Publicada <b>hace más de 1 año</b>, el 01/03/2020',
+      // The oldest one of the two.
+      '🗓 Publicada <b>hace más de 1 año</b>, el 28/02/2020',
       '',
       '🤖 <i>Sin puntaje todavía</i>',
     ].join('\n');

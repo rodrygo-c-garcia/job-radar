@@ -5,8 +5,9 @@ import {
   input,
 } from '@angular/core';
 import { Icon, type IconName } from '../shared/icon';
+import { oldestPostedAt } from './domain/dates';
 import { type Fact, type FactPart, factsOf } from './domain/facts';
-import type { Opening, Workplace } from './domain/opening';
+import type { Job } from './domain/opening';
 
 const FACT_ICONS: Record<Fact['kind'], IconName> = {
   company: 'building',
@@ -49,10 +50,8 @@ const FACT_ICONS: Record<Fact['kind'], IconName> = {
   styleUrl: './job-facts.css',
 })
 export class JobFacts {
-  readonly opening = input.required<Opening>();
+  readonly job = input.required<Pick<Job, 'opening' | 'match' | 'sameJob'>>();
   readonly now = input.required<Date>();
-  /** What the AI read of the place, when it did. */
-  readonly workplace = input<Workplace | null>();
   /** In the order to show them. */
   readonly parts = input.required<FactPart[]>();
 
@@ -60,7 +59,11 @@ export class JobFacts {
   readonly isOneLine = input(false);
 
   protected readonly icons = FACT_ICONS;
-  protected readonly facts = computed(() =>
-    factsOf(this.opening(), this.parts(), this.now(), this.workplace() ?? null),
-  );
+  protected readonly facts = computed(() => {
+    const job = this.job();
+    // Its dates are the ones of the job, not only the ones of this posting.
+    const opening = { ...job.opening, postedAt: oldestPostedAt(job) };
+    const workplace = job.match?.workplace ?? null;
+    return factsOf(opening, this.parts(), this.now(), workplace);
+  });
 }

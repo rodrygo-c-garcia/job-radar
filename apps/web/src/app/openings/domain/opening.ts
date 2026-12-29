@@ -11,7 +11,7 @@ export interface Opening {
   remote: boolean;
   /** The original posting. */
   url: string;
-  /** When it was published. Null when its site does not say it. */
+  /** When this posting was published. Null when its site does not say it. */
   postedAt: string | null;
   /** When the radar found it. */
   firstSeenAt: string;
@@ -73,6 +73,8 @@ export interface Mark {
 export interface Posting {
   openingId: number;
   url: string;
+  /** Null when its site does not say it. */
+  postedAt: string | null;
 }
 
 /** An opening with all its postings, which share one mark. */

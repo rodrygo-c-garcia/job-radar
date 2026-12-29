@@ -179,6 +179,16 @@ describe('findOpeningChanges', () => {
     });
   });
 
+  it('has always the same known date when only some reads say it', () => {
+    const undated = { ...published, postedAt: null };
+    let before = [stored];
+    for (const read of [undated, published, undated, undated, published]) {
+      const after = changes(before, [read]);
+      expect(after).toEqual({ ...none, updated: [stored] });
+      before = after.updated;
+    }
+  });
+
   describe('an opening missing from the read', () => {
     it('is closed with the time', () => {
       expect(changes([stored], [])).toEqual({

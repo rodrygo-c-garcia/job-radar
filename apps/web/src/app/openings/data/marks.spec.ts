@@ -5,7 +5,7 @@ import {
 } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { aJob } from '../../../testing/openings';
+import { aJob, aTwin } from '../../../testing/openings';
 import { addPanelHeader } from '../../core/panel-header';
 import { Toaster } from '../../core/toaster';
 import type { Mark, MarkStatus } from '../domain/opening';
@@ -210,7 +210,7 @@ describe('Marks', () => {
 
   it('is of every posting of the job', async () => {
     const twin = (id: number, other: number) =>
-      aJob(id, 90, {}, { sameJob: [{ openingId: other, url: '' }] });
+      aJob(id, 90, {}, { sameJob: [aTwin(other)] });
     marks.decide(twin(1, 7), markOf('applied'));
     expect(marks.of(twin(7, 1)).status).toBe('applied');
     await answer(markOf('applied'));

@@ -308,6 +308,26 @@ describe('findOpeningAlerts', () => {
       ]);
     });
 
+    it('has the oldest known date of whoever publishes it', () => {
+      const day = (text: string) => new Date(`${text}T12:00:00-04:00`);
+      const posted = (...dates: (Date | null)[]) => {
+        const [first = null, ...others] = dates;
+        const twins = others.map((postedAt, index) =>
+          twin(index + 2, { postedAt }),
+        );
+        const jobs: PendingJob[] = [
+          [pending(1, { postedAt: first }), ...twins],
+        ];
+        return findJobs(jobs)[0]?.openings[0]?.posted;
+      };
+      const old = { ago: 'hace 1 mes', on: '01/02', isRecent: false };
+      expect(posted(day('2026-03-09'), day('2026-02-01'))).toEqual(old);
+      expect(posted(day('2026-02-01'), day('2026-03-09'))).toEqual(old);
+      expect(posted(null, day('2026-03-09'), day('2026-02-01'))).toEqual(old);
+      expect(posted(day('2026-02-01'), null)).toEqual(old);
+      expect(posted(null, null)).toBeNull();
+    });
+
     it('has the closing day of whoever publishes it, the first one first', () => {
       const closesAt = new Date('2026-04-01T23:59:59-04:00');
       const later = new Date('2026-05-01T23:59:59-04:00');

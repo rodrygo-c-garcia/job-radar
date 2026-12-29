@@ -95,8 +95,7 @@ export class OpeningDetail {
     const now = new Date();
     return {
       title: toNormalCase(opening.title),
-      opening,
-      workplace: match?.workplace,
+      job,
       now,
       hasClosed: hasClosed(opening, now),
       level: match?.level ?? 'pending',

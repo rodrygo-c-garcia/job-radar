@@ -17,7 +17,9 @@ export function readIndattaPage(html: string): BoardPage | 'gone' | null {
   const text = job.find('.job_description');
   const description = htmlToText((text.length > 0 ? text : job).html() ?? '');
   if (!description) return null;
-  const day = bolivianDay.safeParse(job.find('time').attr('datetime'));
+  // The text of the job can have other dates.
+  const posted = job.find('.date-posted time').attr('datetime');
+  const day = bolivianDay.safeParse(posted);
   return {
     description: removeEmails(description),
     postedAt: day.success ? day.data : null,

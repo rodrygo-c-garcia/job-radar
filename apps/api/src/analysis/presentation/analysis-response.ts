@@ -43,6 +43,12 @@ export interface JobMark {
   changedAt: string | null;
 }
 
+/** Another posting of the same job, as in `GET /openings`. */
+export interface SameJobPosting extends Omit<SameJobLink, 'postedAt'> {
+  /** Null when its source does not say it. */
+  postedAt: string | null;
+}
+
 /** An analysis in the list. Times are ISO 8601, in UTC. */
 export interface AnalysisItem {
   score: number;
@@ -63,7 +69,7 @@ export interface AnalysisItem {
   opening: OpeningSummary;
   mark: JobMark;
   /** The other postings of the same job. Empty without any. */
-  sameJob: SameJobLink[];
+  sameJob: SameJobPosting[];
 }
 
 export interface AnalysisDetail extends AnalysisItem {
@@ -109,7 +115,10 @@ export function toItem({
     isContentOutdated,
     opening: toSummary(opening),
     mark: { ...mark, changedAt: mark.changedAt?.toISOString() ?? null },
-    sameJob,
+    sameJob: sameJob.map((twin) => ({
+      ...twin,
+      postedAt: twin.postedAt?.toISOString() ?? null,
+    })),
   };
 }
 

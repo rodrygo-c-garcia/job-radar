@@ -457,6 +457,7 @@ The list, the first job of the desk and the detail say how long ago a job was pu
 | It is not known    | "No dice cuándo se publicó", and in the detail also "La encontramos el 26 dic"        |
 
 - **"Reciente" is not "Sin ver".** The first one is about the date of the job, and the second one only says that you did not open it yet.
+- **A job in several sites** has the oldest date that any of them gives, because it is not newer when another one publishes it later. Its date is not known only when none gives it. The alerts do the same.
 - **A date in the future** counts as today.
 - **An old job is not hidden** and loses no points: its age changes neither the score, the order of the list nor the alerts.
 
@@ -483,7 +484,7 @@ Both have these fields to compare and group the jobs:
 | `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                                                                                                                                                                                                |
 | `workplace`         | How and from where it can be done, as `{mode, fromBolivia, evidence}`, or null in an analysis made before the AI said it. `mode` is `remote`, `hybrid`, `on-site` or `unknown`, `fromBolivia` is `yes`, `no` or `unknown`, and `evidence` has the words of the posting |
 | `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)                                                                                                                                                                          |
-| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one                                                                                                                                                                           |
+| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url, postedAt}`. Empty when there is only one                                                                                                                                                                 |
 
 - **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
 - **A job in several sources is one item:** its newest posting, with the others in `sameJob`. The `total` and the pages count jobs. The detail works with the id of any of them, and answers with the posting that was asked for.
@@ -507,9 +508,9 @@ Two endpoints answer in JSON. There is no login, so keep the API on your compute
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
 
-Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
+Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url, postedAt}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
 
-Its `postedAt` is when it was published, or null when the source does not say it, and `firstSeenAt` is when job-radar found it, which is always there. The openings of [the analyses](#read-the-analyses) have both too. A date that a source gives later is taken, and one that it stops giving stays. Without a posting date, the order and the filters `from` and `to` use the day it was found.
+Its `postedAt` is when that posting was published, or null when its source does not say it, although another one of `sameJob` does, and `firstSeenAt` is when job-radar found it, which is always there. The openings of [the analyses](#read-the-analyses) have both too. A date that a source gives later is taken, and one that it stops giving stays. Without a posting date, the order and the filters `from` and `to` use the day it was found.
 
 Its `acceptedCities` are the main cities that its place belongs to, by the list of [accepted places](#accepted-places): `["Santa Cruz"]` for Montero, `["Cochabamba"]` for Quillacollo, both for "Santa Cruz / Cochabamba", and an empty list for La Paz or LATAM. The filter `city` does not use it: it looks for the published words.
 

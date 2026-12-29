@@ -505,6 +505,7 @@ describe('openings API', () => {
       openingId: await idOf(externalId),
       sourceId,
       url: `https://example.com/${externalId}`,
+      postedAt: '2026-03-01T12:34:56.789Z',
     });
 
     /** The external ids of the twins of each opening of a list. */
@@ -543,6 +544,21 @@ describe('openings API', () => {
           sameJob: [await linkTo(twin, source)],
         });
       }
+    });
+
+    it('has the date of each posting, or null when it is not known', async () => {
+      await register([publish('a')]);
+      await register([publish('b', { postedAt: null })], FIRST, 'source:b');
+      const a = await get(`/openings/${await idOf('a')}`);
+      expect(a.body).toMatchObject({
+        postedAt: '2026-03-01T12:34:56.789Z',
+        sameJob: [{ ...(await linkTo('b', 'source:b')), postedAt: null }],
+      });
+      const b = await get(`/openings/${await idOf('b')}`);
+      expect(b.body).toMatchObject({
+        postedAt: null,
+        sameJob: [await linkTo('a', 'source:a')],
+      });
     });
 
     it('does not depend on the page nor on the other filters', async () => {

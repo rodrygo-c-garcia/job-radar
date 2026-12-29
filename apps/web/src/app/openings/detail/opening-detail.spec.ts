@@ -5,6 +5,7 @@ import {
   aJob,
   anExplanation,
   anOpening,
+  aTwin,
   daysAgo,
 } from '../../../testing/openings';
 import { DOWN, openPanel } from '../../../testing/panel';
@@ -80,12 +81,34 @@ describe('OpeningDetail', () => {
     );
   });
 
+  it('says the oldest known date of the sites of the job', async () => {
+    const older = await openAnalyzed(
+      {},
+      { postedAt: daysAgo(1) },
+      { sameJob: [aTwin(8), aTwin(9, { postedAt: daysAgo(20) })] },
+    );
+    expect(older.texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , Publicada hace 20 días, el \d+ \w+( \d+)? , Sin fecha/,
+    );
+    older.leave();
+    TestBed.resetTestingModule();
+
+    const { texts } = await openAnalyzed(
+      {},
+      { postedAt: null },
+      { sameJob: [aTwin(9, { postedAt: daysAgo(2) })] },
+    );
+    expect(texts('app-job-facts')[0]).toMatch(
+      /Santa Cruz , Publicada hace 2 días, el [^,]+ , Reciente , Sin fecha/,
+    );
+  });
+
   it('links to every site of the job, this one first', async () => {
     const url = 'https://otra.example/9';
     const { page, texts } = await openAnalyzed(
       {},
       {},
-      { sameJob: [{ openingId: 9, url }] },
+      { sameJob: [aTwin(9, { url })] },
     );
     const links = [...page.querySelectorAll('.actions a')];
     expect(links.map((link) => link.getAttribute('href'))).toEqual([

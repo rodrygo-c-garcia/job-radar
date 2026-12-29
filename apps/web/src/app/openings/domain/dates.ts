@@ -3,7 +3,7 @@ import {
   daysBetween,
   monthsBetween,
 } from '../../shared/domain/la-paz-time';
-import type { Opening } from './opening';
+import type { Job, Opening } from './opening';
 
 export interface Closing {
   text: string;
@@ -56,6 +56,19 @@ export function closingTag(opening: WithClosing, now: Date): Closing | null {
   if (opening.closesAt === null || days === null) return null;
   const closesAt = new Date(opening.closesAt);
   return { text: tagText(days, closesAt), isUrgent: days <= URGENT_DAYS };
+}
+
+/**
+ * When a job was published: the oldest known date of its postings, because it
+ * is not newer when another site publishes it later. Null when none says it.
+ */
+export function oldestPostedAt({
+  opening,
+  sameJob,
+}: Pick<Job, 'opening' | 'sameJob'>): string | null {
+  const known = [opening, ...sameJob].flatMap(({ postedAt }) => postedAt ?? []);
+  // All of them are in UTC, so the first one as a text is the oldest.
+  return known.toSorted()[0] ?? null;
 }
 
 /** Whether it was published in the last days, by the date of its site. */

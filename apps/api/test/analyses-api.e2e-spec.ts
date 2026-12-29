@@ -144,7 +144,12 @@ interface Item {
   score: number;
   level: string;
   opening: { id: number; title: string };
-  sameJob: { openingId: number; sourceId: string; url: string }[];
+  sameJob: {
+    openingId: number;
+    sourceId: string;
+    url: string;
+    postedAt: string | null;
+  }[];
 }
 
 describe('analyses API', () => {
@@ -481,10 +486,14 @@ describe('analyses API', () => {
 
     describe('with a job in several sources', () => {
       const NEWER = { postedAt: new Date('2026-03-05T12:00:00Z') };
-      const linkTo = async (externalId: string, sourceId: string) => ({
+      const linkTo = async (externalId: 'new' | 'old', sourceId: string) => ({
         openingId: await idOf(externalId),
         sourceId,
         url: `https://example.com/${externalId}`,
+        postedAt:
+          externalId === 'new'
+            ? '2026-03-05T12:00:00.000Z'
+            : '2026-03-01T12:00:00.000Z',
       });
 
       /** The opening and the twins of each item, by their external ids. */

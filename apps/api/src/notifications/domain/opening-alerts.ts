@@ -57,7 +57,7 @@ export interface AlertedOpening {
   /** With the mode of work when the analysis knows it: "Cochabamba, Híbrido". */
   city: string;
   topic: AlertTopic;
-  /** Null when the source does not say it. */
+  /** The oldest known date of its postings. Null when none says it. */
   posted: PostedDay | null;
   closes: ClosingDay | null;
   url: string;
@@ -148,6 +148,14 @@ function closingDayOf(job: PendingJob, now: Date): ClosingDay | null {
   return closesAt ? toClosingDay(closesAt, now) : null;
 }
 
+/** A job is not newer when another source publishes it later. */
+function postedDayOf(job: PendingJob, now: Date): PostedDay | null {
+  const times = job.flatMap(({ postedAt }) => postedAt?.getTime() ?? []);
+  return times.length > 0
+    ? toPostedDay(new Date(Math.min(...times)), now)
+    : null;
+}
+
 function toAlerted(
   job: PendingJob,
   match: (JobMatch & { level: AlertLevel }) | null,
@@ -161,7 +169,7 @@ function toAlerted(
     company: opening.company,
     city: placeInWords(city, match?.workplace ?? null),
     topic: opening.topic,
-    posted: opening.postedAt && toPostedDay(opening.postedAt, now),
+    posted: postedDayOf(job, now),
     closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),
