@@ -13,13 +13,22 @@ import { LEVEL_NAMES } from '../domain/groups';
 import { isLongTitle, toNormalCase } from '../domain/normal-case';
 import type { Job } from '../domain/opening';
 import { JobFacts } from '../job-facts';
+import { JobLimits } from '../job-limits';
 import { MarkButtons } from '../marks/mark-buttons';
 import { ScoreRing } from '../score-ring';
 
 /** The job to look at first, with what the user can do with it. */
 @Component({
   selector: 'app-featured-job',
-  imports: [Icon, JobFacts, MarkButtons, RouterLink, ScoreRing, TechnologyText],
+  imports: [
+    Icon,
+    JobFacts,
+    JobLimits,
+    MarkButtons,
+    RouterLink,
+    ScoreRing,
+    TechnologyText,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'card cream enters' },
   templateUrl: './featured-job.html',

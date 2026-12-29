@@ -19,6 +19,7 @@
       <p class="note">{{ note }}</p>
     }
   </div>
+  <app-job-limits [job]="job()" />
 </div>
 <div class="state">
   <app-job-facts [job]="job()" [now]="now()" [parts]="['closing']" />

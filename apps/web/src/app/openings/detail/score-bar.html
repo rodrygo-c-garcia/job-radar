@@ -18,7 +18,7 @@
     [class.before]="isTextBefore()"
     [style.--limit.%]="brake.limit"
   >
-    {{ brake.text }}
+    <app-icon name="warning" />{{ brake.text }}
   </p>
 }
 
@@ -39,7 +39,7 @@
 </div>
 
 @for (brake of bar().otherBrakes; track $index) {
-  <p class="note">También: {{ brake.text }}</p>
+  <p class="note"><app-icon name="warning" />También: {{ brake.text }}</p>
 }
 
 @if (bar().placeQuote; as quote) {

@@ -190,8 +190,19 @@ describe('Desk', () => {
     ]);
   });
 
-  it('shows the groups with their rows', async () => {
+  it('says what limits the job to look at first', async () => {
     const { answerList, texts } = await openPanel('/vacantes');
+    const brakes = [{ name: 'above-his-experience', limit: 60 }];
+    await answerList([
+      aJob(1, 60, {}, { match: aMatch({ score: 60, level: 'try', brakes }) }),
+    ]);
+    expect(texts('app-featured-job app-job-limits')).toEqual([
+      'Limitante: Piden más experiencia de la que tenés',
+    ]);
+  });
+
+  it('shows the groups with their rows', async () => {
+    const { answerList, page, texts } = await openPanel('/vacantes');
     await answerList(
       [
         aJob(
@@ -213,7 +224,18 @@ describe('Desk', () => {
           remote: true,
           postedAt: daysAgo(2),
         }),
-        aJob(3, 60, { postedAt: null }),
+        aJob(
+          3,
+          60,
+          { postedAt: null },
+          {
+            match: aMatch({
+              score: 60,
+              level: 'try',
+              brakes: [{ name: 'above-his-experience', limit: 60 }],
+            }),
+          },
+        ),
       ],
       // The API gives the analyzed ones here too.
       {
@@ -235,13 +257,18 @@ describe('Desk', () => {
         'Empresa Inventada , Cochabamba, Remoto , ' +
         'Publicada hace 2 días , Reciente Sin fecha de cierre Sin ver',
       'Puntaje 60 de 100 Vacante 3 Empresa Inventada , Santa Cruz , ' +
-        'No dice cuándo se publicó Sin fecha de cierre Sin ver',
+        'No dice cuándo se publicó ' +
+        'Limitante: Piden más experiencia de la que tenés ' +
+        'Sin fecha de cierre Sin ver',
       'Sin puntaje … Vacante 4 Empresa Inventada , Santa Cruz , ' +
         'Publicada hace más de 1 año La IA la lee en unos minutos ' +
         'Sin fecha de cierre Sin ver',
       'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz , ' +
-        'Publicada hace 8 días Te falta la tecnología principal Sin fecha de cierre Vista',
+        'Publicada hace 8 días Limitante: Te falta la tecnología principal ' +
+        'Sin fecha de cierre Vista',
     ]);
+    // With its drawing, and not only for a low one.
+    expect(page.querySelectorAll('.rows app-job-limits svg')).toHaveLength(2);
   });
 
   it('keeps a closed one that was decided, also without analysis', async () => {

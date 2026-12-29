@@ -141,6 +141,9 @@ describe('OpeningDetail', () => {
       'Lo que cumplís suma 90, pero este aviso tiene un tope y queda en 45.',
       'También: Tope 60: piden más experiencia de la que tenés',
     ]);
+    // Both with their drawing.
+    expect(page.querySelectorAll('.limit svg')).toHaveLength(1);
+    expect(page.querySelectorAll('.note svg')).toHaveLength(1);
     expect(page.querySelectorAll('.fill i')).toHaveLength(4);
     expect(page.querySelectorAll('.fill i.over')).toHaveLength(3);
     expect(

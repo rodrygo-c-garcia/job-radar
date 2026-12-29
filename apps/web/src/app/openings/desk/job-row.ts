@@ -11,12 +11,13 @@ import { MARK_NAMES } from '../domain/mark';
 import { toNormalCase } from '../domain/normal-case';
 import type { Job } from '../domain/opening';
 import { JobFacts } from '../job-facts';
+import { JobLimits } from '../job-limits';
 import { ScoreRing } from '../score-ring';
 
 @Component({
   // An attribute, so that the list has its items as children.
   selector: 'li[app-job-row]',
-  imports: [Icon, JobFacts, RouterLink, ScoreRing],
+  imports: [Icon, JobFacts, JobLimits, RouterLink, ScoreRing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'hoverable' },
   templateUrl: './job-row.html',
