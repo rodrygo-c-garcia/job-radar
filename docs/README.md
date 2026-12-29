@@ -15,8 +15,8 @@ The [main README](../README.md) says what job-radar is and how to start it. The 
 
 ## Work on it
 
-| Page                            | Read it to                                                      |
-| ------------------------------- | --------------------------------------------------------------- |
-| [Development](development.md)   | Run it from the code, test it and change the database           |
-| [Architecture](architecture.md) | Know the modules, the layers, the tables and the main decisions |
-| [API](api.md)                   | Use the endpoints, with their parameters, headers and hosts     |
+| Page                                      | Read it to                                                      |
+| ----------------------------------------- | --------------------------------------------------------------- |
+| [Development](development.md)             | Run it from the code, test it and change the database           |
+| [Architecture](../AGENTS.md#architecture) | Know the modules, the layers, the tables and the main decisions |
+| [API](api.md)                             | Use the endpoints, with their parameters, headers and hosts     |

@@ -23,25 +23,11 @@ The AI does not decide the score. It reads each posting and gives its evidence, 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    sites[27 job sources] --> collector[Collector]
-    collector --> db[(PostgreSQL)]
-    db --> filter[Filter by software and place]
-    filter --> ai[Gemini reads the posting]
-    profile[Private profile] --> ai
-    ai --> rules[Fixed rules compute the score]
-    rules --> telegram[Telegram alerts]
-    rules --> panel[Web panel]
-```
-
 1. The collector reads one source at a time, with one adapter for each kind of site.
 2. Every opening is stored. Only the software ones in an accepted place go on.
 3. Gemini compares the posting with the profile: what is met, in part or missing, and why.
 4. The code turns that into points and applies the limits, such as too many years asked for.
 5. An opening with 50 points or more is sent to Telegram. The panel also shows the ones with less.
-
-[Architecture](docs/architecture.md) explains the modules, the data and the main decisions.
 
 ## Tech stack
 
@@ -100,7 +86,7 @@ pnpm --filter @job-radar/web start    # panel, in another terminal
 pnpm check                            # format, lint, build and unit tests
 ```
 
-[Development](docs/development.md) has the rest: the ports, the end to end tests and the migrations.
+[Development](docs/development.md) has the rest: the ports, the end to end tests and the migrations. [AGENTS.md](AGENTS.md) has the architecture and the conventions of the code.
 
 ## Documentation
 
@@ -114,7 +100,6 @@ pnpm check                            # format, lint, build and unit tests
 | [API](docs/api.md)                     | Endpoints, headers and hosts                        |
 | [Configuration](docs/configuration.md) | Settings, Docker and ports                          |
 | [Development](docs/development.md)     | Commands, tests and migrations                      |
-| [Architecture](docs/architecture.md)   | Modules, layers, tables and decisions               |
 
 ## Privacy and collection rules
 

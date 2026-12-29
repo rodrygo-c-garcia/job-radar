@@ -11,7 +11,7 @@ How to run job-radar from its code, test it and change its database.
 | `config`   | Candidate profile and its examples. The `*.local.json` files stay out of git |
 | `docs`     | This documentation                                                           |
 
-[Architecture](architecture.md) explains how the code is organized.
+[AGENTS.md](../AGENTS.md#architecture) explains how the code is organized.
 
 ## Run it for development
 
