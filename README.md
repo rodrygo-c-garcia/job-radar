@@ -124,7 +124,7 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in [an accepted place](#accepted-places):
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it. Each group is a quote, drawn here with a bar:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it, and how long ago it was published if the source says it. Each group is a quote, drawn here with a bar:
 
   ```text
   📡 3 vacantes para vos
@@ -132,12 +132,14 @@ What arrives about open development, data or AI openings in [an accepted place](
   ⏰ CIERRAN PRONTO
   ┃ 60 · Desarrollador(a) Full Stack Semi Senior
   ┃ Conecta Redes · Santa Cruz
+  ┃ 🗓 Publicada hace 1 mes
   ┃ ⏳ Cierra HOY
   ┃ ✋ Piden 5 años y tenés 3
 
   🟢 APLICÁ YA
   ┃ 95 · Ingeniero de Software
   ┃ Glow · Santa Cruz
+  ┃ 🆕 Publicada hace 2 días
   ┃ ⏳ Cierra el 02/01
 
   🤖 SIN PUNTAJE TODAVÍA
@@ -149,7 +151,7 @@ What arrives about open development, data or AI openings in [an accepted place](
 
   The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
 
-- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing and the posting dates are there only if they are known, and a date has its year only when it is more than half a year away:
+- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing date is there only if it is known. The next line says how long ago the job was published, with 🆕 if it was 7 days ago or less and 🗓 if it was before, or "No dice cuándo se publicó" when the source does not say it. A date has its year only when it is more than half a year away:
 
   ```text
   🟡 60 · PODÉS INTENTAR
@@ -158,6 +160,7 @@ What arrives about open development, data or AI openings in [an accepted place](
   🏢 Empresa Inventada
   📍 Cochabamba, Híbrido
   ⏳ Cierra el 02/01, en 7 días
+  🗓 Publicada hace 24 días, el 02/12
 
   ✅ Cumplís
   ┃ • Java
@@ -175,14 +178,12 @@ What arrives about open development, data or AI openings in [an accepted place](
 
   💬 Tenés las tecnologías principales, pero piden más experiencia.
 
-  🗓 Publicada el 02/12
-
   [ Ver el aviso en trabajito.com.bo ]
   ```
 
   It starts with 🟢 and "APLICÁ YA" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line and block is there only if it has something to say. If Telegram refuses the button, the message arrives with a link in its text instead.
 
-- **One message without a score** when the analysis is off, or could not read the opening in time:
+- **One message without a score** when the analysis is off, or could not read the opening in time. It starts with "VACANTE NUEVA" only if it was published 7 days ago or less, and with "🔎 VACANTE ENCONTRADA" if it was before or the date is not known:
 
   ```text
   🆕 VACANTE NUEVA
@@ -192,10 +193,9 @@ What arrives about open development, data or AI openings in [an accepted place](
   📍 Santa Cruz
   💻 Desarrollo
   ⏳ Cierra el 22/12, en 27 días
+  🆕 Publicada hoy
 
   🤖 Sin puntaje todavía
-
-  🗓 Publicada el 25/11
 
   [ Ver el aviso en trabajito.com.bo ]
   ```

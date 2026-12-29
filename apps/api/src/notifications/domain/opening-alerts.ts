@@ -5,7 +5,12 @@ import {
   type JobMatch,
   toAlertedMatch,
 } from './job-match.js';
-import { type ClosingDay, toClosingDay, toShortDay } from './la-paz-time.js';
+import {
+  type ClosingDay,
+  type PostedDay,
+  toClosingDay,
+  toPostedDay,
+} from './la-paz-time.js';
 import { toNormalCase } from './normal-case.js';
 import type { AlertTopic } from './summary-groups.js';
 import { placeInWords } from './workplace-words.js';
@@ -52,8 +57,8 @@ export interface AlertedOpening {
   /** With the mode of work when the analysis knows it: "Cochabamba, Híbrido". */
   city: string;
   topic: AlertTopic;
-  /** In La Paz, as `toShortDay` writes it. Null when it is not known. */
-  postedOn: string | null;
+  /** Null when the source does not say it. */
+  posted: PostedDay | null;
   closes: ClosingDay | null;
   url: string;
   twins: OpeningTwin[];
@@ -156,7 +161,7 @@ function toAlerted(
     company: opening.company,
     city: placeInWords(city, match?.workplace ?? null),
     topic: opening.topic,
-    postedOn: opening.postedAt && toShortDay(opening.postedAt, now),
+    posted: opening.postedAt && toPostedDay(opening.postedAt, now),
     closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),

@@ -119,7 +119,7 @@ function collected(
     country: 'BO',
     remote: false,
     description: 'Texto inventado.',
-    // Of a past year, so the message always has it.
+    // Of years ago, so its age is the same whenever the tests run.
     postedAt: new Date('2020-03-01T12:00:00Z'),
     closesAt: null,
     url: `https://example.com/${externalId}`,
@@ -314,13 +314,12 @@ describe('alerts with score with PostgreSQL', () => {
         '<b>Desarrollador 1</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
+        '🗓 Publicada <b>hace más de 1 año</b>, el 01/03/2020',
         '',
         '✅ <b>Cumplís</b>',
         '<blockquote>• Java</blockquote>',
         '',
         '💬 <i>Usás Java &lt;todos&gt; los días.</i>',
-        '',
-        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
     ]);
     expect(buttons()).toEqual([['https://example.com/1']]);
@@ -450,16 +449,15 @@ describe('alerts with score with PostgreSQL', () => {
     await alert();
     expect(messages()).toEqual([
       [
-        '🆕 <b>VACANTE NUEVA</b>',
+        '🔎 <b>VACANTE ENCONTRADA</b>',
         '',
         '<b>Desarrollador 1</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
         '💻 Desarrollo',
+        '🗓 Publicada <b>hace más de 1 año</b>, el 01/03/2020',
         '',
         '🤖 <i>Sin puntaje todavía</i>',
-        '',
-        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
     ]);
     expect(buttons()).toEqual([['https://example.com/1']]);
@@ -504,11 +502,13 @@ describe('alerts with score with PostgreSQL', () => {
         '',
         '🟢 <b>APLICÁ YA</b>',
         '<blockquote><b>100</b> · <a href="https://example.com/3">Desarrollador 3</a>',
-        'Empresa Inventada · Cochabamba</blockquote>',
+        'Empresa Inventada · Cochabamba',
+        '🗓 Publicada hace más de 1 año</blockquote>',
         '',
         '🟡 <b>PODÉS INTENTAR</b>',
         '<blockquote><b>60</b> · <a href="https://example.com/1">Desarrollador 1</a>',
         'Empresa Inventada · Cochabamba',
+        '🗓 Publicada hace más de 1 año',
         '✋ Piden 9 años y tenés N</blockquote>',
         '',
         '<i>Tocá un título para abrir el aviso.</i>',

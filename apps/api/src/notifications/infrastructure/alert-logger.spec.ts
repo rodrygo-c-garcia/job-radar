@@ -7,7 +7,7 @@ const opening = (id: number): AlertedOpening => ({
   title: 'DESARROLLADOR DE SOFTWARE',
   company: 'BANCO INVENTADO',
   city: 'COCHABAMBA',
-  postedOn: '12/05/2026',
+  posted: null,
   closes: null,
   topic: 'development',
   url: 'https://example.com/',

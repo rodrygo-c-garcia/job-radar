@@ -153,7 +153,7 @@ describe('findOpeningAlerts', () => {
           company: 'Empresa Inventada',
           city: 'Cochabamba',
           topic: 'data',
-          postedOn: '28/02',
+          posted: { ago: 'hace 10 días', on: '28/02', isRecent: false },
           closes: { on: '01/04', daysLeft: 22 },
           url: 'https://example.com/7',
           twins: [],
@@ -165,7 +165,7 @@ describe('findOpeningAlerts', () => {
 
   it('has no posting day when the source does not say it', () => {
     const [alert] = find([pending(1, { postedAt: null })]);
-    expect(alert?.openings[0]?.postedOn).toBeNull();
+    expect(alert?.openings[0]?.posted).toBeNull();
   });
 
   it('has no closing day when the source does not publish it', () => {

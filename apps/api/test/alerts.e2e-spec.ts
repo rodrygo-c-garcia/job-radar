@@ -52,7 +52,7 @@ function collected(
     country: 'BO',
     remote: false,
     description: 'Texto inventado.',
-    // Of a past year, so the message always has it.
+    // Of years ago, so its age is the same whenever the tests run.
     postedAt: new Date('2020-03-01T12:00:00Z'),
     closesAt: null,
     url: `https://example.com/${externalId}`,
@@ -198,9 +198,11 @@ describe('alerts with PostgreSQL', () => {
         '💻 <b>DESARROLLO</b>',
         '<blockquote><a href="https://example.com/2">Desarrollador de Software 2</a>',
         'Empresa Inventada · Cochabamba',
+        '🗓 Publicada hace más de 1 año',
         '',
         '<a href="https://example.com/1">Desarrollador de Software 1</a>',
-        'Empresa Inventada · Cochabamba</blockquote>',
+        'Empresa Inventada · Cochabamba',
+        '🗓 Publicada hace más de 1 año</blockquote>',
         '',
         '<i>Tocá un título para abrir el aviso.</i>',
       ].join('\n'),
@@ -218,17 +220,16 @@ describe('alerts with PostgreSQL', () => {
     await check();
     expect(messages().slice(1)).toEqual([
       [
-        '🆕 <b>VACANTE NUEVA</b>',
+        '🔎 <b>VACANTE ENCONTRADA</b>',
         '',
         '<b>Analista BI &lt;Sr&gt; &amp; &quot;ETL&quot;</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
         '📊 Datos e IA',
         '⏳ Cierra <b>el 01/04/2099</b>, en N días',
+        '🗓 Publicada <b>hace más de 1 año</b>, el 01/03/2020',
         '',
         '🤖 <i>Sin puntaje todavía</i>',
-        '',
-        '🗓 <i>Publicada el 01/03/2020</i>',
       ].join('\n'),
     ]);
     expect(buttons().slice(1)).toEqual([
@@ -241,6 +242,26 @@ describe('alerts with PostgreSQL', () => {
     expect(telegram).toHaveBeenCalledTimes(2);
   });
 
+  it('says that an opening is new only when it was published lately', async () => {
+    const before = collected('1');
+    await collect(before);
+    await check();
+    await collect(
+      before,
+      collected('2', { postedAt: new Date() }),
+      collected('3', { postedAt: null }),
+    );
+    await check();
+    const byId = (id: string) =>
+      messages().find((text) => text.includes(`Software ${id}</b>`));
+    expect(messages()).toHaveLength(3);
+    expect(byId('2')).toMatch(/^🆕 <b>VACANTE NUEVA<\/b>\n/);
+    // It is of yesterday if midnight comes during the test.
+    expect(byId('2')).toMatch(/\n🆕 Publicada <b>(hoy|ayer)<\/b>\n/);
+    expect(byId('3')).toMatch(/^🔎 <b>VACANTE ENCONTRADA<\/b>\n/);
+    expect(byId('3')).toContain('\n🗓 No dice cuándo se publicó\n');
+  });
+
   it('puts first in the summary the openings that close soon', async () => {
     await collect(
       collected('1'),
@@ -248,7 +269,7 @@ describe('alerts with PostgreSQL', () => {
     );
     await check();
     expect(messages()[0]).toMatch(
-      /⏰ <b>CIERRAN PRONTO<\/b>\n<blockquote>.*example\.com\/2".*\n.*\n⏳ Cierra el .*<\/blockquote>\n\n💻 <b>DESARROLLO<\/b>\n<blockquote>.*example\.com\/1"/,
+      /⏰ <b>CIERRAN PRONTO<\/b>\n<blockquote>.*example\.com\/2".*\n.*\n🗓 Publicada .*\n⏳ Cierra el .*<\/blockquote>\n\n💻 <b>DESARROLLO<\/b>\n<blockquote>.*example\.com\/1"/,
     );
   });
 
@@ -460,21 +481,21 @@ describe('alerts with PostgreSQL', () => {
     const ANALYST_ITEM = [
       '<a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
       'NEXOCORP · Santa Cruz de la Sierra',
+      '🗓 Publicada hace más de 1 año',
       '⏳ Cierra el 16/01/2099',
       '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
     ].join('\n');
     const ANALYST_MESSAGE = [
-      '🆕 <b>VACANTE NUEVA</b>',
+      '🔎 <b>VACANTE ENCONTRADA</b>',
       '',
       '<b>Senior Data Analyst</b>',
       '🏢 NEXOCORP',
       '📍 Santa Cruz de la Sierra',
       '📊 Datos e IA',
       '⏳ Cierra <b>el 16/01/2099</b>, en N días',
+      '🗓 Publicada <b>hace más de 1 año</b>, el 01/03/2020',
       '',
       '🤖 <i>Sin puntaje todavía</i>',
-      '',
-      '🗓 <i>Publicada el 01/03/2020</i>',
     ].join('\n');
     const ANALYST_BUTTONS = [
       'Ver el aviso en nexocorp.evaluar.com: https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
