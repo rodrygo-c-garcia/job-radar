@@ -1,0 +1,58 @@
+# Sources
+
+job-radar reads 27 sources: 18 company sites of evaluar.com, 8 software companies and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
+
+## Collection rules
+
+- Public pages only: no login, and no bypassing of blocks or captchas.
+- Respect each site's robots.txt, with few visits and one request at a time per site.
+- Do not store recruiter names or emails.
+- Always link to the original posting.
+
+## When it reads them
+
+The API visits the sources at 07:00, 11:00, 15:00 and 19:00, Bolivian time, one after another. It looks for sources that missed the latest of those times when it starts and every 5 minutes, so a computer that was off or asleep catches up soon after it wakes up. A source that fails is tried again at the next checks, up to 3 times for each scheduled time. Stopping it waits for the source being read and skips the rest. A long read of job pages ends at once instead, without counting as a failure, and starts again with the API. You can also [read one now, or turn it off](api.md#see-and-control-the-sources).
+
+## How it reads each one
+
+### evaluar.com
+
+Each company publishes on its own site, which is one source, such as `nexocorp.evaluar.com`. There are eighteen: `bancoganadero`, `bancoeconomico`, `nexocorp`, `bancounion`, `bnb`, `embol`, `grupokantutani`, `bcpbolivia`, `ypfbrefinacion`, `bagobolivia`, `proesa`, `postulate` (Banco Mercantil Santa Cruz), `bancosol`, `bancobisa`, `bancofie`, `tiendas3b`, `sofia` and `unifranz`. To add one, write its name in `evaluar-companies.ts`. One request gives all the openings of a company.
+
+### Software companies
+
+Eight companies that build or sell software, or that hire who builds it, each one a source:
+
+| Source                    | Id                                      | How it is read                                                                                                                                                                                               |
+| ------------------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `assuresoft.com`          | `assuresoft`                            | Its page of open positions, and the page of each software job in an accepted place. The site gives no real posting date, so it is not known                                                                  |
+| `jalasoft.workable.com`   | `workable:jalasoft`                     | The public list of Workable, in one request. To add another company of Workable, write it in `workable-companies.ts`                                                                                         |
+| `tugerente.freshteam.com` | `freshteam:tugerente`                   | Its list in Freshteam, and the page of each software job. To add another company of Freshteam, write it in `freshteam-companies.ts`                                                                          |
+| `datec.com.bo`            | `datec`                                 | The WordPress API of its site, and the page of each software job, the only one that says the place. Its page `/vacantes/` is not read: it did not change since April 2025 and has no dates, places nor links |
+| `contably.co`             | `contably`                              | Its careers page, and the page of each software job in an accepted place. Some jobs have no page: all that they say is in the list                                                                           |
+| `DuckWorks`               | `greenhouse:duckworksmillworksolutions` | The public list of Greenhouse, in one request. To add another company of Greenhouse, write it in `greenhouse-companies.ts`                                                                                   |
+| `salamancasolutions.com`  | `salamanca`                             | One page with all its jobs and their texts. It says how many there are, and another number is an error                                                                                                       |
+| `indatta.com`             | `indatta`                               | Its page of jobs, without its tenders, and the page of each software job in every read: the list keeps jobs that expired, and only their page says it                                                        |
+
+Except in Indatta, a page is visited once. It is visited again only when the list shows another title or place, or another date of change in Datec, so a change in the text of a job of AssureSoft, Freshteam or Contably is not seen. The jobs that are not of software are stored without a visit: without their text and their posting date in AssureSoft, Freshteam, Contably and Indatta, and without their place in Datec. Salamanca Solutions gives no dates, and a job of Greenhouse has one only when the list says when it was first published, because the date of its last change is not that one. [Without a posting date](api.md#read-the-openings), the API says that it is not known.
+
+In these sites, except Indatta, the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
+
+### Trabajito
+
+`trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in [an accepted place](#accepted-places), and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
+
+## Accepted places
+
+| Place                                                                                                           | On site | Hybrid | Remote |
+| --------------------------------------------------------------------------------------------------------------- | ------- | ------ | ------ |
+| Santa Cruz de la Sierra and the cities of its department, such as Montero, Warnes, La Guardia, Cotoca or Camiri | Yes     | Yes    | Yes    |
+| Cochabamba, Quillacollo, Sacaba, Tiquipaya, Colcapirhua and Vinto                                               | Yes     | Yes    | Yes    |
+| La Paz, El Alto and any other place, or one that is not said                                                    | No      | No     | Yes    |
+
+- **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
+- **A remote job of another country is left out** only when its place or title say so by themselves, as "Remote - Mexico" or "Bogotá, Colombia", and do not name Bolivia, LATAM, South America or the world too.
+- **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina". Then the AI reads it, and [the score](scoring.md#how-an-opening-is-scored) of a job that cannot be done from here stays low: it is kept with its reason, without an alert.
+- **A street is not a city:** "Av. Warnes, La Paz" is La Paz. "Zona Santa Cruz" and "C/ España, Cochabamba" are his cities.
+
+The list is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.

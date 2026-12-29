@@ -54,8 +54,8 @@ const EXAMPLE_SHARES: Record<GroupName, number> = {
 };
 
 /**
- * A job that asks for 5 years to someone with 3. The README of the API explains
- * the score with the same one.
+ * A job that asks for 5 years to someone with 3. docs/scoring.md explains the
+ * score with the same one.
  */
 export function exampleOf(): Example {
   const parts = GROUP_NAMES.map((name) => ({
