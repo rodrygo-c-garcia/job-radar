@@ -124,7 +124,7 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in [an accepted place](#accepted-places):
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it. Each group is a quote, drawn here with a bar:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it, and how long ago it was published if the source says it. Each group is a quote, drawn here with a bar:
 
   ```text
   📡 3 vacantes para vos
@@ -132,12 +132,14 @@ What arrives about open development, data or AI openings in [an accepted place](
   ⏰ CIERRAN PRONTO
   ┃ 60 · Desarrollador(a) Full Stack Semi Senior
   ┃ Conecta Redes · Santa Cruz
+  ┃ 🗓 Publicada hace 1 mes
   ┃ ⏳ Cierra HOY
   ┃ ✋ Piden 5 años y tenés 3
 
   🟢 APLICÁ YA
   ┃ 95 · Ingeniero de Software
   ┃ Glow · Santa Cruz
+  ┃ 🆕 Publicada hace 2 días
   ┃ ⏳ Cierra el 02/01
 
   🤖 SIN PUNTAJE TODAVÍA
@@ -149,7 +151,7 @@ What arrives about open development, data or AI openings in [an accepted place](
 
   The level between those two is `🟡 PODÉS INTENTAR`. When no opening has a score, the groups are the topics, such as `💻 DESARROLLO`.
 
-- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing and the posting dates are there only if they are known, and a date has its year only when it is more than half a year away:
+- **One message for each new opening** after that, with its score and why, and a button that opens the posting. The closing date is there only if it is known. The next line says how long ago the job was published, with 🆕 if it was 7 days ago or less and 🗓 if it was before, or "No dice cuándo se publicó" when the source does not say it. A date has its year only when it is more than half a year away:
 
   ```text
   🟡 60 · PODÉS INTENTAR
@@ -158,6 +160,7 @@ What arrives about open development, data or AI openings in [an accepted place](
   🏢 Empresa Inventada
   📍 Cochabamba, Híbrido
   ⏳ Cierra el 02/01, en 7 días
+  🗓 Publicada hace 24 días, el 02/12
 
   ✅ Cumplís
   ┃ • Java
@@ -175,14 +178,12 @@ What arrives about open development, data or AI openings in [an accepted place](
 
   💬 Tenés las tecnologías principales, pero piden más experiencia.
 
-  🗓 Publicada el 02/12
-
   [ Ver el aviso en trabajito.com.bo ]
   ```
 
   It starts with 🟢 and "APLICÁ YA" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line and block is there only if it has something to say. If Telegram refuses the button, the message arrives with a link in its text instead.
 
-- **One message without a score** when the analysis is off, or could not read the opening in time:
+- **One message without a score** when the analysis is off, or could not read the opening in time. It starts with "VACANTE NUEVA" only if it was published 7 days ago or less, and with "🔎 VACANTE ENCONTRADA" if it was before or the date is not known:
 
   ```text
   🆕 VACANTE NUEVA
@@ -192,10 +193,9 @@ What arrives about open development, data or AI openings in [an accepted place](
   📍 Santa Cruz
   💻 Desarrollo
   ⏳ Cierra el 22/12, en 27 días
+  🆕 Publicada hoy
 
   🤖 Sin puntaje todavía
-
-  🗓 Publicada el 25/11
 
   [ Ver el aviso en trabajito.com.bo ]
   ```
@@ -457,6 +457,7 @@ The list, the first job of the desk and the detail say how long ago a job was pu
 | It is not known    | "No dice cuándo se publicó", and in the detail also "La encontramos el 26 dic"        |
 
 - **"Reciente" is not "Sin ver".** The first one is about the date of the job, and the second one only says that you did not open it yet.
+- **A job in several sites** has the oldest date that any of them gives, because it is not newer when another one publishes it later. Its date is not known only when none gives it. The alerts do the same.
 - **A date in the future** counts as today.
 - **An old job is not hidden** and loses no points: its age changes neither the score, the order of the list nor the alerts.
 
@@ -483,7 +484,7 @@ Both have these fields to compare and group the jobs:
 | `scoreBeforeBrakes` | The score from 0 to 100 that it would have without them                                                                                                                                                                                                                |
 | `workplace`         | How and from where it can be done, as `{mode, fromBolivia, evidence}`, or null in an analysis made before the AI said it. `mode` is `remote`, `hybrid`, `on-site` or `unknown`, `fromBolivia` is `yes`, `no` or `unknown`, and `evidence` has the words of the posting |
 | `mark`              | What you said of the job, as `{status, reason, changedAt}`. See [its marks](#mark-an-opening)                                                                                                                                                                          |
-| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url}`. Empty when there is only one                                                                                                                                                                           |
+| `sameJob`           | The other postings of the job, as `{openingId, sourceId, url, postedAt}`. Empty when there is only one                                                                                                                                                                 |
 
 - **Order:** by `score`, then by `scoreBeforeBrakes`, and then the highest opening id first.
 - **A job in several sources is one item:** its newest posting, with the others in `sameJob`. The `total` and the pages count jobs. The detail works with the id of any of them, and answers with the posting that was asked for.
@@ -507,9 +508,9 @@ Two endpoints answer in JSON. There is no login, so keep the API on your compute
 - `GET /openings`: a page of openings without their description, newest posting first, as `items`, `total`, `limit` and `offset`.
 - `GET /openings/:id`: one opening with its description, or 404.
 
-Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
+Each opening has in `sameJob` the other postings of the same job, as `{openingId, sourceId, url, postedAt}`, or an empty list. They have its same status: an open one never has closed ones, nor the opposite. The list still has every posting, and its `total` counts all of them. Its `mark` is [what you said of it](#mark-an-opening).
 
-Its `postedAt` is when it was published, or null when the source does not say it, and `firstSeenAt` is when job-radar found it, which is always there. The openings of [the analyses](#read-the-analyses) have both too. A date that a source gives later is taken, and one that it stops giving stays. Without a posting date, the order and the filters `from` and `to` use the day it was found.
+Its `postedAt` is when that posting was published, or null when its source does not say it, although another one of `sameJob` does, and `firstSeenAt` is when job-radar found it, which is always there. The openings of [the analyses](#read-the-analyses) have both too. A date that a source gives later is taken, and one that it stops giving stays. Without a posting date, the order and the filters `from` and `to` use the day it was found.
 
 Its `acceptedCities` are the main cities that its place belongs to, by the list of [accepted places](#accepted-places): `["Santa Cruz"]` for Montero, `["Cochabamba"]` for Quillacollo, both for "Santa Cruz / Cochabamba", and an empty list for La Paz or LATAM. The filter `city` does not use it: it looks for the published words.
 

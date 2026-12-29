@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import {
   aJob,
+  aTwin,
   aMatch,
   anExplanation,
   daysAgo,
@@ -156,6 +157,35 @@ describe('Desk', () => {
     await click('dialog button', 'Descartar');
     expect(texts(facts)).toEqual([
       'Empresa Inventada , Santa Cruz , No dice cuándo se publicó , ' +
+        'Sin fecha de cierre',
+    ]);
+  });
+
+  it('says the oldest known date of the sites of a job, and keeps the order', async () => {
+    const { answerList, texts } = await openPanel('/vacantes');
+    await answerList([
+      aJob(1, 90, { postedAt: daysAgo(3) }),
+      aJob(
+        2,
+        90,
+        { postedAt: daysAgo(1) },
+        { sameJob: [aTwin(8, { postedAt: daysAgo(40) }), aTwin(9)] },
+      ),
+      aJob(
+        3,
+        90,
+        { postedAt: null, firstSeenAt: daysAgo(5) },
+        { sameJob: [aTwin(7, { postedAt: daysAgo(6) })] },
+      ),
+    ]);
+    // By the posting that the list has, as in the API.
+    expect(texts('.rows .about app-job-facts')).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada hace 1 mes',
+      'Empresa Inventada , Santa Cruz , Publicada hace 3 días , Reciente',
+      'Empresa Inventada , Santa Cruz , Publicada hace 6 días , Reciente',
+    ]);
+    expect(texts('app-featured-job app-job-facts')).toEqual([
+      'Empresa Inventada , Santa Cruz , Publicada hace 1 mes , ' +
         'Sin fecha de cierre',
     ]);
   });
@@ -395,7 +425,7 @@ describe('Desk', () => {
 
     it('shows it in the two pages, whichever posting is open', async () => {
       const twin = (id: number, other: number) =>
-        aJob(id, 90, {}, { sameJob: [{ openingId: other, url: '' }] });
+        aJob(id, 90, {}, { sameJob: [aTwin(other)] });
       const { answerList, api, click, go, markRequest, settle, texts } =
         await openPanel('/vacantes');
       await answerList([twin(2, 1)]);

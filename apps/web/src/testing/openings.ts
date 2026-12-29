@@ -5,6 +5,7 @@ import type {
   MarkStatus,
   Match,
   Opening,
+  Posting,
 } from '../app/openings/domain/opening';
 
 // Everything here is invented: the repository is public.
@@ -39,6 +40,19 @@ export function aPosting(
   changes: Partial<Opening> = {},
 ): ListedOpening {
   return { ...anOpening({ id, title: `Vacante ${id}`, ...changes }), sourceId };
+}
+
+/** The same job in another site, which does not say when it published it. */
+export function aTwin(
+  openingId: number,
+  changes: Partial<Posting> = {},
+): Posting {
+  return {
+    openingId,
+    url: `https://otro.example/${openingId}`,
+    postedAt: null,
+    ...changes,
+  };
 }
 
 export function aMatch(changes: Partial<Match> = {}): Match {

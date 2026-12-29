@@ -5,7 +5,12 @@ import {
   type JobMatch,
   toAlertedMatch,
 } from './job-match.js';
-import { type ClosingDay, toClosingDay, toShortDay } from './la-paz-time.js';
+import {
+  type ClosingDay,
+  type PostedDay,
+  toClosingDay,
+  toPostedDay,
+} from './la-paz-time.js';
 import { toNormalCase } from './normal-case.js';
 import type { AlertTopic } from './summary-groups.js';
 import { placeInWords } from './workplace-words.js';
@@ -52,8 +57,8 @@ export interface AlertedOpening {
   /** With the mode of work when the analysis knows it: "Cochabamba, Híbrido". */
   city: string;
   topic: AlertTopic;
-  /** In La Paz, as `toShortDay` writes it. Null when it is not known. */
-  postedOn: string | null;
+  /** The oldest known date of its postings. Null when none says it. */
+  posted: PostedDay | null;
   closes: ClosingDay | null;
   url: string;
   twins: OpeningTwin[];
@@ -143,6 +148,14 @@ function closingDayOf(job: PendingJob, now: Date): ClosingDay | null {
   return closesAt ? toClosingDay(closesAt, now) : null;
 }
 
+/** A job is not newer when another source publishes it later. */
+function postedDayOf(job: PendingJob, now: Date): PostedDay | null {
+  const times = job.flatMap(({ postedAt }) => postedAt?.getTime() ?? []);
+  return times.length > 0
+    ? toPostedDay(new Date(Math.min(...times)), now)
+    : null;
+}
+
 function toAlerted(
   job: PendingJob,
   match: (JobMatch & { level: AlertLevel }) | null,
@@ -156,7 +169,7 @@ function toAlerted(
     company: opening.company,
     city: placeInWords(city, match?.workplace ?? null),
     topic: opening.topic,
-    postedOn: opening.postedAt && toShortDay(opening.postedAt, now),
+    posted: postedDayOf(job, now),
     closes: closingDayOf(job, now),
     url: opening.url,
     twins: twins.map(({ id, url }) => ({ id, url })),

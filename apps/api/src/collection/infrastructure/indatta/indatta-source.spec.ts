@@ -111,6 +111,23 @@ describe('IndattaSource', () => {
     expect((await read())[1]?.postedAt).toBeNull();
   });
 
+  it('does not take a date of its text for the one of publication', async () => {
+    const own = /<time[^]*?<\/time>/;
+    const inText = page.replace(
+      'Texto inventado',
+      'Empieza el <time datetime="2027-01-15">15 de enero</time>. Texto inventado',
+    );
+    site.answer(DEVELOPER, inText.replace(own, ''));
+    const [, undated] = await read();
+    expect(undated?.description).toContain('15 de enero');
+    expect(undated?.postedAt).toBeNull();
+
+    site.answer(DEVELOPER, inText);
+    expect((await read())[1]?.postedAt).toEqual(
+      new Date('2026-12-20T04:00:00Z'),
+    );
+  });
+
   it('keeps a job that it cannot name nor place well', async () => {
     const [before = '', after = ''] = list.split(
       '<strong>Desarrollador/a de Software</strong>',

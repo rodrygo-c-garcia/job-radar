@@ -97,10 +97,9 @@ export class Desk {
       greeting: greetingOf(jobs, now),
       hasToDecide: jobs.some((job) => isToDecide(job, now)),
       closingSoon: pickClosingSoon(jobs, featured, now).map((job) => ({
+        ...job,
         id: job.opening.id,
         title: toNormalCase(job.opening.title),
-        match: job.match,
-        opening: job.opening,
         closing: closingTag(job.opening, now),
       })),
     };
