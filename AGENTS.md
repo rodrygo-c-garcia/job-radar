@@ -180,7 +180,7 @@ An opening is unique by its source and its id there. The tables of one module ha
 
 1. `development` is the base of all work. Agents merge only into `development`. Only the owner merges into `master`, by hand: never merge or push to it, even with CI green.
 2. Every feature has its own branch, created from an updated `development`, and its own pull request to `development`. It can cover `apps/api` and `apps/web` together. Its name says the type and the topic, such as `feat/job-limits` or `fix/detail-hyphen`.
-3. Merge the pull request into `development` when CI is green, with a merge commit so the small commits stay in the history. Never merge with CI red or pending. Read first what CodeRabbit says in the pull request: correct what is right, and answer what is not. It is advice, and the tests and the owner decide.
+3. Merge the pull request into `development` when CI is green, with a merge commit so the small commits stay in the history. Never merge with CI red or pending. Before that, ask CodeRabbit for its review with the comment `@coderabbitai review`, because it does not start alone in a repository with fewer than 10 stars, and read what it says: correct what is right, and answer what is not. It is advice, and the tests and the owner decide.
 4. After merging, switch to `development`, pull and delete the branch. GitHub deletes its copy by itself, and the local one goes with `git branch -d <branch>`. Only `development` and `master` last. Then start the next task.
 
 ### Commits
