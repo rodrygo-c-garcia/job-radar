@@ -129,6 +129,7 @@ describe('time limits of PostgreSQL', () => {
         {
           id: 'source:a',
           name: 'a.example.com',
+          country: 'BO',
           fetchOpenings: () => Promise.resolve([OPENING]),
         },
       ],

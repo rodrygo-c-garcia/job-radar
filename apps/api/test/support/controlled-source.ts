@@ -7,7 +7,10 @@ export class ControlledSource implements JobSource {
   private readonly start = defer<void>();
   private readonly answer = defer<[]>();
 
-  constructor(readonly id: string) {}
+  constructor(
+    readonly id: string,
+    readonly country: string | null = null,
+  ) {}
 
   get name(): string {
     return `${this.id}.example.com`;

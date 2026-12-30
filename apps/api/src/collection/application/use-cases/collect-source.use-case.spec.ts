@@ -91,6 +91,12 @@ describe('CollectSourceUseCase', () => {
     expect(openings.all()).toMatchObject([{ sourceUpdatedAt }]);
   });
 
+  it('stores who is accepted, when the source says it', async () => {
+    const acceptedFrom = ['BO', 'CL'];
+    await collect(() => [{ ...collected('1'), acceptedFrom }]);
+    expect(openings.all()).toMatchObject([{ acceptedFrom }]);
+  });
+
   it('saves no run and changes nothing when the read was stopped', async () => {
     await answers('1');
     const stopped = new ReadStoppedError('source:a');

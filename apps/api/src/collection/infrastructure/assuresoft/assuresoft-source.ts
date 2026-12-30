@@ -13,6 +13,7 @@ export class AssureSoftSource implements JobSource {
   readonly id = 'assuresoft';
   readonly name = 'assuresoft.com';
   readonly url = `${ASSURESOFT_SITE}/careers/open-positions`;
+  readonly country = 'BO';
   private readonly board: JobBoard;
 
   constructor(

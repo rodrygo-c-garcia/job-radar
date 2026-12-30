@@ -23,6 +23,7 @@ export class WorkableSource implements JobSource {
   readonly id: string;
   /** It leads to the page of the company in apply.workable.com. */
   readonly name: string;
+  readonly country: string;
   private readonly site: SiteClient;
 
   constructor(
@@ -31,6 +32,7 @@ export class WorkableSource implements JobSource {
   ) {
     this.id = `workable:${company.account}`;
     this.name = `${company.account}.workable.com`;
+    this.country = company.country;
     this.site = new SiteClient(options);
   }
 

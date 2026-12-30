@@ -13,6 +13,7 @@ import { type JobListing, jobListingsSchema } from './job-listings.schema.js';
 export class EvaluarSource implements JobSource {
   readonly id: string;
   readonly name: string;
+  readonly country = EVALUAR_COUNTRY;
   private readonly list: WordPressList<JobListing>;
 
   constructor(company: EvaluarCompany, options: SiteClientOptions = {}) {

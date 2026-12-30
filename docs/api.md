@@ -28,6 +28,16 @@ Its `postedAt` is when that posting was published, or null when its source does 
 
 Its `acceptedCities` are the main cities that its place belongs to, by the list of [accepted places](sources.md#accepted-places): `["Santa Cruz"]` for Montero, `["Cochabamba"]` for Quillacollo, both for "Santa Cruz / Cochabamba", and an empty list for La Paz or LATAM. The filter `city` does not use it: it looks for the published words.
 
+These fields say in which countries it is. There is no filter for them:
+
+| Field       | Content                                                                                                                                                                                                              |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `country`   | The ISO code of the job, such as `CL`, or the one of its company when neither its source nor its place says one                                                                                                      |
+| `countries` | The codes of every country where it is or can be done, in alphabetical order. `country` is always there, also in a job for all the region: `["CL", "PE"]`, or `["CL"]` for a company of Chile that accepts all LATAM |
+| `region`    | `latam` when it is remote for several countries, for all the region or for the world, and null otherwise. A job of a company of Bolivia can have it too                                                              |
+
+They come from [what the source says as data](sources.md#accepted-places), or else from the words of the place. The openings of [the analyses](#read-the-analyses) have them too.
+
 Every parameter of the list is optional, and an opening must pass all the ones given:
 
 | Parameter    | Default | Use                                                                                          |
@@ -58,7 +68,7 @@ curl http://127.0.0.1:3000/openings/1
 
 Two read-only endpoints answer in JSON, like the ones of the openings. They have the low scores too. They are empty until the AI reads the openings.
 
-- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening, with the same `acceptedCities` as in [the openings](#read-the-openings).
+- `GET /analyses`: a page of analyzed jobs, best score first, as `items`, `total`, `limit` and `offset`. Each one has its score, level and reason, its brakes and a summary of its opening, with the same `acceptedCities`, `country`, `countries` and `region` as in [the openings](#read-the-openings).
 - `GET /analyses/:openingId`: the analysis of one opening, or 404. It adds the points of each group, the requirements with their evidence, the warnings, what to highlight in the CV and the best case of the portfolio with its address, or null if the current profile does not have it.
 
 | Parameter | Default | Use                                                                          |
@@ -146,6 +156,7 @@ curl http://127.0.0.1:3000/sources
   {
     "id": "evaluar:bnb",
     "name": "bnb.evaluar.com",
+    "country": "BO",
     "enabled": true,
     "lastRun": {
       "status": "ok",
@@ -165,6 +176,7 @@ curl http://127.0.0.1:3000/sources
 | Field          | Content                                                                                                                                                                                                         |
 | -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `url`          | The page of its jobs for people. Only when it is not `https://<name>`                                                                                                                                           |
+| `country`      | The ISO code of the country of the source, or null for a site of several countries                                                                                                                              |
 | `lastRun`      | The last read, also one by hand, or null. `ok`, `failed`, or `empty` when it suddenly showed no openings, which closes none. The reason of a failure is only in the log                                         |
 | `failingSince` | Since when it is down, as in [the warnings](alerts.md#get-the-alerts-on-telegram): the 3 attempts of a scheduled time failed, or a scheduled read was `empty`, and no good read came later. Null when it is not |
 | `isRunning`    | Whether it is being read now                                                                                                                                                                                    |

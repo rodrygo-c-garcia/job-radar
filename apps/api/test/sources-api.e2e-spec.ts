@@ -42,7 +42,10 @@ class FakeSource implements JobSource {
   reads = 0;
   answer: () => Promise<CollectedOpening[]> = () => Promise.resolve([]);
 
-  constructor(readonly id: string) {}
+  constructor(
+    readonly id: string,
+    readonly country: string | null,
+  ) {}
 
   get name(): string {
     return `${this.id.replace('source:', '')}.example.com`;
@@ -94,8 +97,8 @@ describe('sources API', () => {
   });
 
   beforeAll(async () => {
-    a = new FakeSource('source:a');
-    b = new FakeSource('source:b');
+    a = new FakeSource('source:a', 'BO');
+    b = new FakeSource('source:b', null);
     app = await start();
     database = app.get(DataSource);
   });
@@ -183,6 +186,7 @@ describe('sources API', () => {
         {
           id: 'source:a',
           name: 'a.example.com',
+          country: 'BO',
           enabled: true,
           lastRun: null,
           failingSince: null,
@@ -192,6 +196,7 @@ describe('sources API', () => {
         {
           id: 'source:b',
           name: 'b.example.com',
+          country: null,
           enabled: true,
           lastRun: {
             status: 'failed',

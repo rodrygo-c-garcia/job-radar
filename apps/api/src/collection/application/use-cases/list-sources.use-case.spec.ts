@@ -25,7 +25,7 @@ describe('ListSourcesUseCase', () => {
     runs = new InMemorySourceRuns();
     settings = new InMemorySourceSettings();
     a = new ControlledSource('a');
-    b = new ControlledSource('b');
+    b = new ControlledSource('b', 'BO');
     const openings = new InMemoryOpenings();
     reader = new SourceReader(
       new CollectSourceUseCase(
@@ -83,6 +83,7 @@ describe('ListSourcesUseCase', () => {
       {
         id: 'b',
         name: 'b.example.com',
+        country: 'BO',
         enabled: true,
         lastRun: null,
         failingSince: null,
@@ -92,6 +93,7 @@ describe('ListSourcesUseCase', () => {
       {
         id: 'a',
         name: 'a.example.com',
+        country: null,
         enabled: true,
         lastRun: expect.objectContaining({
           status: 'ok',

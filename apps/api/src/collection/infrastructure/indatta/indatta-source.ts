@@ -13,6 +13,7 @@ export class IndattaSource implements JobSource {
   readonly id = 'indatta';
   readonly name = 'indatta.com';
   readonly url = INDATTA_JOBS;
+  readonly country = 'BO';
   private readonly board: JobBoard;
 
   constructor(

@@ -29,6 +29,10 @@ export class OpeningOrmEntity {
   @Column({ type: 'text' })
   country: string;
 
+  /** Null when the source does not say it. */
+  @Column({ name: 'accepted_from', type: 'text', array: true, nullable: true })
+  acceptedFrom: string[] | null;
+
   @Column({ type: 'boolean' })
   remote: boolean;
 

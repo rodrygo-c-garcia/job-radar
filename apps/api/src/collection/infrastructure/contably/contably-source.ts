@@ -13,6 +13,7 @@ export class ContablySource implements JobSource {
   readonly id = 'contably';
   readonly name = 'contably.co';
   readonly url = CONTABLY_CAREERS;
+  readonly country = 'BO';
   private readonly board: JobBoard;
 
   constructor(

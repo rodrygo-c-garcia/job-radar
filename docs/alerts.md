@@ -86,7 +86,7 @@ What arrives about open development, data or AI openings in [an accepted place](
   [ Ver el aviso en trabajito.com.bo ]
   ```
 
-  It starts with 🟢 and "APLICÁ YA" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. Each line and block is there only if it has something to say. If Telegram refuses the button, the message arrives with a link in its text instead.
+  It starts with 🟢 and "APLICÁ YA" from 75 points. It has up to 5 things that he meets and 4 that he lacks or has only in part, the required ones first. Long texts are cut with "…". ✋ says what limits the score, and 👀 what to know before applying. The place ends with "Remoto", "Híbrido" or "Presencial" when the posting says it. A job of another country says which one in Spanish, as "Santiago, Chile, Remoto", or "Remoto, LATAM" when it is for several, and does not repeat what the place already says. Each line and block is there only if it has something to say. If Telegram refuses the button, the message arrives with a link in its text instead.
 
 - **One message without a score** when the analysis is off, or could not read the opening in time. It starts with "VACANTE NUEVA" only if it was published 7 days ago or less, and with "🔎 VACANTE ENCONTRADA" if it was before or the date is not known:
 
@@ -128,6 +128,8 @@ When two sources publish the same job, it arrives once. In a message of its own 
 ```
 
 In a summary it counts as one and has the line "🔗 También en trabajito.com.bo". If the second source publishes it after you got the message, nothing else arrives: both openings stay stored, and the second one is saved in the table `notification` as `repeated`. If the first one is already closed, the job was published again and you get a message.
+
+The same title and company in two countries, such as Chile and Peru, are two jobs, unless both are remote for LATAM.
 
 It is the same job when the title, the company and the city match, whatever their case, accents and legal endings such as "S.A.". Two remote jobs count as the same city, and Warnes is not Santa Cruz de la Sierra. The other names of a company are in a short list, such as Farmacorp for NEXOCORP. In doubt both arrive, and two equal openings of one source are always two jobs.
 

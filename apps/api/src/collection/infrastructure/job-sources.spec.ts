@@ -39,6 +39,10 @@ describe('createJobSources', () => {
       'indatta',
       'trabajito',
     ]);
+    // For the cards of the panel.
+    expect(new Set(sources.map(({ country }) => country))).toEqual(
+      new Set(['BO']),
+    );
   });
 });
 

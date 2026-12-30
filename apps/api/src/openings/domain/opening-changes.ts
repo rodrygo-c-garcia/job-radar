@@ -1,3 +1,4 @@
+import { mainCountryOf } from './job-reach.js';
 import { isAcceptedPlace } from './opening-place.js';
 import { classifyTopic } from './opening-topic.js';
 import type { Opening, PublishedOpening } from './opening.js';
@@ -40,6 +41,7 @@ export function findOpeningChanges(source: SourceRead): OpeningChanges {
     const previous = storedById.get(published.externalId);
     const opening: Opening = {
       ...published,
+      country: mainCountryOf(published),
       // A source can say it only in some reads, as when it visits the page.
       postedAt: published.postedAt ?? previous?.postedAt ?? null,
       sourceId,

@@ -1,4 +1,5 @@
 import type { MarkStatus } from '../../openings/application/opening-mark.js';
+import { countriesOf, regionOf } from '../../openings/application/job-reach.js';
 import { findMainCities } from '../../openings/application/place-names.js';
 import type { ListedOpening } from '../../openings/application/ports/opening-reader.port.js';
 import type { SameJobLink } from '../../openings/application/same-job.js';
@@ -19,6 +20,12 @@ export interface OpeningSummary {
   title: string;
   company: string;
   location: string;
+  /** As in `GET /openings`, and the two below. */
+  country: string;
+  /** Every country where it is or can be done, with that one. */
+  countries: string[];
+  /** `latam` when it is remote for several countries. */
+  region: 'latam' | null;
   remote: boolean;
   /** The original posting. */
   url: string;
@@ -146,6 +153,9 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     title: opening.title,
     company: opening.company,
     location: opening.location,
+    country: opening.country,
+    countries: countriesOf(opening),
+    region: regionOf(opening),
     remote: opening.remote,
     url: opening.url,
     postedAt: opening.postedAt?.toISOString() ?? null,

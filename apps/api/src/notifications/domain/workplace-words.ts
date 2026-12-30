@@ -4,6 +4,18 @@ export interface MatchWorkplace {
   fromBolivia: 'yes' | 'no' | 'unknown';
 }
 
+/** The place of a job of another country, without repeating any part. */
+export interface AbroadPlace {
+  /** As published, and empty when it adds nothing. */
+  place: string;
+  /** In Spanish. Null when it is already said. */
+  country: string | null;
+  /** The name of the region. Null when it is already said, or for one country. */
+  region: string | null;
+  /** Whether the posting says it, without its analysis. */
+  isRemote: boolean;
+}
+
 const MODES = {
   remote: { name: 'Remoto', said: /remot/i },
   hybrid: { name: 'Híbrido', said: /h[ií]brid|hybrid/i },
@@ -19,6 +31,25 @@ export function placeInWords(
   const { name, said } = MODES[workplace.mode];
   if (!city.trim()) return name;
   return said.test(city) ? city : `${city}, ${name}`;
+}
+
+/** "Santiago, Chile, Remoto" or "Remoto, LATAM". */
+export function abroadInWords(
+  { place, country, region, isRemote }: AbroadPlace,
+  workplace: MatchWorkplace | null,
+): string {
+  const isKnown = workplace !== null && workplace.mode !== 'unknown';
+  const whole = placeInWords(
+    joinParts([place, country]),
+    isKnown || !isRemote
+      ? workplace
+      : { mode: 'remote', fromBolivia: 'unknown' },
+  );
+  return joinParts([whole, region]);
+}
+
+function joinParts(parts: readonly (string | null)[]): string {
+  return parts.filter((part) => part?.trim()).join(', ');
 }
 
 /** Why he cannot do it. An office is said first, wherever it is. */

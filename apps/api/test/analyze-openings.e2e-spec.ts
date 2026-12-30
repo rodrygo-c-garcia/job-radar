@@ -330,6 +330,25 @@ describe('analysis of the openings with PostgreSQL', () => {
     });
   });
 
+  it('asks only for what Bolivia can do, and not again when that is known', async () => {
+    const remote = { country: 'CL', location: '', remote: true };
+    await collect(
+      'source:a',
+      publish('1'),
+      publish('2', {
+        ...remote,
+        title: 'BACKEND DEVELOPER',
+        acceptedFrom: ['CL'],
+      }),
+    );
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(1);
+    await collect('source:a', publish('1', { acceptedFrom: ['BO'] }));
+    await check();
+    expect(gemini).toHaveBeenCalledTimes(1);
+    expect(await analysisOf('1')).toMatchObject({ isContentOutdated: false });
+  });
+
   it('asks again once when the current reading is damaged', async () => {
     await collect('source:a', publish('1'));
     await check();

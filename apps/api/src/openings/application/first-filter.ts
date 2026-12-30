@@ -9,6 +9,8 @@ export interface ListedTitle {
   location: string | null;
   /** ISO 3166-1 alpha-2 code. */
   country: string;
+  /** From where it can be done, when the source says it as data. */
+  acceptedFrom?: readonly string[];
   remote: boolean;
 }
 

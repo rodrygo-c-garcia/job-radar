@@ -66,3 +66,23 @@ it('says when each other posting of the job was published, if it is known', () =
     '2026-03-01T12:00:00.000Z',
   );
 });
+
+it.each([
+  [{}, { country: 'BO', countries: ['BO'], region: null }],
+  [
+    { country: 'MX', location: 'Mexico / Remote', remote: true },
+    { country: 'MX', countries: ['MX'], region: null },
+  ],
+  [
+    { country: 'CL', remote: true, location: '', acceptedFrom: ['PE', 'CL'] },
+    { country: 'CL', countries: ['CL', 'PE'], region: 'latam' },
+  ],
+  [
+    { country: 'CL', remote: true, location: '', acceptedFrom: ['latam'] },
+    { country: 'CL', countries: ['CL'], region: 'latam' },
+  ],
+])('says of %j its countries and its region %j', (changes, expected) => {
+  const job = { ...opening, ...changes };
+  expect(toItem(job, mark, [])).toMatchObject(expected);
+  expect(toDetail(job, mark, [])).toMatchObject(expected);
+});

@@ -1,3 +1,4 @@
+import { canBeDoneFromBolivia } from './job-reach.js';
 import { hasAny, normalizeText } from './normalize-text.js';
 import { withoutOtherCountries } from './place-names.js';
 import { isForAnotherCountry } from './remote-reach.js';
@@ -6,6 +7,8 @@ import { isRemoteWork, type RemoteWorkText } from './remote-work.js';
 export interface OpeningPlace extends RemoteWorkText {
   /** ISO 3166-1 alpha-2 code. */
   country: string;
+  /** From where it can be done, when the source says it as data. */
+  acceptedFrom?: readonly string[];
 }
 
 type NamedPlace = Pick<OpeningPlace, 'country' | 'location'>;
@@ -81,12 +84,16 @@ const STREET = new RegExp(
 /**
  * Whether the opening is in an accepted city, whatever its way of working, or is
  * remote and not only for another country. In doubt it passes: the description
- * never takes a job away.
+ * never takes a job away. What the source says as data is no doubt: without
+ * Bolivia it is rejected, and with it a remote job needs no words.
  */
 export function isAcceptedPlace(opening: OpeningPlace): boolean {
+  const fromBolivia = canBeDoneFromBolivia(opening.acceptedFrom);
+  if (fromBolivia === 'no') return false;
   return (
     findAcceptedCities(opening).length > 0 ||
-    (isRemoteWork(opening) && !isForAnotherCountry(opening))
+    (isRemoteWork(opening) &&
+      (fromBolivia === 'yes' || !isForAnotherCountry(opening)))
   );
 }
 

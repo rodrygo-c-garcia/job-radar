@@ -37,6 +37,7 @@ export interface TrabajitoDependencies extends PagedSourceDependencies {
 export class TrabajitoSource implements JobSource {
   readonly id = 'trabajito';
   readonly name = 'trabajito.com.bo';
+  readonly country = COUNTRY;
   private readonly site: SiteClient;
   private readonly pages: JobPages<ListedJob, JobPosting>;
 

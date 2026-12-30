@@ -9,6 +9,11 @@ export interface CollectedOpening {
   location: string;
   /** ISO 3166-1 alpha-2 code, given by the source. */
   country: string;
+  /**
+   * From where a remote job can be done, only when the source says it as data
+   * and not with words: ISO codes, `latam` for all the region or `world`.
+   */
+  acceptedFrom?: string[];
   remote: boolean;
   /** Plain text, with line breaks between paragraphs and list items. */
   description: string;
@@ -30,6 +35,8 @@ export interface JobSource {
   readonly name: string;
   /** The page of its jobs for people, when it is not `https://<name>`. */
   readonly url?: string;
+  /** ISO 3166-1 alpha-2 code. Null for a site of several countries. */
+  readonly country: string | null;
 
   /**
    * Returns every open position of the source. Rejects with SourceReadError

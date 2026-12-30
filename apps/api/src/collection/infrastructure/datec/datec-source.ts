@@ -29,6 +29,7 @@ export class DatecSource implements JobSource {
   readonly id = 'datec';
   readonly name = 'datec.com.bo';
   readonly url = `${SITE}/carreras-inicio/`;
+  readonly country = COUNTRY;
   private readonly list: WordPressList<Career>;
   private readonly pages: JobPages<CollectedOpening, string>;
 
