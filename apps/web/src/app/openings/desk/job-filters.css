@@ -1,26 +1,52 @@
+/*
+ * One bar as wide as the list below. Its five columns are the ones of the
+ * marks, so the two fields over them end where a mark ends.
+ */
 :host {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 39px;
+  background: var(--card);
+}
+
+.search,
+.where {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  min-width: 0;
+  min-height: 58px;
+  border: 1px solid var(--edge);
+  border-radius: 29px;
+  background: var(--card);
+
+  &:has(:focus-visible) {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
 }
 
 .search {
-  display: flex;
-  flex: 1 1 560px;
-  align-items: center;
+  grid-column: span 3;
   gap: 12px;
-  min-width: 0;
-  max-width: 720px;
-  min-height: 58px;
-  padding: 5px 5px 5px 22px;
-  border: 1px solid var(--edge);
-  border-radius: 30px;
-  background: var(--card);
+  padding: 0 22px;
+}
 
-  &:has(input:focus-visible) {
-    outline: 3px solid var(--focus);
-    outline-offset: 2px;
+.where {
+  grid-column: span 2;
+  transition: background-color 200ms;
+
+  &:hover {
+    background: var(--cream);
+  }
+
+  label {
+    flex: none;
+    padding-left: 22px;
+    color: var(--ink-soft);
+    font-weight: 500;
   }
 }
 
@@ -39,22 +65,10 @@ input {
   }
 }
 
-.where {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-
-  label {
-    color: var(--ink-soft);
-    font-weight: 500;
-  }
-}
-
 .chooser {
   position: relative;
-  display: inline-flex;
+  display: flex;
+  flex: 1;
   align-items: center;
   min-width: 0;
 
@@ -62,26 +76,23 @@ input {
     --icon-size: 16px;
 
     position: absolute;
-    right: 15px;
+    right: 20px;
     pointer-events: none;
   }
 }
 
 select {
+  width: 100%;
   min-width: 0;
-  min-height: 46px;
-  padding: 0 42px 0 20px;
+  min-height: 56px;
+  padding: 0 46px 0 10px;
   border: 0;
-  border-radius: 23px;
-  background: var(--soft);
+  background: none;
+  outline: 0;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   appearance: none;
-
-  &:hover {
-    background: var(--cream);
-  }
 }
 
 option {
@@ -89,28 +100,63 @@ option {
   color: var(--ink);
 }
 
+.pills {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  gap: 8px;
+
+  button {
+    justify-content: center;
+    min-width: 0;
+    min-height: 50px;
+    padding: 0 8px;
+    border-color: transparent;
+    border-radius: 25px;
+
+    &:not([aria-pressed='true'], :hover) {
+      background: var(--soft);
+    }
+  }
+}
+
+/* The number goes under the name when both do not fit in a line. */
+@media (width <= 900px) {
+  .pills button {
+    flex-direction: column;
+    gap: 0;
+    min-height: 58px;
+    border-radius: 29px;
+    line-height: 1.3;
+  }
+}
+
 @media (width <= 760px) {
-  .search {
-    flex-basis: 100%;
-    flex-wrap: wrap;
-    gap: 2px 8px;
-    padding-left: 16px;
+  :host {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    padding: 8px;
+    border-radius: 37px;
   }
 
+  .search,
   .where {
-    flex: 1 0 100%;
+    grid-column: 1 / -1;
   }
 
-  .chooser {
-    flex: 1;
-  }
+  .pills button {
+    grid-column: span 2;
+    padding: 0 4px;
+    font-size: 0.9375rem;
 
-  select {
-    width: 100%;
+    &:nth-child(-n + 2) {
+      grid-column: span 3;
+    }
   }
+}
 
-  .pills {
-    width: 100%;
+@media (width <= 360px) {
+  .pills button {
+    font-size: 0.8125rem;
   }
 }
 

@@ -8,31 +8,31 @@
     [value]="written()"
     (input)="write($event)"
   />
-  <div class="where">
-    <label for="donde">¿Dónde?</label>
-    <span class="chooser">
-      <select id="donde" (change)="chooseWhere($event)">
-        <!-- Only for a browser that lets the list have a look of its own. -->
-        <button type="button" tabindex="-1">{{ chosenName() }}</button>
-        @for (group of places(); track group.title) {
-          @if (group.title; as title) {
-            <optgroup [label]="title">
-              <ng-container
-                [ngTemplateOutlet]="options"
-                [ngTemplateOutletContext]="{ $implicit: group }"
-              />
-            </optgroup>
-          } @else {
+</div>
+<div class="where">
+  <label for="donde">¿Dónde?</label>
+  <span class="chooser">
+    <select id="donde" (change)="chooseWhere($event)">
+      <!-- Only for a browser that lets the list have a look of its own. -->
+      <button type="button" tabindex="-1">{{ chosenName() }}</button>
+      @for (group of places(); track group.title) {
+        @if (group.title; as title) {
+          <optgroup [label]="title">
             <ng-container
               [ngTemplateOutlet]="options"
               [ngTemplateOutletContext]="{ $implicit: group }"
             />
-          }
+          </optgroup>
+        } @else {
+          <ng-container
+            [ngTemplateOutlet]="options"
+            [ngTemplateOutletContext]="{ $implicit: group }"
+          />
         }
-      </select>
-      <app-icon name="chevron-down" />
-    </span>
-  </div>
+      }
+    </select>
+    <app-icon name="chevron-down" />
+  </span>
 </div>
 <div class="pills" role="group" aria-label="Estado">
   @for (option of views(); track option.value) {
