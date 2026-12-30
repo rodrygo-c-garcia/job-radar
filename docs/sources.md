@@ -1,6 +1,6 @@
 # Sources
 
-job-radar reads 30 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 2 of other countries, Get on Board and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
+job-radar reads 31 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 3 of other countries, Get on Board and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
 
 ## Collection rules
 
@@ -42,10 +42,11 @@ In these sites, except Indatta, the list has just said that a job is open, so a 
 
 Two companies with jobs in several countries, each one a source without a country. Each job has its own, and has to be [in Spanish](#language) unless it is of Bolivia:
 
-| Source                    | Id                    | How it is read                                                                                                          |
-| ------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `Encora`                  | `greenhouse:encora10` | The public list of Greenhouse, in one request, as DuckWorks. Its jobs say "Coforge", the new name of the company        |
-| `joinready.recruitee.com` | `recruitee:joinready` | The public list of Recruitee, in one request. To add another company of Recruitee, write it in `recruitee-companies.ts` |
+| Source                           | Id                           | How it is read                                                                                                          |
+| -------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `Encora`                         | `greenhouse:encora10`        | The public list of Greenhouse, in one request, as DuckWorks. Its jobs say "Coforge", the new name of the company        |
+| `joinready.recruitee.com`        | `recruitee:joinready`        | The public list of Recruitee, in one request. To add another company of Recruitee, write it in `recruitee-companies.ts` |
+| `easyapplyrekluti.recruitee.com` | `recruitee:easyapplyrekluti` | The same, for Rekluti, which hires for other companies                                                                  |
 
 **Encora** says the place of a job only as a text, which gives its country: "Peru", or "Kuala Lumpur" by the list of cities in `greenhouse-companies.ts`. A place without a known country has the one of the company, the United States. A place that is only a country says neither whether the job is remote nor its city, so its text decides, such as "Mode: Remote":
 
@@ -59,6 +60,8 @@ Two companies with jobs in several countries, each one a source without a countr
 - **A title can still leave it out,** as "QA Automation Engineer (México)", by [the rule of the places](#accepted-places).
 - **A hybrid or on site job is only for the countries of its places.** One in Bolivia follows the rule of the cities.
 - **The address where the candidates write,** which comes in each job, is never read.
+
+**Rekluti** is read as Join Ready, with one difference: it names every country that can take a remote job, up to 13 of them. So one without Bolivia is stored as not accepted.
 
 ### Get on Board
 
@@ -103,7 +106,7 @@ Its terms, in the part of the public API (7.1, version 1.4 of December 2026), al
 
 ### Language
 
-A job of a source of other countries, which are Get on Board, Encora and Join Ready, has to be written in Spanish. One in another language is stored as not accepted, like one of another place. The rule is in `apps/api/src/openings/domain/opening-language.ts`:
+A job of a source of other countries, which are Get on Board, Encora, Join Ready and Rekluti, has to be written in Spanish. One in another language is stored as not accepted, like one of another place. The rule is in `apps/api/src/openings/domain/opening-language.ts`:
 
 - **The text decides,** by its most common words, such as "el" or "the", compared with English and Portuguese. The names of technologies do not count. With as many of both, it passes.
 - **What the source says is used only when the text is too short to tell.** If it does not say it either, the job passes.
