@@ -112,7 +112,8 @@ describe('the script that refreshes the profile', () => {
       stdout: 'Nothing changes.\n',
       stderr: '',
     });
-  });
+    // It runs the script three times, and each one starts Node.
+  }, 30_000);
 
   it.each([
     ['is broken', 'export const cases = [hunter2'],
