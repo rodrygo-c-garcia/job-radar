@@ -49,6 +49,7 @@ describe('RecruiteeSource', () => {
   it('makes each company its own source', () => {
     expect(RECRUITEE_COMPANIES).toEqual([
       { account: 'joinready', country: null },
+      { account: 'easyapplyrekluti', country: null, namesEveryCountry: true },
     ]);
     expect(source).toMatchObject({
       id: 'recruitee:joinready',
@@ -105,7 +106,27 @@ describe('RecruiteeSource', () => {
   it('says that a remote job accepts Bolivia when it is one of them', async () => {
     expect(
       await read(remote, { country_code: 'PE', locations: [PERU, BOLIVIA] }),
-    ).toMatchObject({ country: 'BO', acceptedFrom: ['BO', 'PE'] });
+    ).toMatchObject({ country: 'PE', acceptedFrom: ['BO', 'PE'] });
+  });
+
+  it('believes the places of a company that names every country', async () => {
+    source = new RecruiteeSource(
+      { account: 'joinready', country: null, namesEveryCountry: true },
+      { fetch: site.fetch },
+    );
+    const unknown = { city: null, country: 'Narnia', country_code: null };
+    const inChile = { country_code: 'CL', locations: [CHILE] };
+    expect(await read(remote, inChile)).toMatchObject({
+      country: 'CL',
+      acceptedFrom: ['CL'],
+    });
+    expect(
+      (await read(remote, { ...inChile, locations: [CHILE, unknown] }))
+        .acceptedFrom,
+    ).toBeUndefined();
+    expect(
+      await read(remote, { country_code: 'PE', locations: [PERU, BOLIVIA] }),
+    ).toMatchObject({ country: 'PE', acceptedFrom: ['BO', 'PE'] });
   });
 
   it.each([

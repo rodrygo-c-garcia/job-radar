@@ -37,6 +37,7 @@ describe('createJobSources', () => {
       'greenhouse:duckworksmillworksolutions',
       'greenhouse:encora10',
       'recruitee:joinready',
+      'recruitee:easyapplyrekluti',
       'salamanca',
       'indatta',
       'getonbrd',
