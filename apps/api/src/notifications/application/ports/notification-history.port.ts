@@ -7,8 +7,10 @@ export interface OpeningNotification {
    * - `accepted`: a message with it was sent.
    * - `rejected`: the channel refused its message, so nobody saw it.
    * - `repeated`: without a message, because a twin was already notified.
+   * - `left-out`: it did not fit in the messages of its summary, so nobody saw
+   *   it either.
    */
-  status: 'accepted' | 'rejected' | 'repeated';
+  status: 'accepted' | 'rejected' | 'repeated' | 'left-out';
   createdAt: Date;
 }
 
@@ -23,6 +25,9 @@ export const NOTIFICATION_HISTORY = Symbol('NOTIFICATION_HISTORY');
 export interface NotificationHistory {
   /** The status of each one, by the id of the opening. */
   findNotifiedOpenings(): Promise<Map<number, OpeningNotification['status']>>;
+
+  /** When the first one of any opening was saved. Null without any. */
+  findFirstTime(): Promise<Date | null>;
 
   /**
    * All of them or none. One that is already saved stays as it is, so it is

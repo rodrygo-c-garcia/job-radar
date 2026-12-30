@@ -29,7 +29,7 @@ The alerts are off until you set a bot and a chat.
 
 What arrives about open development, data or AI openings in [an accepted place](sources.md#accepted-places):
 
-- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it, and how long ago it was published if the source says it. Each group is a quote, drawn here with a bar:
+- **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The rest goes in the next one, and a summary has 3 messages at most. What does not fit in them is only in the panel, and the last message says how many they are. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it, and how long ago it was published if the source says it. Each group is a quote, drawn here with a bar:
 
   ```text
   📡 3 vacantes para vos
@@ -109,7 +109,8 @@ What arrives about open development, data or AI openings in [an accepted place](
 
 - **A low score, under 50, sends nothing.** The opening is stored, and `GET /analyses?level=low` lists it. If its score rises later, for example with a new profile, it arrives then.
 - **An opening waits for its score up to 30 minutes** since it was first seen, and then it goes out without one, so a failure of the AI never hides a job. An older one gets 30 minutes since the app finds that it needs an analysis: when you turn the analysis on, change the profile or restart, or when its posting is edited. So the stored ones do not go out all at once while they are being read.
-- **A summary waits until none of its openings is waiting,** so it arrives in one piece.
+- **The first read of a source can wait longer,** because it can have more openings than [the requests of a day](scoring.md#its-limits). They wait while the analysis can still read them, up to 48 hours since they were first seen, and then they go out without a score.
+- **A summary waits until none of its openings is waiting,** so its messages arrive together. A new opening of a source that was already watched does not wait for it: it has its 30 minutes, as always.
 - **Without the analysis nothing waits,** and the ones that already had a low score stay silent.
 - **Each job arrives once.** A score that arrives or changes after its message sends nothing.
 
@@ -141,4 +142,4 @@ A source that is turned off sends neither, and a read that you ask for only can 
 
 ## If something fails
 
-Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.
+Each opening, warning and recovery arrives once. A source that recovers before its warning goes out sends nothing. An opening counts as told only when it was in the text of a message that Telegram got. If a message of a summary fails, or the API stops between two, only the openings that were not told yet go out later. Rarely a message can repeat, when Telegram gets a message and its answer is lost. The API looks for pending messages every minute, except while it reads the sources. Without network, or if Telegram fails, they wait and go out later. If nothing arrives, look at the log of the API: it says whether the alerts are off, or which of the two settings Telegram refuses.

@@ -102,6 +102,13 @@ class InMemoryHistory implements NotificationHistory {
     );
   }
 
+  findFirstTime() {
+    const times = this.saved.map(({ createdAt }) => createdAt.getTime());
+    return Promise.resolve(
+      times.length > 0 ? new Date(Math.min(...times)) : null,
+    );
+  }
+
   saveOpenings(notifications: OpeningNotification[]): Promise<void> {
     if (this.error) return Promise.reject(this.error);
     this.saved.push(...notifications);
@@ -136,10 +143,17 @@ const textOf = (alert: Alert) => {
 class FakeNotifier implements Notifier {
   readonly sent: string[] = [];
   answers: (Delivery | Promise<Delivery>)[] = [];
+  /** How many openings fit in a summary. */
+  room = Infinity;
 
-  send(alert: Alert): Promise<Delivery> {
+  async send(alert: Alert): Promise<Delivery> {
     this.sent.push(textOf(alert));
-    return Promise.resolve(this.answers.shift() ?? { status: 'accepted' });
+    const delivery = await (this.answers.shift() ?? { status: 'accepted' });
+    if (alert.kind !== 'summary' || delivery.status === 'failed') {
+      return delivery;
+    }
+    const leftOut = alert.openings.slice(this.room).map(({ id }) => id);
+    return { ...delivery, leftOut };
   }
 }
 
@@ -152,6 +166,10 @@ class RecordingReporter implements AlertReporter {
 
   rejected(alert: Alert, reason: string): void {
     this.events.push(`rejected ${textOf(alert)}: ${reason}`);
+  }
+
+  leftOut(openingIds: readonly number[]): void {
+    this.events.push(`left out ${openingIds.join(',')}`);
   }
 
   repeated(openingId: number, notifiedId: number): void {
@@ -218,6 +236,7 @@ describe('SendAlertsUseCase', () => {
               match: null,
               isUpToDate: false,
               triedAt: null,
+              hasRequestsLeft: analysis.isOn,
               ...analysis.found.get(openingId),
             })),
           }),
@@ -326,6 +345,211 @@ describe('SendAlertsUseCase', () => {
       expect(history.saved).toEqual([]);
       await sendAlerts.execute();
       expect(notifier.sent).toEqual(['summary 2,1', 'summary 2,1']);
+    });
+  });
+
+  describe('summary in several messages', () => {
+    /** From 1, as the list gives them: any order is good here. */
+    const jobs = (count: number, from = 1) =>
+      Array.from({ length: count }, (_, index) => stored(from + index));
+    const savedAs = (status: OpeningNotification['status']) =>
+      history.saved
+        .filter((one) => one.status === status)
+        .map(({ openingId }) => openingId);
+    const idsFrom = (first: number, last: number) =>
+      Array.from({ length: last - first + 1 }, (_, index) => first + index);
+    /** How many openings each message had to tell. */
+    const sizes = () =>
+      notifier.sent.map((text) => text.split(' ')[1]?.split(',').length);
+
+    beforeEach(() => {
+      notifier.room = 40;
+    });
+
+    it.each([
+      [0, [], 0],
+      [1, [1], 0],
+      [40, [40], 0],
+      [41, [41, 1], 0],
+      [80, [80, 40], 0],
+      [120, [120, 80, 40], 0],
+      [121, [121, 81, 41], 1],
+      [200, [200, 160, 120], 80],
+    ])(
+      'tells %i jobs once each, in 3 messages at most',
+      async (count, expected, leftOut) => {
+        reader.openings = jobs(count);
+        await sendAlerts.execute();
+        await sendAlerts.execute();
+        await create().execute();
+        expect(sizes()).toEqual(expected);
+        expect(pauses).toEqual(expected.slice(1).map(() => 1000));
+        const told = count - leftOut;
+        expect(savedAs('accepted')).toEqual(idsFrom(1, told));
+        expect(savedAs('left-out')).toEqual(idsFrom(told + 1, count));
+        expect(
+          reporter.events.filter((text) => text.startsWith('left out')),
+        ).toEqual(
+          leftOut > 0 ? [`left out ${idsFrom(told + 1, count).join(',')}`] : [],
+        );
+      },
+    );
+
+    it('tells in each message and in the log only what it had', async () => {
+      notifier.room = 2;
+      reader.openings = jobs(3);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1,2,3', 'summary 3']);
+      expect(reporter.events).toEqual([
+        'accepted summary 1,2',
+        'accepted summary 3',
+      ]);
+    });
+
+    it('goes on after a message that failed, with the same limit', async () => {
+      reader.openings = jobs(200);
+      const failed = { status: 'failed', reason: 'no network' } as const;
+      notifier.answers = [{ status: 'accepted' }, failed];
+      await sendAlerts.execute();
+      expect(savedAs('accepted')).toEqual(idsFrom(1, 40));
+      await sendAlerts.execute();
+      expect(sizes()).toEqual([200, 160, 160, 120]);
+      expect(savedAs('accepted')).toEqual(idsFrom(1, 120));
+      expect(savedAs('left-out')).toEqual(idsFrom(121, 200));
+    });
+
+    it('does not repeat after a restart in the middle, nor sends one by one', async () => {
+      reader.openings = jobs(100);
+      duringPause = () => void sendAlerts.stop();
+      await sendAlerts.execute();
+      duringPause = () => undefined;
+      now = new Date(NOW.getTime() + MINUTE_MS);
+      await create().execute();
+      expect(sizes()).toEqual([100, 60, 20]);
+      expect(savedAs('accepted')).toEqual(idsFrom(1, 100));
+    });
+
+    it('does not repeat one that could not be saved', async () => {
+      reader.openings = jobs(41);
+      history.error = new Error('no database');
+      await expect(sendAlerts.execute()).rejects.toThrow('no database');
+      history.error = null;
+      await sendAlerts.execute();
+      expect(sizes()).toEqual([41, 1]);
+      expect(savedAs('accepted')).toEqual(idsFrom(1, 41));
+    });
+
+    it('rejects only what the message had', async () => {
+      reader.openings = jobs(41);
+      notifier.answers = [{ status: 'rejected', reason: 'bad text' }];
+      await sendAlerts.execute();
+      expect(savedAs('rejected')).toEqual(idsFrom(1, 40));
+      expect(savedAs('accepted')).toEqual([41]);
+    });
+
+    it('gives its own 3 messages to the summary of another source', async () => {
+      reader.openings = jobs(100);
+      const failed = { status: 'failed', reason: 'no network' } as const;
+      notifier.answers = [{ status: 'accepted' }, { status: 'accepted' }];
+      notifier.answers.push(failed);
+      await sendAlerts.execute();
+      expect(savedAs('accepted')).toHaveLength(80);
+      reader.openings.push(
+        ...jobs(100, 101).map((one) => ({ ...one, sourceId: 'source:new' })),
+      );
+      await sendAlerts.execute();
+      expect(sizes()).toEqual([100, 60, 20, 120, 80, 40]);
+      expect(savedAs('left-out')).toEqual([]);
+    });
+
+    it('takes the twins of a job with it', async () => {
+      notifier.room = 1;
+      const twin = (id: number, title: string, sourceId = 'source:a') =>
+        stored(id, { title, sourceId });
+      reader.openings = ['A', 'B', 'C', 'D'].flatMap((title, index) => [
+        twin(2 * index + 1, title),
+        twin(2 * index + 2, title, 'source:b'),
+      ]);
+      await sendAlerts.execute();
+      expect(savedAs('accepted')).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(savedAs('left-out')).toEqual([7, 8]);
+
+      // Nobody saw it, so another source of the same job is news.
+      reader.openings.push(
+        stored(9, {
+          title: 'D',
+          sourceId: 'source:c',
+          firstSeenAt: new Date(NOW.getTime() + MINUTE_MS),
+        }),
+      );
+      await sendAlerts.execute();
+      expect(notifier.sent.slice(3)).toEqual(['summary 9']);
+    });
+  });
+
+  describe('the first read of a source, with the analysis', () => {
+    const hours = (count: number) =>
+      (now = new Date(FIRST_OK.getTime() + count * 60 * MINUTE_MS));
+    const first = { firstSeenAt: FIRST_OK };
+
+    beforeEach(() => {
+      analysis.isOn = true;
+    });
+
+    it('waits for every score, also through a restart', async () => {
+      reader.openings = [stored(2, first), stored(1, first)];
+      analysis.found.set(1, scored(95));
+      hours(0);
+      await sendAlerts.execute();
+      hours(30);
+      await sendAlerts.execute();
+      await create().execute();
+      expect(notifier.sent).toEqual([]);
+
+      analysis.found.set(2, scored(60));
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 2 (60),1 (95)']);
+    });
+
+    it('goes out without a score after 48 hours', async () => {
+      reader.openings = [stored(1, first)];
+      hours(0);
+      await sendAlerts.execute();
+      hours(47.9);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      hours(48);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1']);
+    });
+
+    it('goes out after 30 minutes when no request is left', async () => {
+      reader.openings = [stored(1, first)];
+      analysis.found.set(1, { hasRequestsLeft: false });
+      hours(0);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual([]);
+      hours(0.5);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1']);
+    });
+
+    it('does not make a new opening wait more than 30 minutes', async () => {
+      notifyBefore();
+      reader.openings = [stored(2), stored(1, first)];
+      hours(4);
+      await sendAlerts.execute();
+      hours(4.5);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['opening 2']);
+    });
+
+    it('does not wait with the analysis off', async () => {
+      analysis.isOn = false;
+      reader.openings = [stored(1, first)];
+      hours(0);
+      await sendAlerts.execute();
+      expect(notifier.sent).toEqual(['summary 1']);
     });
   });
 

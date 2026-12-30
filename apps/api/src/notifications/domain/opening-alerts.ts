@@ -80,49 +80,57 @@ export interface PendingAlerts {
   pending: readonly PendingJob[];
   /** When the first `ok` run of each source started, by source id. */
   firstOkRuns: ReadonlyMap<string, Date>;
-  /** Whether any opening was ever notified. */
-  anyNotified: boolean;
+  /** When the first message about openings was sent. Null without any. */
+  firstNotifiedAt: Date | null;
   /** The days of the messages are relative to it. */
   now: Date;
 }
 
 /**
  * The messages to send now, in order. The openings that were already there when
- * job-radar started to watch their source are not news, so they share one. It
- * goes out when none of them waits for its score, or it would arrive in pieces.
+ * job-radar started to watch their source, or before its first message of all,
+ * are not news, so they share one. The ones of a first read go out when none of
+ * them waits for its score, or they would arrive in pieces, and so do the rest.
+ * Each part has its own wait, because the one of a first read can be long.
  */
 export function findOpeningAlerts({
   pending,
   firstOkRuns,
-  anyNotified,
+  firstNotifiedAt,
   now,
 }: PendingAlerts): OpeningAlert[] {
-  const together: AlertedOpening[] = [];
+  const together: { alerted: AlertedOpening; isFirstRead: boolean }[] = [];
   const alone: OpeningAlert[] = [];
-  let isSummaryReady = true;
+  const isPartWaiting = { firstRead: false, rest: false };
   for (const job of pending) {
     const closes = closingDayOf(job, now);
     // The next read of its source will close it.
     if (closes && closes.daysLeft < 0) continue;
-    const decision = decideAlert(job, now);
-    if (decision.kind === 'silent') continue;
     // What is new in one source is news, even if another one starts with it.
-    const isNews =
-      anyNotified && job.some((one) => !wasAlreadyThere(one, firstOkRuns));
+    const added = job.filter((one) => !wasAlreadyThere(one, firstOkRuns));
+    const isFirstRead = added.length === 0;
+    const isNews = added.some(
+      ({ firstSeenAt }) => firstNotifiedAt && firstSeenAt >= firstNotifiedAt,
+    );
+    const decision = decideAlert(job, now, { isFirstRead });
+    if (decision.kind === 'silent') continue;
     if (decision.kind === 'wait') {
-      isSummaryReady &&= isNews;
+      if (!isNews) isPartWaiting[isFirstRead ? 'firstRead' : 'rest'] = true;
       continue;
     }
     const alerted = toAlerted(job, decision.match, now);
     if (!isNews) {
-      together.push(alerted);
+      together.push({ alerted, isFirstRead });
     } else {
       // A chat shows the last message first, so the newest one goes last.
       alone.unshift({ kind: 'opening', openings: [alerted] });
     }
   }
-  if (!isSummaryReady || together.length === 0) return alone;
-  return [{ kind: 'summary', openings: together }, ...alone];
+  const openings = together
+    .filter((one) => !isPartWaiting[one.isFirstRead ? 'firstRead' : 'rest'])
+    .map(({ alerted }) => alerted);
+  if (openings.length === 0) return alone;
+  return [{ kind: 'summary', openings }, ...alone];
 }
 
 /** A source without an `ok` run saved has nothing new either. */
@@ -134,8 +142,8 @@ function wasAlreadyThere(
   return !firstOk || firstSeenAt.getTime() <= firstOk.getTime();
 }
 
-/** Every opening that a message tells, with the twins. */
-export function toldOpeningIds({ openings }: OpeningAlert): number[] {
+/** Every opening of these jobs, with the twins. */
+export function openingIdsOf(openings: readonly AlertedOpening[]): number[] {
   return openings.flatMap(({ id, twins }) => [
     id,
     ...twins.map((twin) => twin.id),

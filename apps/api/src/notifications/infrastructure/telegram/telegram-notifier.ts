@@ -4,7 +4,11 @@ import type {
   Notifier,
 } from '../../application/ports/notifier.port.js';
 import type { Alert } from '../../domain/alert.js';
-import { type TelegramButton, toTelegramMessage } from './telegram-message.js';
+import {
+  type TelegramButton,
+  type TelegramMessage,
+  toTelegramMessage,
+} from './telegram-message.js';
 
 const TIMEOUT_MS = 10_000;
 /** After a timeout the message may have arrived, so it is not repeated soon. */
@@ -52,7 +56,19 @@ export class TelegramNotifier implements Notifier {
   }
 
   async send(alert: Alert): Promise<Delivery> {
-    const { text, buttons, textWithLinks } = toTelegramMessage(alert);
+    const message = toTelegramMessage(alert);
+    const delivery = await this.deliver(message);
+    const { leftOut } = message;
+    return delivery.status === 'failed' || leftOut.length === 0
+      ? delivery
+      : { ...delivery, leftOut };
+  }
+
+  private async deliver({
+    text,
+    buttons,
+    textWithLinks,
+  }: TelegramMessage): Promise<Delivery> {
     const first = await this.attempt(text, buttons);
     if (buttons.length === 0 || !first.areButtonsRefused) return first.delivery;
     const second = await this.attempt(textWithLinks, []);

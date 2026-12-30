@@ -255,6 +255,7 @@ describe('alerts with score with PostgreSQL', () => {
       ['job_opening', 'first_seen_at'],
       ['analysis_attempt', 'attempted_at'],
       ['source_run', 'started_at'],
+      ['notification', 'created_at'],
     ]) {
       await database.query(
         `UPDATE ${table} SET ${column} = ${column} - $1::interval`,
@@ -515,6 +516,38 @@ describe('alerts with score with PostgreSQL', () => {
       ].join('\n'),
     ]);
     expect(await saved()).toEqual(['1 accepted', '3 accepted']);
+  });
+
+  it('keeps the first read of a source until its scores arrive, 48 hours at most', async () => {
+    // One with a score, and one that Gemini fails to read.
+    readings = { 'DESARROLLADOR 1': APPLY };
+    await collect(collected('1'), collected('2'));
+    await analyze();
+    // After a failure nothing is asked for a minute.
+    await wait('1 minute');
+    await analyze();
+    await alert();
+    await wait('47 hours');
+    await start();
+    await alert();
+    expect(telegram).not.toHaveBeenCalled();
+
+    // A new one does not wait for them: it goes out after its 30 minutes.
+    await collect(collected('1'), collected('2'), collected('3'));
+    await analyze();
+    await alert();
+    expect(telegram).not.toHaveBeenCalled();
+    await wait('30 minutes');
+    await alert();
+    expect(await saved()).toEqual(['3 accepted']);
+
+    await wait('30 minutes');
+    await alert();
+    await alert();
+    expect(telegram).toHaveBeenCalledTimes(2);
+    expect(messages()[1]).toMatch(/^📡 <b>2 vacantes para vos/);
+    expect(messages()[1]).toContain('SIN PUNTAJE TODAVÍA');
+    expect(await saved()).toEqual(['1 accepted', '2 accepted', '3 accepted']);
   });
 
   it('does not wait when the analysis is off, and keeps silent the low ones', async () => {

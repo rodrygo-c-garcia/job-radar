@@ -27,11 +27,13 @@ const read = (match: JobMatch): AnalyzedOpening => ({
   firstSeenAt: SEEN,
   match,
   unreadSince: null,
+  hasRequestsLeft: false,
 });
 const unread = (since: number | null, seen = 0): AnalyzedOpening => ({
   firstSeenAt: after(seen),
   match: null,
   unreadSince: since === null ? null : after(since),
+  hasRequestsLeft: since !== null,
 });
 
 const WAIT = { kind: 'wait' };
@@ -71,6 +73,51 @@ describe('decideAlert', () => {
       expect(decideAlert([unread(1000)], after(minutes))).toEqual(decision);
     },
   );
+
+  describe('of the first read of a source', () => {
+    const decide = (minutes: number, ...job: AnalyzedOpening[]) =>
+      decideAlert(job, after(minutes), { isFirstRead: true });
+    const TWO_DAYS = 48 * 60;
+    const exhausted = { ...unread(1), hasRequestsLeft: false };
+
+    it.each([
+      [30, WAIT],
+      [TWO_DAYS - 1, WAIT],
+      [TWO_DAYS, WITHOUT_SCORE],
+    ])('waits up to 48 hours: %i minutes', (minutes, decision) => {
+      expect(decide(minutes, unread(1))).toEqual(decision);
+    });
+
+    it('has the same 48 hours after a restart', () => {
+      const restarted = unread(TWO_DAYS - 10);
+      expect(decide(TWO_DAYS - 1, restarted)).toEqual(WAIT);
+      // An old one still has its 30 minutes.
+      expect(decide(TWO_DAYS + 19, restarted)).toEqual(WAIT);
+      expect(decide(TWO_DAYS + 20, restarted)).toEqual(WITHOUT_SCORE);
+    });
+
+    it('waits only 30 minutes without requests left', () => {
+      expect(decide(29, exhausted)).toEqual(WAIT);
+      expect(decide(30, exhausted)).toEqual(WITHOUT_SCORE);
+    });
+
+    it('does not wait when the analysis is off', () => {
+      expect(decide(0, unread(null))).toEqual(WITHOUT_SCORE);
+    });
+
+    it('waits while any of its twins can be read, since the first one', () => {
+      expect(decide(60, exhausted, unread(1))).toEqual(WAIT);
+      expect(decide(TWO_DAYS, unread(1), unread(60, 60))).toEqual(
+        WITHOUT_SCORE,
+      );
+    });
+
+    it('goes out as soon as it has a score', () => {
+      const alert = { kind: 'alert', match: TRY };
+      expect(decide(1, read(TRY))).toEqual(alert);
+      expect(decide(1, read(LOW))).toEqual({ kind: 'silent' });
+    });
+  });
 
   describe('of a job in two sources', () => {
     it('uses the analysis of any of them, the best one if they differ', () => {

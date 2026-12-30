@@ -21,9 +21,9 @@ export class NotificationOrmEntity {
   @Column({ type: 'text' })
   subject: string;
 
-  /** Only an opening can be `repeated`: it was saved without a message. */
+  /** Only an opening can be one of the last two: saved without a message. */
   @Column({ type: 'text' })
-  status: 'accepted' | 'rejected' | 'repeated';
+  status: 'accepted' | 'rejected' | 'repeated' | 'left-out';
 
   @Column({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;

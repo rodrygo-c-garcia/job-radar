@@ -21,6 +21,8 @@ const MAX_LENGTH = 4096;
 const MAX_ENTITIES = 100;
 /** Room for the line that says how many do not fit in a list. */
 const REST_LENGTH = 60;
+/** With more, an opening of a list goes without its links, to always fit. */
+const MAX_ITEM_LENGTH = 3000;
 
 /** Longest escaped texts of a message with one opening, and of an item. */
 const ALONE = { title: 500, other: 300 };
@@ -62,6 +64,8 @@ export interface TelegramMessage {
   buttons: TelegramButton[];
   /** The same text, to send without buttons: it has their links. */
   textWithLinks: string;
+  /** The ids of the openings of a summary that did not fit. */
+  leftOut: number[];
 }
 
 export function toTelegramMessage(alert: Alert): TelegramMessage {
@@ -69,16 +73,16 @@ export function toTelegramMessage(alert: Alert): TelegramMessage {
     case 'opening':
       return openingMessage(alert.openings[0]);
     case 'summary':
-      return withoutButtons(summaryText(alert.openings));
+      return withoutButtons(summaryList(alert.openings));
     case 'source-down':
-      return withoutButtons(downText(alert.sources));
+      return withoutButtons(downList(alert.sources));
     case 'source-recovered':
-      return withoutButtons(recoveredText(alert.sources));
+      return withoutButtons(recoveredList(alert.sources));
   }
 }
 
-function withoutButtons(text: string): TelegramMessage {
-  return { text, buttons: [], textWithLinks: text };
+function withoutButtons({ text, leftOut }: FittedList): TelegramMessage {
+  return { text, buttons: [], textWithLinks: text, leftOut };
 }
 
 function openingMessage(opening: AlertedOpening): TelegramMessage {
@@ -98,6 +102,7 @@ function openingMessage(opening: AlertedOpening): TelegramMessage {
       text,
       links.map(({ url }) => url),
     ),
+    leftOut: [],
   };
 }
 
@@ -220,16 +225,19 @@ function nearDay(daysLeft: number): string | null {
   return daysLeft === 1 ? '<b>mañana</b>' : null;
 }
 
-function summaryText(openings: readonly AlertedOpening[]): string {
+function summaryList(openings: readonly AlertedOpening[]): FittedList {
   const count = openings.length;
-  return listText(
+  return fitList(
     `📡 <b>${count === 1 ? '1 vacante' : `${count} vacantes`} para vos</b>`,
     // The urgent ones go first, so they are never the ones that do not fit.
     groupSummary(openings).map((group) => {
       const { emoji, name } = GROUPS[group.name];
       return {
         title: `${emoji} <b>${name.toUpperCase()}</b>`,
-        items: group.openings.map(summaryItem),
+        items: group.openings.map((opening) => ({
+          html: summaryItem(opening),
+          id: opening.id,
+        })),
       };
     }),
     'Tocá un título para abrir el aviso.',
@@ -238,6 +246,12 @@ function summaryText(openings: readonly AlertedOpening[]): string {
 
 /** The score and the title, and then a line for each kind of detail. */
 function summaryItem(opening: AlertedOpening): string {
+  const item = summaryItemWith(opening, link);
+  if (item.length <= MAX_ITEM_LENGTH) return item;
+  return summaryItemWith({ ...opening, twins: [] }, (_, html) => html);
+}
+
+function summaryItemWith(opening: AlertedOpening, write: typeof link): string {
   const { closes, match, posted, twins } = opening;
   const place = [opening.company, opening.city]
     .map((text) => toHtml(text, IN_LIST.other))
@@ -247,11 +261,11 @@ function summaryItem(opening: AlertedOpening): string {
     .map((text) => toHtml(text, OF_MATCH.warning))
     .join(' · ');
   const others = twins
-    .map(({ url }) => link(url, toHtml(siteOf(url), IN_LIST.other)))
+    .map(({ url }) => write(url, toHtml(siteOf(url), IN_LIST.other)))
     .join(' y ');
   const score = match ? `<b>${match.score}</b> · ` : '';
   return joinLines([
-    score + link(opening.url, toHtml(opening.title, IN_LIST.title)),
+    score + write(opening.url, toHtml(opening.title, IN_LIST.title)),
     place,
     // Not in bold, which would leave room for fewer openings.
     posted && `${postedEmoji(posted)} Publicada ${posted.ago}`,
@@ -261,13 +275,13 @@ function summaryItem(opening: AlertedOpening): string {
   ]);
 }
 
-function downText(sources: readonly DownSource[]): string {
+function downList(sources: readonly DownSource[]): FittedList {
   const count = sources.length;
   const title =
     count === 1
       ? 'Una fuente de vacantes tiene problemas'
       : `${count} fuentes de vacantes tienen problemas`;
-  return listText(
+  return fitList(
     `🔌 <b>${title}</b>`,
     [
       {
@@ -284,13 +298,13 @@ function downText(sources: readonly DownSource[]): string {
   );
 }
 
-function recoveredText(sources: readonly RecoveredSource[]): string {
+function recoveredList(sources: readonly RecoveredSource[]): FittedList {
   const count = sources.length;
   const title =
     count === 1
       ? 'Una fuente de vacantes ya no tiene problemas'
       : `${count} fuentes de vacantes ya no tienen problemas`;
-  return listText(`✅ <b>${title}</b>`, [
+  return fitList(`✅ <b>${title}</b>`, [
     {
       items: sources.map(({ name, hasOpenings }) =>
         sourceItem(
@@ -304,46 +318,63 @@ function recoveredText(sources: readonly RecoveredSource[]): string {
   ]);
 }
 
-function sourceItem(name: string, what: string): string {
-  return `<b>${toHtml(name, IN_LIST.other)}</b>\n${what}`;
+function sourceItem(name: string, what: string): ListItem {
+  return { html: `<b>${toHtml(name, IN_LIST.other)}</b>\n${what}` };
+}
+
+interface ListItem {
+  /** Already escaped. */
+  html: string;
+  /** Of its opening, if it is of one. */
+  id?: number;
 }
 
 interface ListGroup {
   title?: string;
-  items: readonly string[];
+  items: readonly ListItem[];
+}
+
+interface FittedList {
+  text: string;
+  /** The ids of the items that are not in the text. */
+  leftOut: number[];
 }
 
 /**
  * A quote for each group, with as many items as fit, the first ones first, and
  * no group without them. Every text is already escaped.
  */
-function listText(
+function fitList(
   title: string,
   groups: readonly ListGroup[],
   ending?: string,
-): string {
+): FittedList {
   const end = ending ? `\n\n<i>${ending}</i>` : '';
   let text = title;
-  let rest = 0;
+  const rest: ListItem[] = [];
   for (const group of groups) {
     let start = `\n\n${group.title ? `${group.title}\n` : ''}<blockquote>`;
     let close = '';
     for (const item of group.items) {
-      const next = `${text}${start}${item}`;
+      const next = `${text}${start}${item.html}`;
       // The quote is closed before it is measured, so it never stays open.
       if (fits(`${next}</blockquote>${end}`, MAX_LENGTH - REST_LENGTH)) {
         text = next;
         start = '\n\n';
         close = '</blockquote>';
       } else {
-        rest++;
+        rest.push(item);
       }
     }
     text += close;
   }
-  if (rest === 0) return text + end;
-  const verb = rest === 1 ? 'entra' : 'entran';
-  return `${text}\n\n… y ${rest} más que no ${verb} en este mensaje${end}`;
+  const leftOut = rest.flatMap(({ id }) => id ?? []);
+  if (rest.length === 0) return { text: text + end, leftOut };
+  const verb = rest.length === 1 ? 'entra' : 'entran';
+  return {
+    text: `${text}\n\n… y ${rest.length} más que no ${verb} en este mensaje${end}`,
+    leftOut,
+  };
 }
 
 function fits(html: string, maxLength = MAX_LENGTH): boolean {

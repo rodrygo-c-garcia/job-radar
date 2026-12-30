@@ -7,6 +7,7 @@ import type { StoredAttempt } from '../ports/attempt-history.port.js';
 import { FindMatchesUseCase } from './find-matches.use-case.js';
 
 const FIRST = new Date('2026-03-10T11:01:00Z');
+const NOW = new Date('2026-03-10T12:00:00Z');
 const SECOND = new Date('2026-03-10T11:02:00Z');
 const NEW = { version: 'new', model: 'some-model' };
 
@@ -107,6 +108,7 @@ function find(
       },
     },
     reader,
+    () => NOW,
   ).execute(ids);
 }
 
@@ -131,8 +133,15 @@ describe('FindMatchesUseCase', () => {
           },
           isUpToDate: true,
           triedAt: null,
+          hasRequestsLeft: true,
         },
-        { openingId: 2, match: null, isUpToDate: false, triedAt: null },
+        {
+          openingId: 2,
+          match: null,
+          isUpToDate: false,
+          triedAt: null,
+          hasRequestsLeft: true,
+        },
       ],
     });
   });
@@ -167,6 +176,26 @@ describe('FindMatchesUseCase', () => {
     expect(openings.map(({ triedAt }) => triedAt)).toEqual([FIRST, null]);
   });
 
+  it('says whether the AI can still be asked for the current content', async () => {
+    const times = (count: number, change: Partial<StoredAttempt>) =>
+      Array.from({ length: count }, () => ({
+        ...attemptOf(1, FIRST),
+        ...change,
+      }));
+    const left = async (attempts: StoredAttempt[]) =>
+      (await find([1], { attempts })).openings[0]?.hasRequestsLeft;
+
+    expect(await left([])).toBe(true);
+    expect(await left(times(3, { result: 'invalid' }))).toBe(true);
+    expect(await left(times(4, { result: 'invalid' }))).toBe(false);
+    expect(await left(times(1, { result: 'refused' }))).toBe(false);
+    // They are not of the opening, or not of its text of now.
+    expect(await left(times(9, { result: 'temporary' }))).toBe(true);
+    expect(await left(times(9, { result: 'settings' }))).toBe(true);
+    const ofOld = { result: 'refused', contentVersion: 'old' } as const;
+    expect(await left(times(1, ofOld))).toBe(true);
+  });
+
   describe('when the analysis is off', () => {
     it('says it, and still has the stored analyses, of any profile', async () => {
       const found = await find([1, 2, 3], {
@@ -177,6 +206,7 @@ describe('FindMatchesUseCase', () => {
         reader: null,
       });
       expect(found.isOn).toBe(false);
+      expect(found.openings.some((one) => one.hasRequestsLeft)).toBe(false);
       expect(
         found.openings.map(({ isUpToDate, triedAt }) => [isUpToDate, triedAt]),
       ).toEqual([

@@ -28,6 +28,15 @@ export class TypeOrmNotificationHistory implements NotificationHistory {
     );
   }
 
+  async findFirstTime(): Promise<Date | null> {
+    const first = await this.notifications.findOne({
+      select: { id: true, createdAt: true },
+      where: { kind: 'opening' },
+      order: { createdAt: 'ASC' },
+    });
+    return first?.createdAt ?? null;
+  }
+
   async saveOpenings(
     notifications: readonly OpeningNotification[],
   ): Promise<void> {
@@ -47,7 +56,8 @@ export class TypeOrmNotificationHistory implements NotificationHistory {
       where: { kind: In(['source-down', 'source-recovered']) },
     });
     return rows.flatMap(({ kind, subject, status }) => {
-      if (kind === 'opening' || status === 'repeated') return [];
+      if (kind === 'opening') return [];
+      if (status === 'repeated' || status === 'left-out') return [];
       const space = subject.lastIndexOf(' ');
       return {
         kind,

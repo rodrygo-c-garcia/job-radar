@@ -207,6 +207,7 @@ const ANALYSIS_PROFILE = Symbol('ANALYSIS_PROFILE');
           attempts,
           reader &&
             profile && { version: profile.version, model: reader.model },
+          () => new Date(),
         ),
     },
     {

@@ -42,6 +42,14 @@ describe('AlertLogger', () => {
     ]);
   });
 
+  it('writes what did not fit in the messages of a summary', () => {
+    const { logger, reporter } = setup();
+    reporter.leftOut([7, 9]);
+    expect(logger.warn.mock.calls).toEqual([
+      ['Not told, and only in the panel: 2 openings did not fit (7, 9)'],
+    ]);
+  });
+
   it('writes which opening needed no message, and why', () => {
     const { logger, reporter } = setup();
     reporter.repeated(9, 7);
