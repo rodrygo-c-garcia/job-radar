@@ -16,9 +16,15 @@
           @if (greeting.link; as link) {
             <a
               [href]="'vacantes#grupo-' + link.group"
-              (click)="goToGroup($event, link.group)"
+              (click)="goToList($event, 'grupo-' + link.group)"
               >{{ link.text }}</a
             >
+          }
+          @for (place of greeting.places; track place.pais) {
+            <a
+              [href]="'vacantes?pais=' + place.pais + '#todas'"
+              (click)="goToList($event, 'todas', place.pais)"
+              >{{ place.text }}</a>{{ $last ? '.' : ' y ' }}
           }
         </p>
       }
@@ -110,7 +116,7 @@
 
     <section class="all" aria-labelledby="todas">
       <div class="all-head">
-        <h2 id="todas">Todas tus vacantes</h2>
+        <h2 id="todas" tabindex="-1">Todas tus vacantes</h2>
         <button class="help-button" type="button" (click)="help.open()">
           <app-icon name="question" />
           Qué significa el puntaje
@@ -119,12 +125,23 @@
       <app-score-help #help />
       <app-job-filters
         [text]="text()"
-        [place]="place()"
+        [where]="filtered().where"
+        [places]="filtered().places"
         [view]="view()"
         [views]="filtered().views"
         (changed)="filterBy($event)"
       />
+      @if (notice(); as notice) {
+        <p class="changed">
+          <app-icon name="alert" />
+          <span>{{ notice.text }}</span>
+          <button type="button" (click)="leaveTo(notice.change)">
+            {{ notice.link }}
+          </button>
+        </p>
+      }
       <p class="visually-hidden" role="status">
+        {{ notice()?.text }}
         {{
           filtered().count === 1
             ? '1 vacante en la lista'
@@ -154,25 +171,26 @@
               Van a aparecer acá cuando la API las encuentre.
               {{ sources.nextRead() }}
             </p>
-          } @else if (isFiltered()) {
-            <h3>No encontramos vacantes así</h3>
+            <a class="button caps" routerLink="/fuentes">Ver las fuentes</a>
+          } @else if (empty(); as empty) {
+            <h3>{{ empty.title }}</h3>
             <p>
-              Tus vacantes siguen guardadas. Probá con otra palabra o sacá los
-              filtros.
+              {{ empty.why }}
+              @if (empty.isUpToDate) {
+                {{ sources.nextRead() }}
+              }
             </p>
-            <button
-              class="button caps"
-              type="button"
-              (click)="filterBy({ q: '', lugar: '' })"
-            >
-              Sacar los filtros
-            </button>
-          } @else if (filtered().views[0]?.value === view().value) {
-            <h3>Estás al día</h3>
-            <p>No te queda ninguna por decidir. {{ sources.nextRead() }}</p>
-          } @else {
-            <h3>Todavía no hay ninguna</h3>
-            <p>Cuando marques una vacante así, la vas a encontrar acá.</p>
+            <div class="ways">
+              @for (way of empty.ways; track way.text) {
+                <button
+                  class="button caps"
+                  type="button"
+                  (click)="leaveTo(way.change)"
+                >
+                  {{ way.text }}
+                </button>
+              }
+            </div>
           }
         </div>
       }

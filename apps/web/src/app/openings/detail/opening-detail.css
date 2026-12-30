@@ -36,6 +36,112 @@
   }
 }
 
+/* What is of the panel and not of the posting. */
+.ours {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
+  margin: -14px 0 14px;
+  text-align: center;
+
+  .from-bolivia + & {
+    margin-top: 22px;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  span {
+    color: var(--ink-soft);
+    text-wrap: balance;
+  }
+}
+
+/* Whether somebody in Bolivia can take a job of another country. */
+.from-bolivia {
+  --answer: var(--soft);
+  --on-answer: var(--ink);
+
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+  max-width: 860px;
+  margin: 0 auto 10px;
+  padding: 22px 28px;
+  border: 1px solid var(--line);
+  border-radius: 32px;
+  background: var(--card);
+
+  &.yes {
+    --answer: var(--mint);
+    --on-answer: var(--on-mint);
+  }
+
+  &.no {
+    --answer: var(--sun);
+    --on-answer: var(--on-sun);
+  }
+
+  .sign {
+    --icon-size: 24px;
+
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--answer);
+    color: var(--on-answer);
+  }
+
+  h2 {
+    font-size: 1.375rem;
+    line-height: 1.25;
+  }
+
+  .question {
+    display: block;
+    color: var(--ink-soft);
+    font-family: 'Inter Variable', system-ui, sans-serif;
+    font-size: 1rem;
+    font-weight: 500;
+  }
+
+  blockquote {
+    margin: 10px 0 0;
+    padding-left: 14px;
+    border-left: 3px solid var(--line);
+  }
+
+  :is(footer, .answer-note) {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  .answer-note {
+    margin-top: 6px;
+  }
+
+  @media (width <= 760px) {
+    gap: 14px;
+    padding: 20px;
+
+    .sign {
+      --icon-size: 20px;
+
+      width: 40px;
+      height: 40px;
+    }
+
+    h2 {
+      font-size: 1.25rem;
+    }
+  }
+}
+
 /* The ring is also a way to the help. */
 .ring {
   position: relative;
@@ -213,9 +319,13 @@ app-job-facts {
   background: var(--card);
   box-shadow: var(--shadow);
 
-  .other {
+  a {
     font-size: 0.9375rem;
     font-weight: 600;
+  }
+
+  .primary {
+    font-weight: 650;
   }
 
   @media (width <= 760px) {

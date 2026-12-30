@@ -1,5 +1,6 @@
 import { toNormalCase } from './normal-case';
 import type { Opening, Workplace } from './opening';
+import { countryName, HOME, namesInWords } from '../../shared/domain/countries';
 import { toPlain } from '../../shared/domain/plain-text';
 
 const REMOTE = 'Remoto';
@@ -84,4 +85,57 @@ export function placeText(
   const mode = modeOf(opening, workplace);
   if (!mode || mode.said.test(toPlain(location))) return location;
   return location ? `${location}, ${mode.name}` : mode.name;
+}
+
+type WithCountries = Pick<Opening, 'country' | 'countries' | 'region'>;
+
+/** With more countries, a job for the region says only that. */
+const MOST_NAMED = 2;
+
+/**
+ * The codes of the countries of a job that are worth naming, the main one
+ * first. Empty for a job of all the region, or of too many of it: the API gives
+ * the first one only the country of its company.
+ */
+export function countriesToName({
+  country,
+  countries,
+  region,
+}: WithCountries): string[] {
+  const codes = [country, ...countries.filter((code) => code !== country)];
+  const isWide =
+    region === 'latam' && (codes.length === 1 || codes.length > MOST_NAMED);
+  return isWide ? [] : codes;
+}
+
+/** The place of a job of another country. */
+export interface AbroadPlace {
+  text: string;
+  /** The part of the text that says where, to stand out. */
+  name: string;
+}
+
+/**
+ * "Chile, Remoto" or "Remoto LATAM". Null for one of Bolivia, also when it is
+ * for all the region, and when nobody knows its country.
+ */
+export function abroadPlace(
+  opening: WithPlace & WithCountries,
+  workplace: Workplace | null = null,
+): AbroadPlace | null {
+  if (opening.country === HOME) return null;
+  const codes = countriesToName(opening);
+  const mode = modeOf(opening, workplace);
+  if (codes.length === 0 && mode === REMOTE_MODE) {
+    return { text: `${REMOTE} LATAM`, name: 'LATAM' };
+  }
+  const name =
+    codes.length === 0
+      ? 'LATAM'
+      : namesInWords(
+          codes.flatMap((code) => countryName(code) ?? []),
+          'y',
+        );
+  if (!name) return null;
+  return { text: mode ? `${name}, ${mode.name}` : name, name };
 }

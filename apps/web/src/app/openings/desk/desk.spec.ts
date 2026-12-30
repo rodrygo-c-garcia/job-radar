@@ -1,11 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import {
+  abroad,
   aJob,
   aTwin,
   aMatch,
   anExplanation,
   daysAgo,
+  forLatam,
 } from '../../../testing/openings';
 import { aPage, DOWN, openPanel } from '../../../testing/panel';
 import { aRun, aSource } from '../../../testing/sources';
@@ -22,6 +24,12 @@ const soon = () => ({
   closesAt: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
 });
 const toastText = () => TestBed.inject(Toaster).toast()?.text;
+
+/** What the list of places offers, group by group. */
+const offered = (page: Element) =>
+  [...page.querySelectorAll('#donde option')].map((option) =>
+    option.textContent?.replace(/\s+/g, ' ').trim(),
+  );
 
 describe('Desk', () => {
   it('greets by name and says how many fit', async () => {
@@ -66,6 +74,28 @@ describe('Desk', () => {
     await click('.meaning a');
     expect(url()).toBe('/vacantes');
     expect(document.activeElement).toBe(find('#grupo-apply'));
+  });
+
+  it('says how many are of other countries, and goes to them', async () => {
+    const { answerList, click, find, page, texts, url } = await openPanel(
+      '/vacantes?q=nada&ver=postuladas',
+    );
+    HTMLElement.prototype.scrollIntoView = () => {};
+    await answerList([
+      aJob(1, 90),
+      aJob(2, 80, abroad(['CL'])),
+      aJob(3, 80, forLatam('PE')),
+    ]);
+    expect(find('.meaning').textContent.replace(/\s+/g, ' ').trim()).toBe(
+      'Suman 75 puntos o más: 1 es de Bolivia y 2 son remotas de otros países.',
+    );
+    expect(page.querySelector('.meaning a')?.getAttribute('href')).toBe(
+      'vacantes?pais=bo#todas',
+    );
+    await click('.meaning a', 'otros países');
+    expect(url()).toBe('/vacantes?pais=otros');
+    expect(texts('h4')).toEqual(['Vacante 2', 'Vacante 3']);
+    expect(document.activeElement).toBe(find('#todas'));
   });
 
   it('explains the score', async () => {
@@ -271,6 +301,36 @@ describe('Desk', () => {
     expect(page.querySelectorAll('.rows app-job-limits svg')).toHaveLength(2);
   });
 
+  it('says the country of each job in every place', async () => {
+    const facts = 'app-featured-job app-job-facts';
+    const { answerList, page, texts } = await openPanel('/vacantes');
+    await answerList([
+      aJob(1, 90, abroad(['CL'], soon())),
+      aJob(2, 80, abroad(['CL', 'PE'], { ...soon(), region: 'latam' })),
+      aJob(3, 70, forLatam('MX')),
+      aJob(4, 60),
+    ]);
+    expect(texts(facts)[0]).toContain('Empresa Inventada , Chile , Remoto ,');
+    expect(texts('.side li app-job-facts')).toEqual([
+      'Empresa Inventada , Chile y Perú , Remoto',
+    ]);
+    expect(
+      [...page.querySelectorAll('.rows .about app-job-facts')].map((one) =>
+        one
+          .querySelector('.remote, .place')
+          ?.textContent.replace(/\s+/g, ' ')
+          .trim(),
+      ),
+    ).toEqual([
+      'Chile, Remoto,',
+      'Chile y Perú, Remoto,',
+      'Remoto LATAM,',
+      'Santa Cruz,',
+    ]);
+    // The country stands out, and a city of Bolivia does not.
+    expect(texts('.rows .abroad')).toEqual(['Chile', 'Chile y Perú', 'LATAM']);
+  });
+
   it('keeps a closed one that was decided, also without analysis', async () => {
     const closed = { status: 'closed' } as const;
     const { answerList, texts } = await openPanel('/vacantes?ver=postuladas');
@@ -309,7 +369,7 @@ describe('Desk', () => {
       expect(page.querySelector('.rows a')?.getAttribute('href')).toBe(
         '/vacantes/2?q=PROGRAMACION&lugar=cochabamba&ver=todas',
       );
-      expect(page.querySelector('select')?.value).toBe('cochabamba');
+      expect(page.querySelector('select')?.value).toBe('bo/cochabamba');
       expect(page.querySelector<HTMLInputElement>('[type=search]')?.value).toBe(
         'PROGRAMACION',
       );
@@ -321,18 +381,18 @@ describe('Desk', () => {
         await openPanel('/vacantes');
       await answerList(jobs);
       const place = page.querySelector('select')!;
-      place.value = 'cochabamba';
+      place.value = 'bo/cochabamba';
       place.dispatchEvent(new Event('change'));
       await settle();
-      expect(url()).toBe('/vacantes?lugar=cochabamba');
+      expect(url()).toBe('/vacantes?pais=bo&lugar=cochabamba');
       expect(texts('h4')).toEqual(['Programación web']);
 
       await click('.pills button', 'Descartadas');
-      expect(url()).toBe('/vacantes?lugar=cochabamba&ver=descartadas');
+      expect(url()).toBe('/vacantes?pais=bo&lugar=cochabamba&ver=descartadas');
       expect(texts('h4')).toEqual(['Vacante 3']);
 
       await click('.pills button', 'Por decidir');
-      expect(url()).toBe('/vacantes?lugar=cochabamba');
+      expect(url()).toBe('/vacantes?pais=bo&lugar=cochabamba');
     });
 
     it('follow what is written', async () => {
@@ -355,13 +415,121 @@ describe('Desk', () => {
         '/vacantes?q=nada&lugar=remoto',
       );
       await answerList(jobs);
-      expect(texts('.empty h3')).toEqual(['No encontramos vacantes así']);
+      expect(texts('.empty h3')).toEqual([
+        'No hay vacantes con «nada» para hacer remoto por decidir',
+      ]);
       // The part of today does not depend on them.
       expect(texts('app-featured-job h2')).toEqual(['Vacante 1']);
 
       await click('.empty button');
       expect(url()).toBe('/vacantes');
       expect(texts('h4')).toEqual(['Vacante 1', 'Programación web']);
+    });
+  });
+
+  describe('the place', () => {
+    const jobs = [
+      aJob(1, 90),
+      aJob(2, 80, abroad(['CL'])),
+      aJob(3, 70, forLatam('CL')),
+      aJob(4, 60, abroad(['PE']), { status: 'applied' }),
+    ];
+    const choose = (page: Element, value: string) => {
+      const select = page.querySelector('select')!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+    };
+
+    it('is one question, with how many he will see', async () => {
+      const { answerList, page, settle, texts, url } =
+        await openPanel('/vacantes');
+      await answerList(jobs);
+      expect(texts('label[for=donde]')).toEqual(['¿Dónde?']);
+      expect(texts('#donde button')).toEqual(['Cualquier lugar']);
+      expect(
+        [...page.querySelectorAll('#donde optgroup')].map((one) =>
+          one.getAttribute('label'),
+        ),
+      ).toEqual(['Bolivia', 'Otros países, remoto']);
+      expect(offered(page)).toEqual([
+        'Cualquier lugar, 3 vacantes',
+        'Todo lo remoto, 2 vacantes',
+        'Toda Bolivia, 1 vacante',
+        'Santa Cruz, 1 vacante',
+        'Todos estos países, 2 vacantes',
+        'Chile, 2 vacantes',
+        'Perú, 0 vacantes',
+        'Remoto LATAM, 1 vacante',
+      ]);
+
+      choose(page, 'cl/');
+      await settle();
+      expect(url()).toBe('/vacantes?pais=cl');
+      expect(texts('h4')).toEqual(['Vacante 2', 'Vacante 3']);
+      expect(texts('#donde button')).toEqual(['Chile, remoto']);
+      choose(page, '/remoto');
+      await settle();
+      expect(url()).toBe('/vacantes?lugar=remoto');
+      choose(page, '/');
+      await settle();
+      expect(url()).toBe('/vacantes');
+    });
+
+    it('is as before when no job is of another country', async () => {
+      const { answerList, page, texts } = await openPanel('/vacantes');
+      await answerList([aJob(1, 90)]);
+      expect(offered(page)).toEqual([
+        'Cualquier lugar, 1 vacante',
+        'Toda Bolivia, 1 vacante',
+        'Santa Cruz, 1 vacante',
+      ]);
+      expect(texts('.meaning')[0]).toContain('Ver cuál es');
+    });
+
+    it('keeps the country when the city is of another one, and says it', async () => {
+      const { answerList, click, find, page, settle, texts, url } =
+        await openPanel('/vacantes?pais=CL&lugar=santa-cruz&q=vacante');
+      await settle();
+      expect(url()).toBe('/vacantes?pais=cl&q=vacante');
+      await answerList(jobs);
+      const text =
+        'Santa Cruz es de Bolivia, así que te mostramos lo de Chile.';
+      expect(texts('.changed span')).toEqual([text]);
+      expect(texts('.all > [role=status]')).toEqual([
+        `${text} 2 vacantes en la lista`,
+      ]);
+      expect(texts('h4')).toEqual(['Vacante 2', 'Vacante 3']);
+
+      // It stays while he looks for something there.
+      await click('.pills button', 'Todas');
+      expect(texts('.changed')).toHaveLength(1);
+
+      await click('.changed button', 'Ver Santa Cruz');
+      expect(url()).toBe(
+        '/vacantes?pais=bo&q=vacante&ver=todas&lugar=santa-cruz',
+      );
+      expect(texts('h4')).toEqual(['Vacante 1']);
+      expect(texts('.changed')).toEqual([]);
+      expect(document.activeElement).toBe(find('#todas'));
+
+      choose(page, 'cl/');
+      await settle();
+      expect(texts('.changed')).toEqual([]);
+    });
+
+    it('has a way out of an empty list', async () => {
+      const { answerList, click, find, texts, url } =
+        await openPanel('/vacantes?pais=pe');
+      await answerList(jobs);
+      expect(texts('.empty')).toEqual([
+        'No hay vacantes de Perú por decidir ' +
+          'Las que hay ya las marcaste o cerraron. ' +
+          'Ver la única de Perú Ver las 3 por decidir',
+      ]);
+      await click('.empty button', 'Ver la única de Perú');
+      expect(url()).toBe('/vacantes?pais=pe&ver=todas');
+      expect(texts('h4')).toEqual(['Vacante 4']);
+      expect(document.activeElement).toBe(find('#todas'));
     });
   });
 
@@ -376,7 +544,8 @@ describe('Desk', () => {
           'Si aparece algo que encaje, lo vas a ver acá.',
       ]);
       expect(texts('.empty')).toEqual([
-        `Estás al día No te queda ninguna por decidir. ${NEXT_TEXT}`,
+        `Estás al día No te queda ninguna por decidir. ${NEXT_TEXT} ` +
+          'Ver la única',
       ]);
     });
 
@@ -399,6 +568,7 @@ describe('Desk', () => {
       const { answerList, texts } = await openPanel('/vacantes');
       await answerList([]);
       expect(texts('.empty h3')).toEqual(['Todavía no hay vacantes']);
+      expect(texts('.empty a')).toEqual(['Ver las fuentes']);
     });
   });
 

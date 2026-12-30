@@ -53,4 +53,14 @@ describe('numbersOf', () => {
   it('says only what the site published when the rest is not known', () => {
     expect(textsOf(published(32), null)).toEqual([null, ['32 publicadas']]);
   });
+
+  it('says that the ones of other countries are remote and in Spanish', () => {
+    for (const country of ['CL', null]) {
+      const source = aSource({ country, lastRun: aRun({ found: 9 }) });
+      expect(textsOf(source, jobs(2, 1))[1]).toEqual([
+        '9 publicadas',
+        '2 de software, en español y remotas',
+      ]);
+    }
+  });
 });

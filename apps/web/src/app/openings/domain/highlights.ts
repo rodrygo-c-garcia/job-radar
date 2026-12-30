@@ -1,3 +1,4 @@
+import { HOME } from '../../shared/domain/countries';
 import { SCORE_RULES } from '../../shared/domain/score-rules';
 import { closingOf, daysToClose } from './dates';
 import { sortJobs } from './groups';
@@ -41,6 +42,16 @@ export interface Greeting {
   note: string;
   /** To the group that has them. Null without any. */
   link: { group: MatchLevel; text: string } | null;
+  /** To the ones of each side, when there are of both. */
+  places?: PlaceCount[];
+}
+
+/** How many of a side there are to apply to. */
+export interface PlaceCount {
+  /** The one of the URL. */
+  pais: 'bo' | 'otros';
+  count: number;
+  text: string;
 }
 
 /** What there is to do today, with the words of the groups of the list. */
@@ -48,8 +59,29 @@ export function greetingOf(jobs: readonly Job[], now: Date): Greeting {
   const { apply, try: lowest } = SCORE_RULES.minimums;
   const best = toDecide(jobs, 'apply', now).length;
   if (best > 0) {
+    const title = `Tenés ${best} ${best === 1 ? 'vacante' : 'vacantes'} para aplicar ya`;
+    const { here, abroad } = countSides(jobs, now);
+    if (here > 0 && abroad > 0) {
+      return {
+        title,
+        note: `Suman ${apply} puntos o más:`,
+        link: null,
+        places: [
+          {
+            pais: 'bo',
+            count: here,
+            text: `${here} ${here === 1 ? 'es' : 'son'} de Bolivia`,
+          },
+          {
+            pais: 'otros',
+            count: abroad,
+            text: `${abroad} ${abroad === 1 ? 'es remota' : 'son remotas'} de otros países`,
+          },
+        ],
+      };
+    }
     return {
-      title: `Tenés ${best} ${best === 1 ? 'vacante' : 'vacantes'} para aplicar ya`,
+      title,
       note:
         best === 1
           ? `Suma ${apply} puntos o más. Es la que mejor encaja con tu perfil.`
@@ -71,6 +103,29 @@ export function greetingOf(jobs: readonly Job[], now: Date): Greeting {
     note: nothingText(jobs.filter((job) => isToDecide(job, now))),
     link: null,
   };
+}
+
+/**
+ * The ones to apply to of each side, for the cover. Empty when none is of
+ * another country, because then there is nothing to tell apart.
+ */
+export function countByPlace(jobs: readonly Job[], now: Date): PlaceCount[] {
+  const { here, abroad } = countSides(jobs, now);
+  if (abroad === 0) return [];
+  const others: PlaceCount = {
+    pais: 'otros',
+    count: abroad,
+    text: `${abroad === 1 ? 'remota' : 'remotas'} de otros países`,
+  };
+  return here === 0
+    ? [others]
+    : [{ pais: 'bo', count: here, text: 'en Bolivia' }, others];
+}
+
+function countSides(jobs: readonly Job[], now: Date) {
+  const best = toDecide(jobs, 'apply', now);
+  const here = best.filter(({ opening }) => opening.country === HOME).length;
+  return { here, abroad: best.length - here };
 }
 
 function whichText(count: number): string {

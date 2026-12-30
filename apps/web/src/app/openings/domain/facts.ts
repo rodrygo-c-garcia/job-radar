@@ -1,6 +1,6 @@
 import { ageText, closingOf, foundText, isRecent, postedText } from './dates';
 import type { Opening, Workplace } from './opening';
-import { isShownAsRemote, placeText } from './place';
+import { abroadPlace, isShownAsRemote, placeText } from './place';
 
 /** `age` is `posted` without its exact date. */
 export type FactPart =
@@ -12,6 +12,8 @@ export interface Fact {
   text: string;
   /** It closes in a few days. */
   isUrgent: boolean;
+  /** The part of the text that says that it is not of Bolivia. */
+  abroad?: string;
   /** A word that stands out after the text. */
   tag?: string;
 }
@@ -37,12 +39,15 @@ function factOf(
   switch (part) {
     case 'company':
       return { kind: part, text: opening.company.trim(), isUrgent: false };
-    case 'place':
-      return {
+    case 'place': {
+      const abroad = abroadPlace(opening, workplace);
+      const fact: Fact = {
         kind: isShownAsRemote(opening, workplace) ? 'remote' : 'place',
-        text: placeText(opening, workplace),
+        text: abroad?.text ?? placeText(opening, workplace),
         isUrgent: false,
       };
+      return abroad ? { ...fact, abroad: abroad.name } : fact;
+    }
     case 'age':
       return postedFact(opening, ageText(opening, now), now);
     case 'posted':

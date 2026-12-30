@@ -19,15 +19,23 @@ import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
 import { hasClosed } from '../domain/dates';
 import type { RequirementStatus } from '../domain/explanation';
+import { fromBolivia } from '../domain/from-bolivia';
 import { LEVEL_NAMES } from '../domain/groups';
 import { isLongTitle, toNormalCase } from '../domain/normal-case';
 import { caseName, mostMissingFirst, statusText } from '../domain/requirements';
 import { scoreBar } from '../domain/score-bar';
+import { hostOf } from '../domain/site';
 import { JobFacts } from '../job-facts';
 import { MarkButtons } from '../marks/mark-buttons';
 import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
 import { ScoreBar } from './score-bar';
+
+const ANSWER_ICONS = {
+  yes: 'check',
+  unknown: 'question',
+  no: 'warning',
+} as const;
 
 const WHOLE_NUMBER = /^\d+$/;
 
@@ -113,13 +121,29 @@ export class OpeningDetail {
     }));
   });
 
+  /** Null for a job of Bolivia. */
+  protected readonly fromBolivia = computed(() => {
+    const job = this.loaded()?.job;
+    const answer = job && fromBolivia(job);
+    return answer
+      ? {
+          ...answer,
+          icon: ANSWER_ICONS[answer.kind],
+          host: hostOf(job.opening.url),
+        }
+      : null;
+  });
+
   protected readonly bar = computed(() => {
     const explanation = this.explanation();
     if (!explanation || explanation.groups.length === 0) return null;
-    return scoreBar(explanation.groups, explanation.brakes, {
+    const bar = scoreBar(explanation.groups, explanation.brakes, {
       location: this.job()?.opening.location ?? '',
       workplace: explanation.workplace,
+      acceptsBolivia: this.job()?.opening.acceptsBolivia ?? 'unknown',
     });
+    // The answer about Bolivia already has the words of the posting.
+    return this.fromBolivia() ? { ...bar, placeQuote: '' } : bar;
   });
 
   protected readonly requirements = computed(() =>
@@ -171,9 +195,4 @@ export class OpeningDetail {
       if (job) untracked(() => marks.see(job));
     });
   }
-}
-
-/** "trabajito.com.bo", or nothing when the address is not valid. */
-function hostOf(url: string): string {
-  return URL.parse(url)?.hostname.replace(/^www\./, '') ?? '';
 }

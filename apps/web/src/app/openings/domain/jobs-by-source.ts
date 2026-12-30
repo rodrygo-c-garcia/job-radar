@@ -54,3 +54,16 @@ export function jobsBySource(
     }),
   );
 }
+
+/** The jobs of several sites that fit him. One in two of them counts once. */
+export function countFitting(sites: readonly SourceJobs[]): number {
+  const known = new Set<number>();
+  let count = 0;
+  for (const job of sites.flatMap(({ fitting }) => fitting)) {
+    // Each site has it with its own posting, but it has the ids of all.
+    const ids = idsOf(job);
+    if (!ids.some((id) => known.has(id))) count++;
+    for (const id of ids) known.add(id);
+  }
+  return count;
+}

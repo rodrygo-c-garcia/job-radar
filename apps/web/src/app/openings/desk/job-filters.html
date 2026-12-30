@@ -2,23 +2,37 @@
   <app-icon name="search" />
   <input
     type="search"
-    placeholder="Buscá puesto o empresa"
+    placeholder="Puesto o empresa"
     aria-label="Buscar por puesto o empresa"
     autocomplete="off"
     [value]="written()"
     (input)="write($event)"
   />
-  <span class="place">
-    <select aria-label="Lugar" (change)="choosePlace($event)">
-      <option value="" [selected]="place() === null">Todo lugar</option>
-      @for (option of places; track option.value) {
-        <option [value]="option.value" [selected]="option.value === place()">
-          {{ option.name }}
-        </option>
-      }
-    </select>
-    <app-icon name="chevron-down" />
-  </span>
+  <div class="where">
+    <label for="donde">¿Dónde?</label>
+    <span class="chooser">
+      <select id="donde" (change)="chooseWhere($event)">
+        <!-- Only for a browser that lets the list have a look of its own. -->
+        <button type="button" tabindex="-1">{{ chosenName() }}</button>
+        @for (group of places(); track group.title) {
+          @if (group.title; as title) {
+            <optgroup [label]="title">
+              <ng-container
+                [ngTemplateOutlet]="options"
+                [ngTemplateOutletContext]="{ $implicit: group }"
+              />
+            </optgroup>
+          } @else {
+            <ng-container
+              [ngTemplateOutlet]="options"
+              [ngTemplateOutletContext]="{ $implicit: group }"
+            />
+          }
+        }
+      </select>
+      <app-icon name="chevron-down" />
+    </span>
+  </div>
 </div>
 <div class="pills" role="group" aria-label="Estado">
   @for (option of views(); track option.value) {
@@ -31,3 +45,19 @@
     </button>
   }
 </div>
+
+<!-- What is hidden is for who listens to it, and for a list without styles. -->
+<ng-template #options let-group>
+  @for (option of optionsOf(group); track option.id) {
+    <option [value]="option.id" [selected]="option.id === chosenId()">
+      <span class="name">{{ option.name }}</span><span class="visually-hidden"
+        >,&ngsp;</span
+      ><span class="count" [class.none]="option.count === 0">{{
+        option.count
+      }}</span
+      ><span class="visually-hidden"
+        >&ngsp;{{ option.count === 1 ? 'vacante' : 'vacantes' }}</span
+      >
+    </option>
+  }
+</ng-template>

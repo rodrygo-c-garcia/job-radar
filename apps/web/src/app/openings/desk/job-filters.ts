@@ -1,35 +1,48 @@
+import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   input,
   linkedSignal,
   output,
 } from '@angular/core';
 import { Icon } from '../../shared/icon';
-import type { CountedView } from '../domain/filters';
+import {
+  type CountedView,
+  type FilterChange,
+  viewAddress,
+  whereAddress,
+} from '../domain/filters';
 import type { View } from '../domain/mark';
-import { type Place, PLACES } from '../domain/place';
-
-/** The names of the filters in the URL. An empty one is not there. */
-export type FilterChange = Partial<Record<'q' | 'lugar' | 'ver', string>>;
+import { type Where, whereKey, whereName } from '../domain/where';
+import type { WhereGroup, WhereOption } from '../domain/where-options';
 
 @Component({
   selector: 'app-job-filters',
-  imports: [Icon],
+  imports: [Icon, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './job-filters.html',
   styleUrl: './job-filters.css',
 })
 export class JobFilters {
   readonly text = input.required<string>();
-  readonly place = input.required<Place | null>();
+  readonly where = input.required<Where>();
+  /** What the user can choose now. */
+  readonly places = input.required<WhereGroup[]>();
   readonly view = input.required<View>();
   readonly views = input.required<CountedView[]>();
   readonly changed = output<FilterChange>();
 
-  protected readonly places = PLACES;
+  protected readonly chosenId = computed(() => whereKey(this.where()));
+  protected readonly chosenName = computed(() => whereName(this.where()));
   /** Ahead of the URL while the user writes. */
   protected readonly written = linkedSignal(() => this.text());
+
+  /** With the type that a template loses. */
+  protected optionsOf(group: WhereGroup): WhereOption[] {
+    return group.options;
+  }
 
   protected write(event: Event): void {
     const { value } = event.target as HTMLInputElement;
@@ -37,13 +50,15 @@ export class JobFilters {
     this.changed.emit({ q: value });
   }
 
-  protected choosePlace(event: Event): void {
-    this.changed.emit({ lugar: (event.target as HTMLSelectElement).value });
+  protected chooseWhere(event: Event): void {
+    const { value } = event.target as HTMLSelectElement;
+    const chosen = this.places()
+      .flatMap(({ options }) => options)
+      .find(({ id }) => id === value);
+    if (chosen) this.changed.emit(whereAddress(chosen.where));
   }
 
-  protected chooseView({ value }: CountedView): void {
-    // The default one stays out of the URL.
-    const isDefault = value === this.views()[0]?.value;
-    this.changed.emit({ ver: isDefault ? '' : value });
+  protected chooseView(view: View): void {
+    this.changed.emit({ ver: viewAddress(view) });
   }
 }

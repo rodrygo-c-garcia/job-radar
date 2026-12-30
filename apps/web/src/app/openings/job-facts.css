@@ -40,6 +40,7 @@ p > span {
   /* The company can be long, and the place is what is left to read. */
   > :not(.company) {
     flex: none;
+    max-width: 92%;
   }
 }
 
@@ -54,6 +55,12 @@ app-icon {
   app-icon {
     color: var(--ink-soft);
   }
+}
+
+/* A bit stronger than a city of Bolivia. */
+.abroad {
+  color: var(--ink);
+  font-weight: 600;
 }
 
 /* As a tag, but small: what closes soon matters more. */

@@ -26,20 +26,28 @@
     />
   }
 
-  @if (cards(); as cards) {
-    <ul class="cards">
-      @for (card of cards; track card.source.id) {
-        <li class="enters" [style.--step]="$index">
-          <app-source-card
-            [source]="card.source"
-            [all]="sources.all() ?? []"
-            [now]="now()"
-            [jobs]="card.jobs"
-            [hasFailed]="published.hasFailed()"
-          />
-        </li>
-      }
-    </ul>
+  @if (sections(); as sections) {
+    @for (section of sections; track section.id) {
+      <section [attr.aria-labelledby]="'sitios-' + section.id">
+        <div class="section-head">
+          <h2 [id]="'sitios-' + section.id">{{ section.title }}</h2>
+          <p>{{ section.text }}</p>
+        </div>
+        <ul class="cards">
+          @for (card of section.cards; track card.source.id) {
+            <li class="enters" [style.--step]="$index">
+              <app-source-card
+                [source]="card.source"
+                [all]="sources.all() ?? []"
+                [now]="now()"
+                [jobs]="card.jobs"
+                [hasFailed]="published.hasFailed()"
+              />
+            </li>
+          }
+        </ul>
+      </section>
+    }
   } @else if (!sources.hasFailed()) {
     <p class="visually-hidden" role="status">Leyendo las fuentes…</p>
     <div class="cards appears-late" aria-hidden="true">

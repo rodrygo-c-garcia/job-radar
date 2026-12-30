@@ -75,7 +75,11 @@ export function sortJobs(jobs: readonly Job[], now: Date): Job[] {
  */
 export function limitsOf({ opening, match }: Job): string[] {
   if (!match) return [];
-  const job = { location: opening.location, workplace: match.workplace };
+  const job = {
+    location: opening.location,
+    workplace: match.workplace,
+    acceptsBolivia: opening.acceptsBolivia,
+  };
   return match.brakes.flatMap(({ name }) => brakeText(name, job) ?? []);
 }
 

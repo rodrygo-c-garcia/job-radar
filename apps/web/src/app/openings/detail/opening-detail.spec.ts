@@ -2,6 +2,7 @@ import { Title } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
 import {
+  abroad,
   aJob,
   anExplanation,
   anOpening,
@@ -175,6 +176,100 @@ describe('OpeningDetail', () => {
     ]);
   });
 
+  describe('the place of a job of another country', () => {
+    const GET_ON_BOARD = {
+      ...abroad(['CL']),
+      url: 'https://www.getonbrd.com/jobs/1',
+    };
+    const NOT_FROM_HERE = {
+      brakes: [{ name: 'not-from-here', limit: 45 }],
+      score: 45,
+      level: 'low' as const,
+    };
+    const asRemote = (said: string, evidence = '') => ({
+      workplace: { mode: 'remote', fromBolivia: said, evidence },
+    });
+
+    it('says yes with the words of the posting', async () => {
+      const { page, texts } = await openAnalyzed(
+        asRemote('yes', 'Podés vivir en <b>cualquier</b> país'),
+        GET_ON_BOARD,
+      );
+      expect(texts('app-job-facts')[0]).toContain('Chile , Remoto');
+      expect(texts('.from-bolivia')).toEqual([
+        '¿Aceptan a alguien de Bolivia? Sí, lo dice el aviso ' +
+          '“Podés vivir en &lt;b&gt;cualquier&lt;/b&gt; país” ' +
+          'Del aviso en getonbrd.com',
+      ]);
+      expect(page.querySelector('.from-bolivia')?.classList).toContain('yes');
+      // With the name of the site, as its terms ask.
+      expect(page.querySelector('.actions a')?.textContent).toContain(
+        'getonbrd.com',
+      );
+    });
+
+    it('believes the site and not the no of the AI', async () => {
+      const { page, texts } = await openAnalyzed(
+        { ...asRemote('no', 'Residencia en Chile'), ...NOT_FROM_HERE },
+        { ...GET_ON_BOARD, acceptsBolivia: 'yes' },
+      );
+      expect(texts('.from-bolivia')).toEqual([
+        '¿Aceptan a alguien de Bolivia? Sí, podés postular ' +
+          'Lo dice Get on Board.',
+      ]);
+      // Neither its words, nor its reason for a limit.
+      expect(page.textContent).not.toContain('Residencia en Chile');
+      expect(texts('.limit')).toEqual(['Tope 45']);
+    });
+
+    it('says to ask when it is not clear', async () => {
+      const { page, texts } = await openAnalyzed(
+        asRemote('unknown'),
+        GET_ON_BOARD,
+      );
+      expect(texts('.from-bolivia .answer')).toEqual([
+        'El aviso no lo aclara: preguntalo antes de postular',
+      ]);
+      expect(page.querySelector('blockquote')).toBeNull();
+    });
+
+    it('says no with its limit, and the words only once', async () => {
+      const { page, texts } = await openAnalyzed(
+        { ...asRemote('no', 'Residencia en Chile'), ...NOT_FROM_HERE },
+        GET_ON_BOARD,
+      );
+      expect(texts('.from-bolivia')).toEqual([
+        '¿Aceptan a alguien de Bolivia? No, piden vivir en Chile ' +
+          '“Residencia en Chile” Del aviso en getonbrd.com ' +
+          'Por eso el puntaje tiene un tope de 45 puntos.',
+      ]);
+      expect(texts('.limit')).toEqual([
+        'Tope 45: no se puede hacer desde Bolivia',
+      ]);
+      expect(page.textContent.match(/Residencia en Chile/g)).toHaveLength(1);
+    });
+
+    it('is not asked for one of Bolivia', async () => {
+      const { page } = await openAnalyzed(asRemote('yes', 'Remoto'));
+      expect(page.querySelector('.from-bolivia')).toBeNull();
+    });
+  });
+
+  it('says that the analysis is ours, for every job', async () => {
+    const { page, texts } = await openAnalyzed();
+    expect(texts('.ours')).toEqual([
+      'Análisis de Job Radar Lo hacemos con tu perfil. No es parte del aviso.',
+    ]);
+    const analysis = page.querySelector('[aria-labelledby=analisis]');
+    expect(document.getElementById('analisis')?.textContent).toBe(
+      'Análisis de Job Radar',
+    );
+    // All of it is inside, and the posting is not.
+    expect(analysis?.querySelector('.score')).not.toBeNull();
+    expect(analysis?.querySelector('.columns')).not.toBeNull();
+    expect(analysis?.querySelector('.actions')).toBeNull();
+  });
+
   it('is the same as always without the reading of the place', async () => {
     const { texts } = await openAnalyzed({ workplace: undefined });
     expect(texts('app-job-facts')[0]).toContain('Santa Cruz , Publicada');
@@ -311,6 +406,7 @@ describe('OpeningDetail', () => {
     expect(texts('h1')).toEqual(['Desarrollador Backend']);
     expect(texts('header .tag')).toEqual(['Sin analizar']);
     expect(texts('h2')[0]).toBe('La IA todavía no la leyó');
+    expect(texts('.ours')).toEqual([]);
     expect(texts('.description p')).toEqual(['Texto inventado.']);
     expect(page.querySelector('app-score-ring')).toBeNull();
     expect(texts('.actions a')).toHaveLength(1);

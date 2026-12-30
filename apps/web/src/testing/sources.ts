@@ -16,6 +16,7 @@ export function aSource(changes: Partial<Source> = {}): Source {
   return {
     id: 'inventada',
     name: 'empleos.example',
+    country: 'BO',
     enabled: true,
     lastRun: aRun(),
     failingSince: null,

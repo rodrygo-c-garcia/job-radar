@@ -7,11 +7,11 @@
 
 .search {
   display: flex;
-  flex: 1 1 400px;
+  flex: 1 1 560px;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  max-width: 560px;
+  max-width: 720px;
   min-height: 58px;
   padding: 5px 5px 5px 22px;
   border: 1px solid var(--edge);
@@ -39,10 +39,24 @@ input {
   }
 }
 
-.place {
+.where {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+
+  label {
+    color: var(--ink-soft);
+    font-weight: 500;
+  }
+}
+
+.chooser {
   position: relative;
   display: inline-flex;
   align-items: center;
+  min-width: 0;
 
   app-icon {
     --icon-size: 16px;
@@ -54,6 +68,7 @@ input {
 }
 
 select {
+  min-width: 0;
   min-height: 46px;
   padding: 0 42px 0 20px;
   border: 0;
@@ -63,6 +78,10 @@ select {
   font-weight: 600;
   cursor: pointer;
   appearance: none;
+
+  &:hover {
+    background: var(--cream);
+  }
 }
 
 option {
@@ -73,19 +92,133 @@ option {
 @media (width <= 760px) {
   .search {
     flex-basis: 100%;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 2px 8px;
     padding-left: 16px;
   }
 
-  .place app-icon {
-    right: 11px;
+  .where {
+    flex: 1 0 100%;
+  }
+
+  .chooser {
+    flex: 1;
   }
 
   select {
-    padding: 0 34px 0 14px;
+    width: 100%;
   }
 
   .pills {
     width: 100%;
+  }
+}
+
+/*
+ * The list with the look of the panel, in the browsers that can. The others
+ * have their own list, which says the same.
+ */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    display: flex;
+    align-items: center;
+
+    &::picker-icon {
+      display: none;
+    }
+
+    &::picker(select) {
+      position-area: block-end span-inline-start;
+      position-try: most-height flip-block;
+      max-block-size: stretch;
+      width: min(340px, 100vw - 28px);
+      margin-block: 12px;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 26px;
+      background: var(--card);
+      color: var(--ink);
+      box-shadow: var(--shadow);
+    }
+
+    &:open + app-icon {
+      rotate: 180deg;
+    }
+
+    /* Bolivia next to the others, under what is of both. */
+    @media (width > 760px) {
+      &:has(optgroup + optgroup)::picker(select) {
+        grid-template-columns: 1fr 1fr;
+        gap: 0 12px;
+        width: 620px;
+      }
+
+      /* Only open: a closed one has to stay out of the way of the keyboard. */
+      &:open:has(optgroup + optgroup)::picker(select) {
+        display: grid;
+      }
+    }
+
+    @media (width <= 760px) {
+      &::picker(select) {
+        width: calc(100vw - 28px);
+        /* So that the page does not move to show the chosen one. */
+        max-block-size: 50dvh;
+      }
+    }
+  }
+
+  optgroup {
+    padding-top: 8px;
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.25;
+
+    &:is(:hover, :focus) {
+      background: var(--cream);
+    }
+
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    &:checked {
+      font-weight: 650;
+    }
+
+    &::checkmark {
+      color: var(--on-mint);
+    }
+  }
+
+  .name {
+    flex: 1;
+  }
+
+  .count {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+
+    &.none {
+      color: var(--ink-soft);
+      font-weight: 400;
+    }
   }
 }

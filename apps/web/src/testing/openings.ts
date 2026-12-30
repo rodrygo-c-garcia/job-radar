@@ -16,6 +16,10 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     title: 'Desarrollador Backend',
     company: 'Empresa Inventada',
     location: 'Santa Cruz',
+    country: 'BO',
+    countries: ['BO'],
+    region: null,
+    acceptsBolivia: 'unknown',
     remote: false,
     url: 'https://www.empleos.example/aviso/1',
     postedAt: '2026-12-01T15:00:00.000Z',
@@ -26,6 +30,26 @@ export function anOpening(changes: Partial<Opening> = {}): Opening {
     status: 'open',
     ...changes,
   };
+}
+
+/** Of another country, which is remote. */
+export function abroad(
+  countries: string[],
+  changes: Partial<Opening> = {},
+): Partial<Opening> {
+  return {
+    location: 'Santiago',
+    country: countries[0] ?? '',
+    countries,
+    remote: true,
+    acceptedCities: [],
+    ...changes,
+  };
+}
+
+/** For all the region, of a company of that country. */
+export function forLatam(country: string): Partial<Opening> {
+  return abroad([country], { location: 'LATAM', region: 'latam' });
 }
 
 /** That many days ago, for the pages, which use the time of now. */

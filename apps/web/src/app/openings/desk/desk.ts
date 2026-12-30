@@ -4,11 +4,14 @@ import {
   Component,
   computed,
   DOCUMENT,
+  effect,
   inject,
   Injector,
   input,
+  signal,
+  untracked,
 } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Profile } from '../../profile/profile';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
@@ -17,7 +20,14 @@ import { NextRead } from '../../sources/next-read';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
 import { closingTag } from '../domain/dates';
-import { countViews, filterJobs } from '../domain/filters';
+import { emptyList } from '../domain/empty-list';
+import {
+  addressOf,
+  countViews,
+  type FilterChange,
+  filterJobs,
+  type Filters,
+} from '../domain/filters';
 import { groupJobs } from '../domain/groups';
 import {
   greetingOf,
@@ -25,16 +35,25 @@ import {
   pickFeatured,
 } from '../domain/highlights';
 import { isInView, isToDecide, readView } from '../domain/mark';
-import type { MatchLevel } from '../domain/opening';
 import { toNormalCase } from '../domain/normal-case';
-import { readPlace } from '../domain/place';
+import type { Place } from '../domain/place';
+import {
+  placeName,
+  readWhere,
+  type Where,
+  wrongCityText,
+} from '../domain/where';
+import { whereGroups } from '../domain/where-options';
 import { JobFacts } from '../job-facts';
 import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
 import { FeaturedJob } from './featured-job';
-import { type FilterChange, JobFilters } from './job-filters';
+import { JobFilters } from './job-filters';
 import { JobRow } from './job-row';
 import { Radar } from './radar';
+
+/** The id of the title of the list, for the links that go to it. */
+const LIST = 'todas';
 
 /** What to decide today, and then every job with its filters. */
 @Component({
@@ -59,6 +78,7 @@ import { Radar } from './radar';
 export class Desk {
   /** From the URL, as the user or a link wrote them. */
   readonly q = input<string>();
+  readonly pais = input<string>();
   readonly lugar = input<string>();
   readonly ver = input<string>();
 
@@ -72,11 +92,28 @@ export class Desk {
   private readonly profile = inject(Profile);
 
   protected readonly text = computed(() => this.q() ?? '');
-  protected readonly place = computed(() => readPlace(this.lugar()));
+  private readonly asked = computed(() => readWhere(this.pais(), this.lugar()));
   protected readonly view = computed(() => readView(this.ver()));
-  protected readonly isFiltered = computed(
-    () => this.text().trim() !== '' || this.place() !== null,
+  private readonly filters = computed((): Filters => ({
+    text: this.text(),
+    where: this.asked().where,
+    view: this.view(),
+  }));
+
+  /** A city of the URL that was not of its country. Null when he moves on. */
+  private readonly wrongCity = signal<{ city: Place; where: Where } | null>(
+    null,
   );
+  protected readonly notice = computed(() => {
+    const wrong = this.wrongCity();
+    return (
+      wrong && {
+        text: wrongCityText(wrong.city, wrong.where),
+        link: `Ver ${placeName(wrong.city)}`,
+        change: { pais: 'bo', lugar: wrong.city },
+      }
+    );
+  });
 
   protected readonly hello = computed(() => {
     const name = this.profile.displayName();
@@ -107,20 +144,64 @@ export class Desk {
 
   protected readonly filtered = computed(() => {
     const { jobs, now } = this.today() ?? { jobs: [], now: new Date() };
-    const passing = filterJobs(jobs, {
-      text: this.text(),
-      place: this.place(),
-    });
-    const visible = passing.filter((job) => isInView(job, this.view(), now));
+    const filters = this.filters();
+    const passing = filterJobs(jobs, filters);
+    const visible = passing.filter((job) => isInView(job, filters.view, now));
     return {
+      where: filters.where,
+      places: whereGroups(jobs, filters, now),
       views: countViews(passing, now),
       groups: groupJobs(visible, now),
       count: visible.length,
     };
   });
 
+  /** Why nothing passes. Null when something does, or when there is nothing. */
+  protected readonly empty = computed(() => {
+    const today = this.today();
+    if (!today || today.jobs.length === 0 || this.filtered().count > 0) {
+      return null;
+    }
+    const filters = this.filters();
+    const { title, why, ways } = emptyList(today.jobs, filters, today.now);
+    return {
+      title,
+      why,
+      isUpToDate: Object.values(addressOf(filters)).every((one) => !one.trim()),
+      ways: ways.map((way) => ({
+        text: way.text,
+        change: addressOf(way.filters),
+      })),
+    };
+  });
+
   constructor() {
     this.refresh();
+
+    // The country wins, and the URL says what is there to see.
+    effect(() => {
+      const { where, isWrong, city } = this.asked();
+      untracked(() => {
+        if (isWrong) {
+          this.wrongCity.set(city && { city, where });
+          void this.filterBy({ pais: where.country ?? '', lugar: '' }, true);
+        } else if (this.wrongCity()?.where.country !== where.country) {
+          this.wrongCity.set(null);
+        }
+      });
+    });
+
+    if (inject(ActivatedRoute).snapshot.fragment === LIST) this.arriveAtList();
+  }
+
+  /** From a link of another page, once the list is there. */
+  private arriveAtList(): void {
+    const arrival = effect(() => {
+      if (!this.today()) return;
+      arrival.destroy();
+      // Without it in the URL, going back returns to where he was.
+      void untracked(() => this.filterBy({}, true)).then(() => this.goTo(LIST));
+    });
   }
 
   protected refresh(): void {
@@ -134,15 +215,25 @@ export class Desk {
     this.profile.refresh();
   }
 
-  /** The filters can hide the group, so they go away first. */
-  protected async goToGroup(event: Event, name: MatchLevel): Promise<void> {
+  /** The other filters can hide what it goes to, so they go away first. */
+  protected async goToList(event: Event, id: string, pais = ''): Promise<void> {
     event.preventDefault();
-    await this.filterBy({ q: '', lugar: '', ver: '' });
+    await this.filterBy({ q: '', pais, lugar: '', ver: '' });
+    this.goTo(id);
+  }
+
+  /** From a button that goes away with what it changes. */
+  protected async leaveTo(change: FilterChange): Promise<void> {
+    await this.filterBy(change);
+    this.goTo(LIST, false);
+  }
+
+  private goTo(id: string, isFar = true): void {
     afterNextRender(
       {
         write: () => {
-          const heading = this.document.getElementById(`grupo-${name}`);
-          heading?.scrollIntoView();
+          const heading = this.document.getElementById(id);
+          if (isFar) heading?.scrollIntoView();
           heading?.focus({ preventScroll: true });
         },
       },
@@ -150,14 +241,17 @@ export class Desk {
     );
   }
 
-  protected filterBy(change: FilterChange): Promise<boolean> {
+  protected filterBy(
+    change: FilterChange,
+    // Going back would undo a search letter by letter.
+    replaceUrl = Object.keys(change).join() === 'q',
+  ): Promise<boolean> {
     return this.router.navigate([], {
       queryParams: Object.fromEntries(
         Object.entries(change).map(([name, value]) => [name, value || null]),
       ),
       queryParamsHandling: 'merge',
-      // Going back would undo a search letter by letter.
-      replaceUrl: 'q' in change,
+      replaceUrl,
     });
   }
 }

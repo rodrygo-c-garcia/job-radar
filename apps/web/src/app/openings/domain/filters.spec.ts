@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { aJob } from '../../../testing/openings';
-import { countViews, filterJobs } from './filters';
+import { abroad, aJob } from '../../../testing/openings';
+import { addressOf, countViews, filterJobs } from './filters';
+import { readView } from './mark';
+import { ANYWHERE, readWhere } from './where';
 
 const now = new Date('2026-12-26T19:00:00.000Z');
 
@@ -14,8 +16,8 @@ describe('filterJobs', () => {
     }),
     aJob(3, null, { title: 'Analista', company: 'Compañía del Valle' }),
   ];
-  const idsOf = (text: string, place: 'cochabamba' | null = null) =>
-    filterJobs(jobs, { text, place }).map(({ opening }) => opening.id);
+  const idsOf = (text: string, where = ANYWHERE) =>
+    filterJobs(jobs, { text, where }).map(({ opening }) => opening.id);
 
   it('lets everything pass without filters', () => {
     expect(idsOf('')).toEqual([1, 2, 3]);
@@ -36,8 +38,33 @@ describe('filterJobs', () => {
   });
 
   it('joins the text with the place', () => {
-    expect(idsOf('', 'cochabamba')).toEqual([2]);
-    expect(idsOf('analista', 'cochabamba')).toEqual([]);
+    const { where } = readWhere('', 'cochabamba');
+    expect(idsOf('', where)).toEqual([2]);
+    expect(idsOf('analista', where)).toEqual([]);
+  });
+
+  it('joins the text with the country', () => {
+    const chilean = aJob(4, 80, { ...abroad(['CL']), title: 'Java' });
+    const { where } = readWhere('cl', '');
+    const all = [...jobs, chilean];
+    expect(filterJobs(all, { text: 'java', where })).toEqual([chilean]);
+  });
+});
+
+describe('addressOf', () => {
+  it.each([
+    ['', '', ''],
+    ['', 'remoto', ''],
+    ['bo', 'santa-cruz', 'postuladas'],
+    ['cl', '', 'todas'],
+  ])('is what was read: pais=%s, lugar=%s, ver=%s', (pais, lugar, ver) => {
+    const { where } = readWhere(pais, lugar);
+    expect(addressOf({ text: 'java', where, view: readView(ver) })).toEqual({
+      q: 'java',
+      pais,
+      lugar,
+      ver,
+    });
   });
 });
 

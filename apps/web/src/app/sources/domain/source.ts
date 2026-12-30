@@ -13,6 +13,8 @@ export interface SourceRun {
 export interface Source {
   id: string;
   name: string;
+  /** ISO code. Null for a site of several countries. */
+  country: string | null;
   /** The page of its jobs, when it is not `https://<name>`. */
   url?: string;
   enabled: boolean;

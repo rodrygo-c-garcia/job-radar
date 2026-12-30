@@ -29,8 +29,10 @@ const FACT_ICONS: Record<Fact['kind'], IconName> = {
       @for (fact of facts(); track fact.kind) {
         <span [class]="fact.kind" [class.urgent]="fact.isUrgent">
           <app-icon [name]="icons[fact.kind]" />
-          <span
-            >{{ fact.text }}
+          <span>
+            @for (part of partsOf(fact); track $index) {
+              <span [class.abroad]="part === fact.abroad">{{ part }}</span>
+            }
             @if (fact.tag || !$last) {
               <span class="visually-hidden">, </span>
             }
@@ -57,6 +59,14 @@ export class JobFacts {
 
   /** What does not fit is cut, so that several of them look the same. */
   readonly isOneLine = input(false);
+
+  /** The text, with the country of a job of another one apart. */
+  protected partsOf({ text, abroad }: Fact): string[] {
+    if (!abroad) return [text];
+    const start = text.indexOf(abroad);
+    const end = start + abroad.length;
+    return [text.slice(0, start), abroad, text.slice(end)].filter(Boolean);
+  }
 
   protected readonly icons = FACT_ICONS;
   protected readonly facts = computed(() => {

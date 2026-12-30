@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { isInPlace, isRemote, placeText, PLACES, readPlace } from './place';
+import { abroad, anOpening, forLatam } from '../../../testing/openings';
+import {
+  abroadPlace,
+  isInPlace,
+  isRemote,
+  placeText,
+  PLACES,
+  readPlace,
+} from './place';
+import type { Opening } from './opening';
 
 /** As the API gives it, with the main cities that it belongs to. */
 const at = (
@@ -99,5 +108,52 @@ describe('placeText', () => {
     expect(placeText(opening, { mode, fromBolivia: 'yes', evidence: '' })).toBe(
       text,
     );
+  });
+});
+
+describe('abroadPlace', () => {
+  const placeOf = (opening: Partial<Opening>, mode?: string) =>
+    abroadPlace(
+      anOpening(opening),
+      mode ? { mode, fromBolivia: 'yes', evidence: '' } : null,
+    );
+
+  it('leaves the ones of Bolivia as they are', () => {
+    expect(placeOf({})).toBeNull();
+    expect(placeOf({ ...forLatam('BO') })).toBeNull();
+  });
+
+  it.each<[Partial<Opening>, string | undefined, string, string]>([
+    [abroad(['CL']), undefined, 'Chile, Remoto', 'Chile'],
+    [abroad(['UY']), 'remote', 'Uruguay, Remoto', 'Uruguay'],
+    [abroad(['CL']), 'hybrid', 'Chile, Híbrido', 'Chile'],
+    // The main country goes first, although the API has them by their code.
+    [
+      abroad(['CL', 'PE'], { country: 'PE', region: 'latam' }),
+      undefined,
+      'Perú y Chile, Remoto',
+      'Perú y Chile',
+    ],
+    [forLatam('MX'), undefined, 'Remoto LATAM', 'LATAM'],
+    [forLatam('MX'), 'hybrid', 'LATAM, Híbrido', 'LATAM'],
+    // Too many to name.
+    [
+      abroad(['CL', 'CO', 'PE'], { region: 'latam' }),
+      undefined,
+      'Remoto LATAM',
+      'LATAM',
+    ],
+    [
+      abroad(['CL'], { remote: false, acceptedPlace: false }),
+      undefined,
+      'Chile',
+      'Chile',
+    ],
+  ])('%j with the mode %s reads "%s"', (opening, mode, text, name) => {
+    expect(placeOf(opening, mode)).toEqual({ text, name });
+  });
+
+  it('has the published words of a country that nobody knows', () => {
+    expect(placeOf(abroad(['ZZ']))).toBeNull();
   });
 });
