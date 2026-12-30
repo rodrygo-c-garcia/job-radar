@@ -106,7 +106,7 @@ describe('Desk', () => {
     expect(texts('dialog h2')).toEqual(['Qué significa el puntaje']);
     expect(texts('dialog .zones li')).toEqual([
       '0 a 49 Sin aviso Te falta algo importante de lo que piden. ' +
-        'No te avisa. Está en “Guardadas sin avisarte”.',
+        'No te avisa. Está en “Guardadas sin avisarte” si tiene 35 o más.',
       '50 a 74 Podés intentar Cumplís una parte. ' +
         'Mirá qué te falta antes de postular. ' +
         'Te avisa por Telegram. Está en la lista con ese nombre.',
@@ -329,6 +329,22 @@ describe('Desk', () => {
     ]);
     // The country stands out, and a city of Bolivia does not.
     expect(texts('.rows .abroad')).toEqual(['Chile', 'Chile y Perú', 'LATAM']);
+  });
+
+  it('does not show what is of no use, and says how many', async () => {
+    const { answerList, page, texts } = await openPanel('/vacantes?ver=todas');
+    const seen = { status: 'seen' } as const;
+    await answerList([
+      aJob(1, 90),
+      aJob(2, 34),
+      aJob(3, 10, forLatam('CL'), seen),
+      aJob(4, 10, {}, { status: 'applied' }),
+    ]);
+    expect(texts('.rows h4')).toEqual(['Vacante 1', 'Vacante 4']);
+    expect(offered(page)).not.toContain('Chile, 1 vacante');
+    expect(texts('.not-shown')).toEqual([
+      'No te mostramos 2 vacantes: tienen menos de 35 puntos o no las podés hacer desde Bolivia.',
+    ]);
   });
 
   it('keeps a closed one that was decided, also without analysis', async () => {

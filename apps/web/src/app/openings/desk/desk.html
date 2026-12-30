@@ -194,6 +194,9 @@
           }
         </div>
       }
+      @if (today.notShown; as notShown) {
+        <p class="not-shown">{{ notShown }}</p>
+      }
     </section>
   } @else if (!list.hasFailed()) {
     <p class="visually-hidden" role="status">Leyendo las vacantes…</p>

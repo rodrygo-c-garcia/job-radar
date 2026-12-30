@@ -13,6 +13,7 @@ import {
   seeAllText,
 } from '../openings/domain/highlights';
 import { radarDots } from '../openings/domain/radar';
+import { splitShown } from '../openings/domain/shown';
 import { Profile } from '../profile/profile';
 import { Icon } from '../shared/icon';
 import { RadarScreen } from '../shared/radar-screen';
@@ -51,7 +52,10 @@ export class Cover {
   protected readonly today = computed(() => {
     const reading = this.open.last();
     if (!reading) return null;
-    const jobs = this.marks.apply(reading.value);
+    const { shown: jobs } = splitShown(
+      this.marks.apply(reading.value),
+      reading.at,
+    );
     return {
       dots: radarDots(jobs, reading.at),
       seeAll: seeAllText(jobs, reading.at),

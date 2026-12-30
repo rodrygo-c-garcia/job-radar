@@ -210,6 +210,11 @@ h1 {
 }
 
 /* What is not as he asked for, and the way back. */
+.not-shown {
+  margin: 28px 6px 0;
+  color: var(--ink-soft);
+}
+
 .changed {
   display: flex;
   flex-wrap: wrap;

@@ -6,7 +6,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { SCORE_RULES } from '../../shared/domain/score-rules';
+import { MINIMUM_SHOWN, SCORE_RULES } from '../../shared/domain/score-rules';
 import { LEVEL_NAMES, listTitle } from '../domain/groups';
 import type { MatchLevel } from '../domain/opening';
 import { GROUP_NAMES, GROUP_WORDS, toneOf } from '../domain/score-groups';
@@ -53,6 +53,7 @@ export class ScoreHelp {
     /** The next one starts where this one ends. */
     width: (zone.to === 100 ? 100 : zone.to + 1) - zone.from,
   }));
+  protected readonly minimumShown = MINIMUM_SHOWN;
   protected readonly limits = [0, minimums.try, minimums.apply, 100];
 
   protected readonly groups = GROUP_NAMES.map((name) => ({
