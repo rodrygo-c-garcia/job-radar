@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { aJob, aPosting } from '../../testing/openings';
+import { aJob, aPosting, aTwin } from '../../testing/openings';
 import { DOWN, openPanel } from '../../testing/panel';
 import { aRun, aSource } from '../../testing/sources';
 import { Toaster } from '../core/toaster';
@@ -179,6 +179,58 @@ describe('SourcesPage', () => {
     });
   });
 
+  describe('the countries', () => {
+    it('are in two sections, each one in its order', async () => {
+      const { answerJobs, answerSources, page, texts } =
+        await openPanel('/fuentes');
+      const site = (id: string, country: string | null) =>
+        aSource({ id, name: `${id}.example`, country });
+      await answerSources([
+        site('chile', 'CL'),
+        site('bolivia', 'BO'),
+        site('varios', null),
+        site('otro', 'BO'),
+      ]);
+      expect(texts('.section-head')).toEqual([
+        'De Bolivia 2 sitios',
+        'De otros países 2 sitios',
+      ]);
+      await answerJobs(
+        [aPosting(1, 'otro'), aPosting(2, 'varios'), aPosting(3, 'chile')],
+        [
+          aJob(1, 90),
+          // In the two sites of its section.
+          aJob(2, 80, {}, { sameJob: [aTwin(3)] }),
+        ],
+      );
+      expect(texts('.section-head')).toEqual([
+        'De Bolivia 2 sitios, 1 vacante encaja con tu CV',
+        'De otros países 2 sitios, 1 vacante encaja con tu CV',
+      ]);
+      const sections = [...page.querySelectorAll('section')];
+      expect(
+        sections.map((section) =>
+          [...section.querySelectorAll('h3 .site')].map((one) =>
+            one.textContent.trim(),
+          ),
+        ),
+      ).toEqual([
+        ['otro', 'bolivia'],
+        ['chile', 'varios'],
+      ]);
+      expect(texts('.from')).toEqual(['Chile', 'Varios países']);
+      expect(texts('.path li')).toContain(
+        '1 de software, en español y remotas',
+      );
+    });
+
+    it('have no section without sites', async () => {
+      const { answerSources, texts } = await openPanel('/fuentes');
+      await answerSources([aSource()]);
+      expect(texts('h2')).toEqual(['De Bolivia']);
+    });
+  });
+
   describe('the order of the sites', () => {
     const list = [
       aSource({ id: 'none', name: 'none', url: 'https://a.example' }),
@@ -206,13 +258,13 @@ describe('SourcesPage', () => {
 
     it('has first what matters most', async () => {
       const { texts } = await openList();
-      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off']);
+      expect(texts('h3 .site')).toEqual(['down', 'fits', 'none', 'off']);
     });
 
     it('does not take a card away from who uses it', async () => {
       const { answerSources, api, click, settle, texts } = await openList();
       await click('[aria-label="Leer fits"]');
-      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off']);
+      expect(texts('h3 .site')).toEqual(['down', 'fits', 'none', 'off']);
       api.expectOne('/api/sources/fits').flush({ enabled: false });
       await settle();
       // It ends well, and another one is new.
@@ -224,7 +276,7 @@ describe('SourcesPage', () => {
           enabled: one.id !== 'fits',
         })),
       ]);
-      expect(texts('h2 .site')).toEqual(['down', 'fits', 'none', 'off', 'new']);
+      expect(texts('h3 .site')).toEqual(['down', 'fits', 'none', 'off', 'new']);
     });
 
     it('is the one of now in the next visit', async () => {
@@ -233,14 +285,14 @@ describe('SourcesPage', () => {
       await go('/fuentes');
       await answerSources(list.map((one) => ({ ...one, failingSince: null })));
       await answerJobs([aPosting(1, 'none')], [aJob(1, 90)]);
-      expect(texts('h2 .site')).toEqual(['none', 'fits', 'down', 'off']);
+      expect(texts('h3 .site')).toEqual(['none', 'fits', 'down', 'off']);
     });
   });
 
   it('opens each site in another tab, also when it is off', async () => {
     const { answerSources, page } = await openPanel('/fuentes');
     await answerSources([aSource({ name: 'uno.example', enabled: false })]);
-    const link = page.querySelector<HTMLAnchorElement>('h2 a');
+    const link = page.querySelector<HTMLAnchorElement>('h3 a');
     expect(link?.href).toBe('https://uno.example/');
     expect(link?.target).toBe('_blank');
     expect(link?.rel).toBe('noopener');
@@ -254,7 +306,7 @@ describe('SourcesPage', () => {
     await answerSources([
       aSource({ name: 'uno.example', url: 'https://www.uno.example/empleos' }),
     ]);
-    const link = page.querySelector<HTMLAnchorElement>('h2 a');
+    const link = page.querySelector<HTMLAnchorElement>('h3 a');
     expect(link?.href).toBe('https://www.uno.example/empleos');
     expect(link?.textContent).toContain('uno');
     expect(link?.textContent).toContain('.example');
@@ -265,8 +317,8 @@ describe('SourcesPage', () => {
     await answerSources([
       aSource({ name: 'Inventada', url: 'https://www.jobs.example/inventada' }),
     ]);
-    expect(texts('h2 .site')).toEqual(['Inventada']);
-    expect(texts('h2 .domain')).toEqual(['jobs.example']);
+    expect(texts('h3 .site')).toEqual(['Inventada']);
+    expect(texts('h3 .domain')).toEqual(['jobs.example']);
   });
 
   it('has a building for a company, and a globe for a site of many', async () => {
@@ -275,12 +327,14 @@ describe('SourcesPage', () => {
       aSource({ id: 'evaluar:uno', name: 'uno.evaluar.com' }),
       aSource({ id: 'dos', name: 'dos.example' }),
       aSource({ id: 'trabajito', name: 'trabajito.com.bo' }),
+      aSource({ id: 'getonbrd', name: 'getonbrd.com' }),
     ]);
     const icons = [...page.querySelectorAll('.kind app-icon')].map(
       (icon) => icon.innerHTML,
     );
     expect(icons[1]).toBe(icons[0]);
     expect(icons[2]).not.toBe(icons[0]);
+    expect(icons[3]).toBe(icons[2]);
   });
 
   it('turns one off at once', async () => {

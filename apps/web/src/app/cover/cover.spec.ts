@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
-import { aJob } from '../../testing/openings';
+import { describe, expect, it, vi } from 'vitest';
+import { abroad, aJob, forLatam } from '../../testing/openings';
 import { DOWN, openPanel } from '../../testing/panel';
 import { aSource } from '../../testing/sources';
 import { Profile } from '../profile/profile';
@@ -64,6 +64,40 @@ describe('Cover', () => {
     expect(page.querySelector('.ways .circle-link')?.getAttribute('href')).toBe(
       '/vacantes',
     );
+  });
+
+  it('says how many are of other countries, and goes to their list', async () => {
+    const { answerList, answerOpen, click, find, page, settle, texts, url } =
+      await openPanel('/');
+    HTMLElement.prototype.scrollIntoView = () => {};
+    const jobs = [
+      aJob(1, 90),
+      aJob(2, 80, abroad(['CL'])),
+      aJob(3, 80, forLatam('PE')),
+    ];
+    await answerOpen(jobs);
+    expect(texts('.places a')).toEqual([
+      '1 en Bolivia',
+      '2 remotas de otros países',
+    ]);
+    expect(page.querySelector('.places a')?.getAttribute('href')).toBe(
+      '/vacantes?pais=bo#todas',
+    );
+    await click('.places a', 'otros países');
+    // The page of the list is loaded only now.
+    await vi.waitFor(() => find('app-desk'));
+    await settle();
+    await answerList(jobs);
+    // Without what took him to the list, to come back where he was.
+    expect(url()).toBe('/vacantes?pais=otros');
+    expect(texts('h4')).toEqual(['Vacante 2', 'Vacante 3']);
+    expect(document.activeElement).toBe(find('#todas'));
+  });
+
+  it('is as before without jobs of other countries', async () => {
+    const { answerOpen, page } = await openPanel('/');
+    await answerOpen([aJob(1, 90)]);
+    expect(page.querySelector('.places')).toBeNull();
   });
 
   it('asks only for the open jobs and the sources', async () => {

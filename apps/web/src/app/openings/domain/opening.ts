@@ -8,6 +8,14 @@ export interface Opening {
   title: string;
   company: string;
   location: string;
+  /** ISO code of the job, or of its company when nothing says one. */
+  country: string;
+  /** Every country where it is or can be done, with that one. */
+  countries: string[];
+  /** `latam` when it is remote for several countries. */
+  region: 'latam' | null;
+  /** What its site says as data, which goes before what the AI understands. */
+  acceptsBolivia: 'yes' | 'no' | 'unknown';
   remote: boolean;
   /** The original posting. */
   url: string;

@@ -13,6 +13,7 @@ import { injectNow } from '../core/now';
 import { Marks } from '../openings/data/marks';
 import { Openings } from '../openings/data/openings';
 import {
+  countFitting,
   jobsBySource,
   type SourceJobs,
 } from '../openings/domain/jobs-by-source';
@@ -20,6 +21,7 @@ import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import { Sources } from './data/sources';
 import { orderSources } from './domain/source-order';
+import { SECTIONS, sectionOf, sectionText } from './domain/source-sections';
 import { summaryText } from './domain/source-state';
 import { NextRead } from './next-read';
 import { SourceCard } from './source-card';
@@ -107,7 +109,7 @@ export class SourcesPage {
     },
   });
 
-  protected readonly cards = computed(() => {
+  private readonly cards = computed(() => {
     const all = this.sources.all();
     if (!all) return null;
     const jobs = this.jobs();
@@ -122,6 +124,18 @@ export class SourcesPage {
       source,
       jobs: jobs && (jobs.get(source.id) ?? NO_JOBS),
     }));
+  });
+
+  /** The ones of each side, without a side that has no sites. */
+  protected readonly sections = computed(() => {
+    const all = this.cards();
+    if (!all) return null;
+    return SECTIONS.map(({ id, title }) => {
+      const cards = all.filter(({ source }) => sectionOf(source) === id);
+      const known = cards.flatMap(({ jobs }) => jobs ?? []);
+      const fits = this.jobs() && countFitting(known);
+      return { id, title, cards, text: sectionText(cards.length, fits) };
+    }).filter(({ cards }) => cards.length > 0);
   });
 
   /** It changes when a site was read. */

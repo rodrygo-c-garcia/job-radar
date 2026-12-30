@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { aJob, aMatch } from '../../../testing/openings';
+import { abroad, aJob, aMatch, forLatam } from '../../../testing/openings';
 import {
+  countByPlace,
   greetingOf,
   pickClosingSoon,
   pickClosingToday,
@@ -162,6 +163,50 @@ describe('greetingOf', () => {
       aJob(2, 90, { status: 'closed' }),
     ];
     expect(greetingOf(jobs, now).link).toBeNull();
+  });
+});
+
+describe('the ones of other countries', () => {
+  const here = [aJob(1, 90), aJob(2, 80), aJob(3, 60)];
+  const chilean = aJob(4, 90, abroad(['CL']));
+
+  it('are apart in the greeting', () => {
+    expect(
+      greetingOf([...here, chilean, aJob(5, 80, forLatam('PE'))], now),
+    ).toEqual({
+      title: 'Tenés 4 vacantes para aplicar ya',
+      note: 'Suman 75 puntos o más:',
+      link: null,
+      places: [
+        { pais: 'bo', count: 2, text: '2 son de Bolivia' },
+        { pais: 'otros', count: 2, text: '2 son remotas de otros países' },
+      ],
+    });
+    expect(greetingOf([aJob(1, 90), chilean], now).places).toEqual([
+      { pais: 'bo', count: 1, text: '1 es de Bolivia' },
+      { pais: 'otros', count: 1, text: '1 es remota de otros países' },
+    ]);
+  });
+
+  it('change nothing when all are of one side', () => {
+    expect(greetingOf(here, now).link?.group).toBe('apply');
+    expect(greetingOf([chilean], now).link?.group).toBe('apply');
+    expect(greetingOf([chilean], now).places).toBeUndefined();
+  });
+
+  it('are apart in the cover, only when there are', () => {
+    expect(countByPlace([...here, chilean], now)).toEqual([
+      { pais: 'bo', count: 2, text: 'en Bolivia' },
+      { pais: 'otros', count: 1, text: 'remota de otros países' },
+    ]);
+    expect(countByPlace([chilean, aJob(5, 80, forLatam('PE'))], now)).toEqual([
+      { pais: 'otros', count: 2, text: 'remotas de otros países' },
+    ]);
+    expect(countByPlace(here, now)).toEqual([]);
+    // One that is not to apply to does not count.
+    expect(countByPlace([...here, aJob(6, 60, abroad(['CL']))], now)).toEqual(
+      [],
+    );
   });
 });
 

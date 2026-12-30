@@ -19,6 +19,29 @@
   }
 }
 
+section + section {
+  margin-top: 56px;
+}
+
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 20px;
+  margin: 0 6px 16px;
+
+  h2 {
+    font-size: 1.75rem;
+    line-height: 1.15;
+    letter-spacing: -0.005em;
+  }
+
+  p {
+    color: var(--ink-soft);
+  }
+}
+
 /*
  * The cards of a row are as tall as the tallest one, and a long address does not
  * make its column wider.

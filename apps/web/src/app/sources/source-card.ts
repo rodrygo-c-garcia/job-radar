@@ -16,6 +16,7 @@ import { whyNotNow } from './domain/manual-read';
 import { ownNextReadText } from './domain/read-times';
 import type { Source } from './domain/source';
 import { numbersOf } from './domain/source-numbers';
+import { countryText } from './domain/source-sections';
 import { sourceState, type StateKind } from './domain/source-state';
 
 const STATE_ICONS: Record<StateKind, IconName> = {
@@ -27,7 +28,7 @@ const STATE_ICONS: Record<StateKind, IconName> = {
 };
 
 /** The sites with jobs of many companies. Each other one is of a company. */
-const MANY_COMPANIES = ['trabajito'];
+const MANY_COMPANIES = ['trabajito', 'getonbrd'];
 
 /** The jobs that fit, until the user asks for the rest. */
 const FIRST_JOBS = 3;
@@ -77,6 +78,7 @@ export class SourceCard {
   protected readonly siteIcon = computed<IconName>(() =>
     MANY_COMPANIES.includes(this.source().id) ? 'globe' : 'building',
   );
+  protected readonly country = computed(() => countryText(this.source()));
   protected readonly state = computed(() => {
     const state = sourceState(this.source(), this.now());
     return { ...state, icon: STATE_ICONS[state.kind] };

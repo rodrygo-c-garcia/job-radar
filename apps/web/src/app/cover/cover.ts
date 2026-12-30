@@ -7,7 +7,11 @@ import {
 import { RouterLink } from '@angular/router';
 import { Marks } from '../openings/data/marks';
 import { Openings } from '../openings/data/openings';
-import { pickClosingToday, seeAllText } from '../openings/domain/highlights';
+import {
+  countByPlace,
+  pickClosingToday,
+  seeAllText,
+} from '../openings/domain/highlights';
 import { radarDots } from '../openings/domain/radar';
 import { Profile } from '../profile/profile';
 import { Icon } from '../shared/icon';
@@ -51,6 +55,7 @@ export class Cover {
     return {
       dots: radarDots(jobs, reading.at),
       seeAll: seeAllText(jobs, reading.at),
+      places: countByPlace(jobs, reading.at),
       closing: closingLink(
         pickClosingToday(jobs, reading.at).map(({ opening }) => opening.id),
       ),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { aJob, aPosting, aTwin } from '../../../testing/openings';
 import type { Job, ListedOpening } from './opening';
-import { jobsBySource } from './jobs-by-source';
+import { countFitting, jobsBySource } from './jobs-by-source';
 
 /** The 26th at 16:00 in Bolivia. */
 const now = new Date('2026-12-26T20:00:00.000Z');
@@ -85,5 +85,19 @@ describe('jobsBySource', () => {
   it('counts once an opening that two pages repeat', () => {
     const openings = [aPosting(1, 'a'), aPosting(1, 'a')];
     expect(countsOf(openings, [aJob(1, 90)])).toEqual({ a: [1, [[1, 90]]] });
+  });
+});
+
+describe('countFitting', () => {
+  it('counts once a job that two sites have', () => {
+    const openings = [aPosting(1, 'a'), aPosting(2, 'a'), aPosting(9, 'b')];
+    const twice = aJob(1, 80, {}, { sameJob: [aTwin(9)] });
+    const sites = jobsBySource(
+      { openings, fitting: [twice, aJob(2, 60)] },
+      now,
+    );
+    expect(countFitting([...sites.values()])).toBe(2);
+    expect(countFitting([...sites.values()].toReversed())).toBe(2);
+    expect(countFitting([])).toBe(0);
   });
 });

@@ -1,3 +1,4 @@
+import { HOME } from '../../shared/domain/countries';
 import type { Source } from './source';
 
 /** The open jobs of a site: of software in his places, and of those that fit. */
@@ -15,7 +16,7 @@ export interface SourceNumbers {
 
 /** `counts` is null when they are not known. */
 export function numbersOf(
-  { lastRun }: Source,
+  { country, lastRun }: Source,
   counts: JobCounts | null,
 ): SourceNumbers {
   // A read that went wrong counts nothing, which is not the same as zero.
@@ -38,7 +39,13 @@ export function numbersOf(
     headline: fits === 0 ? 'Ninguna para vos por ahora' : `${fits} ${label}`,
     steps: [
       ...published,
-      { count: counts.software, label: 'de software en tus lugares' },
+      {
+        count: counts.software,
+        label:
+          country === HOME
+            ? 'de software en tus lugares'
+            : 'de software, en español y remotas',
+      },
     ],
   };
 }

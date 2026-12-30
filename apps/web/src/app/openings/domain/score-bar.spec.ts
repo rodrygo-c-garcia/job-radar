@@ -21,7 +21,12 @@ const scoreBar = (
   groups: readonly ScoreGroup[],
   brakes: readonly Brake[],
   workplace: Workplace | null = null,
-) => barOf(groups, brakes, { location: 'LA PAZ', workplace });
+) =>
+  barOf(groups, brakes, {
+    location: 'LA PAZ',
+    workplace,
+    acceptsBolivia: 'unknown',
+  });
 
 const mainMissing = { name: 'main-technology-missing', limit: 45 };
 const aboveHim = { name: 'above-his-experience', limit: 60 };

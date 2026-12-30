@@ -25,6 +25,20 @@
         <span class="circle"><app-icon name="arrow-up-right" /></span>
       </a>
     }
+    @if (today()?.places; as places) {
+      @if (places.length > 0) {
+        <p class="places">
+          @for (place of places; track place.pais) {
+            <a
+              routerLink="/vacantes"
+              [queryParams]="{ pais: place.pais }"
+              fragment="todas"
+              ><b>{{ place.count }}</b> {{ place.text }}</a
+            >
+          }
+        </p>
+      }
+    }
   </div>
 
   <div class="foot" [class.known]="sites() || sources.lastRead()">

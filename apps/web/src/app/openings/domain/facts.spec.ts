@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { anOpening } from '../../../testing/openings';
+import { abroad, anOpening } from '../../../testing/openings';
 import { type FactPart, factsOf } from './facts';
 
 /** The 26th at 15:00 in Bolivia. */
@@ -99,6 +99,17 @@ describe('factsOf', () => {
     ]);
     expect(placeOf('remote')).toEqual([
       { kind: 'remote', text: 'Santa Cruz, Remoto', isUrgent: false },
+    ]);
+  });
+
+  it('has the country of a job of another one, which stands out', () => {
+    expect(factsOf(anOpening(abroad(['CL'])), ['place'], now)).toEqual([
+      {
+        kind: 'remote',
+        text: 'Chile, Remoto',
+        isUrgent: false,
+        abroad: 'Chile',
+      },
     ]);
   });
 

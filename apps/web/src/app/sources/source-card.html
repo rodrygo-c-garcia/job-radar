@@ -1,6 +1,6 @@
 <div class="top">
   <span class="kind"><app-icon [name]="siteIcon()" /></span>
-  <h2>
+  <h3>
     <a
       [href]="link()"
       target="_blank"
@@ -12,7 +12,7 @@
       /></span>
       <span class="domain">{{ address().domain }}</span>
     </a>
-  </h2>
+  </h3>
   <button
     class="switch"
     type="button"
@@ -23,6 +23,9 @@
   ></button>
 </div>
 
+@if (country(); as country) {
+  <p class="from"><app-icon name="pin" />{{ country }}</p>
+}
 <p class="state" [class]="state().kind">
   <app-icon [name]="state().icon" />
   {{ state().text }}
