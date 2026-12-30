@@ -57,6 +57,14 @@ describe('Cover', () => {
     );
   });
 
+  it('leaves the ones of no use out of the radar', async () => {
+    const { answerOpen, page } = await openPanel('/');
+    await answerOpen([aJob(1, 90), aJob(2, 34)]);
+    expect(page.querySelectorAll('app-radar-screen circle.dot')).toHaveLength(
+      1,
+    );
+  });
+
   it('goes to the desk when several close today', async () => {
     const { answerOpen, page, texts } = await openPanel('/');
     await answerOpen([aJob(1, 90, closesToday()), aJob(2, 50, closesToday())]);

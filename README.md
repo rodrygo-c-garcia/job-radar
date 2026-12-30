@@ -27,7 +27,7 @@ The AI does not decide the score. It reads each posting and gives its evidence, 
 2. Every opening is stored. Only the software ones in an accepted place go on.
 3. Gemini compares the posting with the profile: what is met, in part or missing, and why.
 4. The code turns that into points and applies the limits, such as too many years asked for.
-5. An opening with 50 points or more is sent to Telegram. The panel also shows the ones with less.
+5. An opening with 50 points or more is sent to Telegram. The panel also shows the ones from 35.
 
 ## Tech stack
 

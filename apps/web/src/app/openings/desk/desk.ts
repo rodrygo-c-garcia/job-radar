@@ -43,6 +43,7 @@ import {
   type Where,
   wrongCityText,
 } from '../domain/where';
+import { hiddenText, splitShown } from '../domain/shown';
 import { whereGroups } from '../domain/where-options';
 import { JobFacts } from '../job-facts';
 import { ScoreHelp } from '../score-help/score-help';
@@ -125,11 +126,15 @@ export class Desk {
     const reading = this.list.last();
     if (!reading) return null;
     const now = reading.at;
-    const jobs = this.marks.apply(reading.value);
+    const { shown: jobs, hidden } = splitShown(
+      this.marks.apply(reading.value),
+      now,
+    );
     const featured = pickFeatured(jobs, now);
     return {
       now,
       jobs,
+      notShown: hiddenText(hidden),
       featured,
       greeting: greetingOf(jobs, now),
       hasToDecide: jobs.some((job) => isToDecide(job, now)),
