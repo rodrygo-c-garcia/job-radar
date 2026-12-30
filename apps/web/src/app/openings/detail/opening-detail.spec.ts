@@ -249,6 +249,25 @@ describe('OpeningDetail', () => {
       expect(page.textContent.match(/Residencia en Chile/g)).toHaveLength(1);
     });
 
+    it('says no to an office abroad, whatever the score is', async () => {
+      const { texts } = await openAnalyzed(
+        {
+          score: 30,
+          level: 'low',
+          brakes: [],
+          workplace: {
+            mode: 'on-site',
+            fromBolivia: 'unknown',
+            evidence: 'Presencial en Santiago',
+          },
+        },
+        { ...GET_ON_BOARD, acceptsBolivia: 'yes' },
+      );
+      expect(texts('.from-bolivia .answer')).toEqual([
+        'No, pide ir a la oficina en Santiago',
+      ]);
+    });
+
     it('is not asked for one of Bolivia', async () => {
       const { page } = await openAnalyzed(asRemote('yes', 'Remoto'));
       expect(page.querySelector('.from-bolivia')).toBeNull();

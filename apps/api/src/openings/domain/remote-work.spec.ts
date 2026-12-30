@@ -43,6 +43,8 @@ describe('isRemoteWork', () => {
     'El trabajo no es remoto',
     'No es remoto',
     'Mode: Hybrid',
+    'Experience configuring remote mode in industrial controllers.',
+    'Testing the remote modality of the device',
     'Mode: not remote',
     'No ofrecemos trabajo remoto',
     'Sin opción de teletrabajo',

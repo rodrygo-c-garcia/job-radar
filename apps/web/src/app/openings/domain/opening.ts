@@ -12,7 +12,7 @@ export interface Opening {
   country: string;
   /** Every country where it is or can be done, with that one. */
   countries: string[];
-  /** `latam` when it is remote for several countries. */
+  /** `latam` when it is remote for several countries of the region. */
   region: 'latam' | null;
   /** What its site says as data, which goes before what the AI understands. */
   acceptsBolivia: 'yes' | 'no' | 'unknown';

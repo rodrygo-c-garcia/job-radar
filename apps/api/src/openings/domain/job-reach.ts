@@ -57,11 +57,12 @@ export function countriesOf(job: JobReach): string[] {
   return [...new Set([mainCountryOf(job), ...namedCountries(job)])].toSorted();
 }
 
-/** `latam` for a remote job of several countries or of all the region. */
+/** `latam` for a remote job of several countries of the region, or of all of it. */
 export function regionOf(job: JobReach): 'latam' | null {
   const isWidePlace = !job.acceptedFrom?.length && isWideRegion(job.location);
   const isWide = isWidePlace || !!job.acceptedFrom?.some(isWideArea);
-  const isForSeveral = isWide || new Set(namedCountries(job)).size > 1;
+  const inLatam = new Set(namedCountries(job).filter(isInLatam));
+  const isForSeveral = isWide || inLatam.size > 1;
   // Nobody goes to an office in all of "LATAM".
   const isRemote =
     saysRemote(job) || (isWidePlace && namesNoCity(job.location));

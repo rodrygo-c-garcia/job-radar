@@ -1,3 +1,4 @@
+import { findCountries } from '../../../openings/application/place-names.js';
 import type {
   CollectedOpening,
   JobSource,
@@ -69,6 +70,9 @@ export class RecruiteeSource implements JobSource {
   }
 }
 
+/** What the standard keeps for a country that is not known. */
+const UNKNOWN_COUNTRY = 'ZZ';
+
 /** Where a job is and who can take it, by the data of the site. */
 function reachOf(
   offer: RecruiteeOffer,
@@ -77,11 +81,12 @@ function reachOf(
   const codes = [
     ...new Set([
       country_code,
-      ...locations.flatMap(({ country_code: code }) => code ?? []),
+      ...locations.flatMap((place) => countryOf(place) ?? []),
     ]),
   ].toSorted();
   const isInBolivia = codes.includes('BO');
-  const isKnown = locations.every(({ country_code: code }) => code);
+  const isKnown =
+    locations.every(countryOf) && !codes.includes(UNKNOWN_COUNTRY);
   // An office is only for its countries, and in Bolivia its city decides.
   const saysWhoIsAccepted = remote ? isInBolivia : isKnown && !isInBolivia;
   return {
@@ -93,6 +98,15 @@ function reachOf(
     country: isInBolivia ? 'BO' : country_code,
     acceptedFrom: saysWhoIsAccepted ? codes : undefined,
   };
+}
+
+/** By its name when it has no code. Undefined for a place without a country. */
+function countryOf({
+  country,
+  country_code: code,
+}: RecruiteeOffer['locations'][number]): string | undefined {
+  if (code || !country?.trim()) return code ?? undefined;
+  return findCountries(country)[0] ?? UNKNOWN_COUNTRY;
 }
 
 function placesOf({ locations }: RecruiteeOffer): string {

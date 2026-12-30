@@ -97,6 +97,36 @@ describe('CollectSourceUseCase', () => {
     expect(openings.all()).toMatchObject([{ acceptedFrom }]);
   });
 
+  it('gives the topic of its category to a title without software', async () => {
+    const cloud = { title: 'Cloud Engineer', description: '' };
+    await collect(() => [
+      { ...collected('1'), ...cloud },
+      { ...collected('2'), ...cloud, category: 'development' },
+      { ...collected('3'), ...cloud, category: 'data' },
+    ]);
+    expect(openings.all().map(({ topic }) => topic)).toEqual([
+      'other',
+      'development',
+      'data',
+    ]);
+  });
+
+  it('does not take a remote mode of a machine for the one of the job', async () => {
+    const inLaPaz = { ...collected('1'), location: 'La Paz' };
+    await collect(() => [
+      {
+        ...inLaPaz,
+        description:
+          'Experience configuring remote mode in industrial controllers.',
+      },
+      { ...inLaPaz, externalId: '2', description: 'Mode: Remote' },
+    ]);
+    expect(openings.all()).toMatchObject([
+      { externalId: '1', acceptedPlace: false },
+      { externalId: '2', acceptedPlace: true },
+    ]);
+  });
+
   it('leaves out a job in English when its source needs Spanish', async () => {
     const description = 'You will work with the team and own the platform.';
     const foreign = { country: 'CL', remote: true, location: '', description };

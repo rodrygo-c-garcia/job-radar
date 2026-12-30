@@ -20,6 +20,7 @@ import {
 import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
 import { Sources } from './data/sources';
+import { isCountKnown } from './domain/source-numbers';
 import { orderSources } from './domain/source-order';
 import { SECTIONS, sectionOf, sectionText } from './domain/source-sections';
 import { summaryText } from './domain/source-state';
@@ -132,9 +133,13 @@ export class SourcesPage {
     if (!all) return null;
     return SECTIONS.map(({ id, title }) => {
       const cards = all.filter(({ source }) => sectionOf(source) === id);
-      const known = cards.flatMap(({ jobs }) => jobs ?? []);
-      const fits = this.jobs() && countFitting(known);
-      return { id, title, cards, text: sectionText(cards.length, fits) };
+      const fits = countFitting(cards.flatMap(({ jobs }) => jobs ?? []));
+      // One that is not known can have some, so there is no zero.
+      const isKnown =
+        fits > 0 ||
+        cards.every(({ source, jobs }) => jobs && isCountKnown(source, jobs));
+      const text = sectionText(cards.length, isKnown ? fits : null);
+      return { id, title, cards, text };
     }).filter(({ cards }) => cards.length > 0);
   });
 

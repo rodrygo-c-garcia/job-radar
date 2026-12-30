@@ -1,4 +1,3 @@
-import { HOME } from '../../shared/domain/countries';
 import type { Source } from './source';
 
 /** The open jobs of a site: of software in his places, and of those that fit. */
@@ -14,11 +13,23 @@ export interface SourceNumbers {
   steps: { count: number; label: string }[];
 }
 
+/**
+ * Whether the numbers of a site can be said. Nothing stored of one whose read
+ * went wrong does not mean that it has nothing.
+ */
+export function isCountKnown(
+  { lastRun }: Source,
+  { software }: Pick<JobCounts, 'software'>,
+): boolean {
+  return lastRun?.status === 'ok' || software > 0;
+}
+
 /** `counts` is null when they are not known. */
 export function numbersOf(
-  { country, lastRun }: Source,
+  source: Source,
   counts: JobCounts | null,
 ): SourceNumbers {
+  const { lastRun } = source;
   // A read that went wrong counts nothing, which is not the same as zero.
   const published =
     lastRun?.status === 'ok'
@@ -29,8 +40,7 @@ export function numbersOf(
           },
         ]
       : [];
-  // And nothing stored of such a site does not mean that it has nothing.
-  if (!counts || (published.length === 0 && counts.software === 0)) {
+  if (!counts || !isCountKnown(source, counts)) {
     return { headline: null, steps: published };
   }
   const { fits } = counts;
@@ -39,13 +49,7 @@ export function numbersOf(
     headline: fits === 0 ? 'Ninguna para vos por ahora' : `${fits} ${label}`,
     steps: [
       ...published,
-      {
-        count: counts.software,
-        label:
-          country === HOME
-            ? 'de software en tus lugares'
-            : 'de software, en español y remotas',
-      },
+      { count: counts.software, label: 'de software en tus lugares' },
     ],
   };
 }

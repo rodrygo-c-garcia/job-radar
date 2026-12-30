@@ -33,6 +33,9 @@ const JOB_WORDS = new Set(
   ).split(' '),
 );
 
+/** "Mode: Remote" is of the job, and the "remote mode" of a machine is not. */
+const LABEL_WORDS = new Set('mode modality'.split(' '));
+
 /** "Soporte remoto" describes a task or a thing, not the job. */
 const TASK_WORDS = new Set(
   (
@@ -102,7 +105,7 @@ function describesJob(
     isLabel ||
     subject === undefined ||
     JOB_WORDS.has(subject) ||
-    JOB_WORDS.has(next) ||
+    (JOB_WORDS.has(next) && !LABEL_WORDS.has(next)) ||
     FULLY_WORDS.has(before.at(-1) ?? '')
   );
 }

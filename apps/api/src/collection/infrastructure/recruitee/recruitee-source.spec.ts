@@ -3,7 +3,13 @@ import {
   FakeSite,
   readSourceFixture,
 } from '../../../../test/support/fake-site.js';
+import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
+import { InMemorySourceRuns } from '../../../../test/support/in-memory-source-runs.js';
+import { InMemorySourceSettings } from '../../../../test/support/in-memory-source-settings.js';
+import { CountOpenOpeningsUseCase } from '../../../openings/application/use-cases/count-open-openings.use-case.js';
+import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
 import { SourceReadError } from '../../application/ports/job-source.port.js';
+import { CollectSourceUseCase } from '../../application/use-cases/collect-source.use-case.js';
 import { RECRUITEE_COMPANIES } from './recruitee-companies.js';
 import { RecruiteeSource } from './recruitee-source.js';
 
@@ -101,6 +107,42 @@ describe('RecruiteeSource', () => {
       await read(remote, { country_code: 'PE', locations: [PERU, BOLIVIA] }),
     ).toMatchObject({ country: 'BO', acceptedFrom: ['BO', 'PE'] });
   });
+
+  it.each([
+    ['another country', 'Peru', ['BO', 'PE']],
+    // Its name says that there is another one, and not which one.
+    ['a country that nobody knows', 'Narnia', ['BO', 'ZZ']],
+  ])(
+    'is not only of Bolivia with %s without its code',
+    async (_case, country, accepted) => {
+      const unknown = { city: null, country, country_code: null };
+      const offer = {
+        ...remote,
+        country_code: 'BO',
+        description: 'You will work with the team and own the platform.',
+        requirements: '',
+      };
+      const locations = [BOLIVIA, unknown];
+      const offers = [
+        { ...offer, id: 1, locations },
+        { ...offer, id: 2, locations: [BOLIVIA] },
+      ];
+      site.answer(LIST, JSON.stringify({ offers }));
+      const openings = new InMemoryOpenings();
+      await new CollectSourceUseCase(
+        new RegisterOpeningsUseCase(openings),
+        new CountOpenOpeningsUseCase(openings),
+        new InMemorySourceRuns(),
+        new InMemorySourceSettings(),
+        () => new Date('2026-12-26T12:00:00Z'),
+      ).execute(source);
+      // In English, so only the one of Bolivia is for him.
+      expect(openings.all()).toMatchObject([
+        { country: 'BO', acceptedFrom: accepted, acceptedPlace: false },
+        { country: 'BO', acceptedFrom: ['BO'], acceptedPlace: true },
+      ]);
+    },
+  );
 
   it.each([
     ['hybrid', { hybrid: true, on_site: false }, 'Híbrido'],

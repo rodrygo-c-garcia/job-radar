@@ -81,6 +81,10 @@ it.each([
     { country: 'CL', remote: true, location: '', acceptedFrom: ['latam'] },
     { country: 'CL', countries: ['CL'], region: 'latam' },
   ],
+  [
+    { country: 'US', remote: true, location: '', acceptedFrom: ['US', 'CA'] },
+    { country: 'US', countries: ['CA', 'US'], region: null },
+  ],
   // The one of the job, and a city of the one of its company is not his.
   [
     {

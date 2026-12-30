@@ -30,12 +30,12 @@ Its `acceptedCities` are the main cities that its place belongs to, by the list 
 
 These fields say in which countries it is, and whether it can be done from here. There is no filter for them:
 
-| Field            | Content                                                                                                                                                                                                              |
-| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `country`        | The ISO code of the job, such as `CL`, or the one of its company when neither its source nor its place says one                                                                                                      |
-| `countries`      | The codes of every country where it is or can be done, in alphabetical order. `country` is always there, also in a job for all the region: `["CL", "PE"]`, or `["CL"]` for a company of Chile that accepts all LATAM |
-| `region`         | `latam` when it is remote for several countries, for all the region or for the world, and null otherwise. A job of a company of Bolivia can have it too                                                              |
-| `acceptsBolivia` | Whether its source says as data that it can be done from Bolivia: `yes`, `no`, or `unknown` when it does not say it. It goes before the `fromBolivia` of the analysis, which is what the AI understands              |
+| Field            | Content                                                                                                                                                                                                                                                                                 |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `country`        | The ISO code of the job, such as `CL`, or the one of its company when neither its source nor its place says one                                                                                                                                                                         |
+| `countries`      | The codes of every country where it is or can be done, in alphabetical order. `country` is always there, also in a job for all the region: `["CL", "PE"]`, or `["CL"]` for a company of Chile that accepts all LATAM. `ZZ` is a country that its source names and the API does not know |
+| `region`         | `latam` when it is remote for several countries of the region, for all of it or for the world, and null otherwise, as for the United States and Canada. A job of a company of Bolivia can have it too                                                                                   |
+| `acceptsBolivia` | Whether its source says as data that it can be done from Bolivia: `yes`, `no`, or `unknown` when it does not say it. It goes before the `fromBolivia` of the analysis, which is what the AI understands                                                                                 |
 
 The first three come from [what the source says as data](sources.md#accepted-places), or else from the words of the place. The openings of [the analyses](#read-the-analyses) have them too.
 

@@ -55,7 +55,7 @@ Two companies with jobs in several countries, each one a source without a countr
 
 **Join Ready** says as data whether a job is remote, hybrid or on site, and its places:
 
-- **The places of a remote job do not say who it accepts.** Many name Chile and Peru, and their text says "100% remoto LATAM". So the job passes in doubt, and the AI reads the places together with the text. Only when Bolivia is one of them, it is known that it accepts it. Its country is the first one that the site gives.
+- **The places of a remote job do not say who it accepts.** Many name Chile and Peru, and their text says "100% remoto LATAM". So the job passes in doubt, and the AI reads the places together with the text. Only when Bolivia is one of them, it is known that it accepts it. Its country is the first one that the site gives. A place without the code of its country has it by its name, and one that is not known counts as another country.
 - **A title can still leave it out,** as "QA Automation Engineer (México)", by [the rule of the places](#accepted-places).
 - **A hybrid or on site job is only for the countries of its places.** One in Bolivia follows the rule of the cities.
 - **The address where the candidates write,** which comes in each job, is never read.
@@ -94,7 +94,7 @@ Its terms, in the part of the public API (7.1, version 1.4 of December 2026), al
 | Cochabamba, Quillacollo, Sacaba, Tiquipaya, Colcapirhua and Vinto                                               | Yes     | Yes    | Yes    |
 | La Paz, El Alto and any other place, or one that is not said                                                    | No      | No     | Yes    |
 
-- **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
+- **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Mode: Remote" says it too, and the "remote mode" of a machine does not. "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
 - **A remote job of another country is left out** only when its place or title say so by themselves, as "Remote - Mexico" or "Bogotá, Colombia", and do not name Bolivia, LATAM, South America or the world too.
 - **What a source says as data goes first.** Some sites have the countries that a remote job accepts, or that it accepts all LATAM or the world. If Bolivia is not among them, the job is stored as not accepted, so it is never analyzed nor alerted, whatever its words say. If it is, a remote job passes without looking at its place. When the site does not say it, as in most of the sources, the other rules of this list decide.
 - **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina". Then the AI reads it, and [the score](scoring.md#how-an-opening-is-scored) of a job that cannot be done from here stays low: it is kept with its reason, without an alert.

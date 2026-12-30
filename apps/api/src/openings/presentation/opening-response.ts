@@ -36,7 +36,7 @@ export interface OpeningItem {
   country: string;
   /** Every country where it is or can be done, with that one. */
   countries: string[];
-  /** `latam` when it is remote for several countries. */
+  /** `latam` when it is remote for several countries of the region. */
   region: 'latam' | null;
   /** Whether the source says as data that it can be done from Bolivia. */
   acceptsBolivia: 'yes' | 'no' | 'unknown';
