@@ -101,6 +101,7 @@ const NO_CITY = new RegExp(
 
 const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const COUNTRIES = countryNames();
+const SPANISH_NAMES = new Intl.DisplayNames(['es'], { type: 'region' });
 
 /** Between the names of a place. "US-based" and "US/Eastern" are one word. */
 const SEPARATORS = /[,;|()–—]|\s[-/]\s|\s(?:y|o|and|or)\s/i;
@@ -125,6 +126,24 @@ const FILLERS =
 /** ISO 3166-1 alpha-2 codes of the countries that a text gives as a place. */
 export function findCountries(text: string): string[] {
   return partsOf(text).flatMap((part) => COUNTRIES.get(part) ?? []);
+}
+
+/** The same, without a country that says only when the job is done. */
+export function findPlaceCountries(text: string): string[] {
+  return hasAny(normalizeText(text), HOURS) ? [] : findCountries(text);
+}
+
+/** Whether a text has the name of a country, also inside another name. */
+export function namesCountry(text: string, code: string): boolean {
+  const names = [...COUNTRIES].flatMap(([name, one]) =>
+    one === code ? name : [],
+  );
+  return hasAny(normalizeText(text), names);
+}
+
+/** "Perú" for PE. A code without a name stays as it is. */
+export function countryInSpanish(code: string): string {
+  return SPANISH_NAMES.of(code) ?? code;
 }
 
 /** Whether a text gives as a place a country or a region without Bolivia. */
@@ -162,14 +181,16 @@ export function withoutOtherCountries(place: string): string {
 }
 
 function namesOtherCountry(text: string): boolean {
-  return (
-    !hasAny(normalizeText(text), HOURS) &&
-    findCountries(text).some((code) => code !== 'BO')
-  );
+  return findPlaceCountries(text).some((code) => code !== 'BO');
 }
 
 function namesBoliviaOrWider(text: string): boolean {
-  return hasAny(normalizeText(text), ['bolivia', ...WIDE_REGIONS]);
+  return hasAny(normalizeText(text), ['bolivia']) || namesWideRegion(text);
+}
+
+/** Whether a text names all the region of Bolivia or the world. */
+export function namesWideRegion(text: string): boolean {
+  return hasAny(normalizeText(text), WIDE_REGIONS);
 }
 
 /**
@@ -182,10 +203,7 @@ export function namesNoCity(place: string): boolean {
 
 /** Whether a place is all the region of Bolivia or the world, as "LATAM". */
 export function isWideRegion(place: string): boolean {
-  return (
-    hasAny(normalizeText(place), WIDE_REGIONS) &&
-    findCountries(place).length === 0
-  );
+  return namesWideRegion(place) && findCountries(place).length === 0;
 }
 
 /**

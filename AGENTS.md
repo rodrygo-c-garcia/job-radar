@@ -122,16 +122,16 @@ The modules:
 
 ### Data model
 
-| Table              | One row for each                                                         |
-| ------------------ | ------------------------------------------------------------------------ |
-| `job_opening`      | Opening of a source, with its text, dates, topic and place               |
-| `opening_mark`     | Opening that you marked, with the reason                                 |
-| `source_run`       | Read of a source, with its result and counts                             |
-| `source_setting`   | Source that you turned on or off                                         |
-| `discarded_title`  | Address of Trabajito that was left out by its words                      |
-| `job_analysis`     | Reading and score of an opening, for each version of profile and posting |
-| `analysis_attempt` | Request to Gemini, with its result and tokens                            |
-| `notification`     | Thing that was already told, so it is not told again                     |
+| Table              | One row for each                                                           |
+| ------------------ | -------------------------------------------------------------------------- |
+| `job_opening`      | Opening of a source, with its text, dates, topic, place and who it accepts |
+| `opening_mark`     | Opening that you marked, with the reason                                   |
+| `source_run`       | Read of a source, with its result and counts                               |
+| `source_setting`   | Source that you turned on or off                                           |
+| `discarded_title`  | Address of Trabajito that was left out by its words                        |
+| `job_analysis`     | Reading and score of an opening, for each version of profile and posting   |
+| `analysis_attempt` | Request to Gemini, with its result and tokens                              |
+| `notification`     | Thing that was already told, so it is not told again                       |
 
 An opening is unique by its source and its id there. The tables of one module have no foreign key to the ones of another.
 

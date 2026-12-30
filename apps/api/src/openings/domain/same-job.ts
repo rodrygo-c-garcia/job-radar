@@ -1,6 +1,6 @@
+import { regionOf, saysRemote } from './job-reach.js';
 import { normalizeText } from './normalize-text.js';
 import { findAcceptedCities } from './opening-place.js';
-import { isRemoteWork } from './remote-work.js';
 
 /** What it takes to compare an opening with another one. */
 export interface ComparableOpening {
@@ -13,6 +13,8 @@ export interface ComparableOpening {
   country: string;
   /** Remote flag of the source. */
   remote: boolean;
+  /** From where it can be done, when the source says it as data. */
+  acceptedFrom?: readonly string[];
   /** Whether it is in an accepted city or can be done remotely. */
   acceptedPlace: boolean;
 }
@@ -91,10 +93,17 @@ function companyOf({ company }: ComparableOpening): string {
 function isSamePlace(a: ComparableOpening, b: ComparableOpening): boolean {
   if (isRemote(a) && isRemote(b)) {
     // One for another country only is not the one that he can apply to.
-    return a.acceptedPlace === b.acceptedPlace;
+    return a.acceptedPlace === b.acceptedPlace && isSameReach(a, b);
   }
   // One with two cities can be another job than one with only the first.
   return isSameText(findAcceptedCities(a).join(), findAcceptedCities(b).join());
+}
+
+/** The same job in Chile and in Peru is two, unless it is for all the region. */
+function isSameReach(a: ComparableOpening, b: ComparableOpening): boolean {
+  return (
+    a.country === b.country || (regionOf(a) !== null && regionOf(b) !== null)
+  );
 }
 
 /**
@@ -103,7 +112,7 @@ function isSamePlace(a: ComparableOpening, b: ComparableOpening): boolean {
  */
 function isRemote(opening: ComparableOpening): boolean {
   return (
-    isRemoteWork({ ...opening, description: '' }) ||
+    saysRemote(opening) ||
     (opening.acceptedPlace && findAcceptedCities(opening).length === 0)
   );
 }

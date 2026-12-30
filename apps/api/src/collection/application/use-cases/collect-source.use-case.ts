@@ -140,6 +140,7 @@ function toPublished(opening: CollectedOpening): PublishedOpening {
     company: opening.company,
     location: opening.location,
     country: opening.country,
+    acceptedFrom: opening.acceptedFrom,
     remote: opening.remote,
     description: opening.description,
     postedAt: opening.postedAt,

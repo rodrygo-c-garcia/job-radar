@@ -10,6 +10,11 @@ export interface PublishedOpening {
   location: string;
   /** ISO 3166-1 alpha-2 code. */
   country: string;
+  /**
+   * From where a remote job can be done, only when the source says it as data:
+   * ISO codes, `latam` for all the region or `world`.
+   */
+  acceptedFrom?: string[];
   /** Remote flag of the source. */
   remote: boolean;
   description: string;

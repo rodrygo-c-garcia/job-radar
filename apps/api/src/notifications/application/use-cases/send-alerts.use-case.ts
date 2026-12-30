@@ -2,6 +2,8 @@ import type { FindMatchesUseCase } from '../../../analysis/application/use-cases
 import type { CollectSourcesUseCase } from '../../../collection/application/use-cases/collect-sources.use-case.js';
 import type { FindFirstOkRunsUseCase } from '../../../collection/application/use-cases/find-first-ok-runs.use-case.js';
 import type { FindSourceStatesUseCase } from '../../../collection/application/use-cases/find-source-states.use-case.js';
+import { foreignPlaceOf } from '../../../openings/application/job-reach.js';
+import type { ListedOpening } from '../../../openings/application/ports/opening-reader.port.js';
 import { groupSameJobs } from '../../../openings/application/same-job.js';
 import type { ListOpeningsUseCase } from '../../../openings/application/use-cases/list-openings.use-case.js';
 import type { Alert } from '../../domain/alert.js';
@@ -51,8 +53,9 @@ interface UnfinishedSummary {
 
 type UntoldOpening = Omit<
   PendingOpening,
-  'match' | 'unreadSince' | 'hasRequestsLeft'
->;
+  'match' | 'unreadSince' | 'hasRequestsLeft' | 'abroad'
+> &
+  Pick<ListedOpening, 'country' | 'remote' | 'acceptedFrom'>;
 
 type UntoldJob = readonly [UntoldOpening, ...UntoldOpening[]];
 
@@ -262,11 +265,16 @@ export class SendAlertsUseCase {
       return [];
     }
     const analyzed = await this.findAnalyzed(jobs.flat());
+    const toPending = (opening: UntoldOpening): PendingOpening => ({
+      ...opening,
+      abroad: foreignPlaceOf(opening),
+      ...analyzed(opening),
+    });
     return findOpeningAlerts({
       ...round,
       pending: jobs.map(([first, ...twins]) => [
-        { ...first, ...analyzed(first) },
-        ...twins.map((twin) => ({ ...twin, ...analyzed(twin) })),
+        toPending(first),
+        ...twins.map(toPending),
       ]),
       now: this.dependencies.now(),
     });

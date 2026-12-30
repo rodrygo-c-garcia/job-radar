@@ -142,12 +142,16 @@ const textOf = (alert: Alert) => {
 /** Answers in order what the test wants, and then accepts everything. */
 class FakeNotifier implements Notifier {
   readonly sent: string[] = [];
+  readonly cities: string[] = [];
   answers: (Delivery | Promise<Delivery>)[] = [];
   /** How many openings fit in a summary. */
   room = Infinity;
 
   async send(alert: Alert): Promise<Delivery> {
     this.sent.push(textOf(alert));
+    if ('openings' in alert) {
+      this.cities.push(...alert.openings.map(({ city }) => city));
+    }
     const delivery = await (this.answers.shift() ?? { status: 'accepted' });
     if (alert.kind !== 'summary' || delivery.status === 'failed') {
       return delivery;
@@ -300,6 +304,22 @@ describe('SendAlertsUseCase', () => {
         status: 'accepted',
         createdAt: NOW,
       });
+    });
+
+    it('says the country of the ones that are not of Bolivia', async () => {
+      notifyBefore();
+      const remote = { country: 'CL', location: '', remote: true };
+      reader.openings = [
+        stored(3, { ...remote, acceptedFrom: ['latam'] }),
+        stored(2, { ...remote, location: 'Santiago' }),
+        stored(1, { location: 'LATAM', remote: true }),
+      ];
+      await sendAlerts.execute();
+      expect(notifier.cities).toEqual([
+        'Latam',
+        'Santiago, Chile, Remoto',
+        'Remoto, LATAM',
+      ]);
     });
 
     it('does not send one again when only its date changes', async () => {

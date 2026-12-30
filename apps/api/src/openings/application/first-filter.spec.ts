@@ -83,6 +83,21 @@ describe('applyFirstFilter', () => {
     );
   });
 
+  it('believes the source that says who is accepted', () => {
+    const listed = {
+      title: 'Developer',
+      country: 'CL',
+      location: 'Chile',
+      remote: true,
+    };
+    expect(applyFirstFilter({ ...listed, acceptedFrom: ['latam'] })).toBe(
+      'pass',
+    );
+    expect(
+      applyFirstFilter({ ...listed, location: '', acceptedFrom: ['CL'] }),
+    ).toBe('other-place');
+  });
+
   it('needs the country of an accepted city', () => {
     const developer = {
       title: 'desarrollador',

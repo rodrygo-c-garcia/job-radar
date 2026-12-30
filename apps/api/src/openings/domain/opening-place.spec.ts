@@ -150,6 +150,41 @@ describe('isAcceptedPlace', () => {
     });
   });
 
+  describe('when the source says as data who is accepted', () => {
+    const santiago = { country: 'CL', location: 'Santiago, Chile' };
+
+    it.each([['BO'], ['CL', 'BO'], ['latam'], ['world']])(
+      'accepts a remote job for %s, whatever its place says',
+      (...acceptedFrom) => {
+        const job = { ...elsewhere, ...santiago, acceptedFrom };
+        expect(isAcceptedPlace({ ...job, remote: true })).toBe(true);
+        expect(isAcceptedPlace({ ...job, title: 'QA (Remoto)' })).toBe(true);
+        // An office is still where it is.
+        expect(isAcceptedPlace(job)).toBe(false);
+      },
+    );
+
+    it.each<Partial<OpeningPlace>>([
+      { remote: true },
+      { remote: true, location: 'LATAM' },
+      { remote: true, title: 'QA Engineer (Remote LATAM)' },
+      { location: 'Santa Cruz', country: 'BO' },
+    ])('rejects one that is not for Bolivia, with %j', (changes) => {
+      const job = { ...elsewhere, ...santiago, ...changes };
+      expect(isAcceptedPlace({ ...job, acceptedFrom: ['CL', 'PE'] })).toBe(
+        false,
+      );
+    });
+
+    it('uses the words of the place when it says nothing', () => {
+      const job = { ...elsewhere, remote: true, acceptedFrom: [] };
+      expect(isAcceptedPlace({ ...job, ...santiago })).toBe(false);
+      expect(isAcceptedPlace({ ...job, country: 'CL', location: '' })).toBe(
+        true,
+      );
+    });
+  });
+
   describe('outside his cities', () => {
     it.each<Partial<OpeningPlace>>([
       { location: 'La Paz (híbrido)' },

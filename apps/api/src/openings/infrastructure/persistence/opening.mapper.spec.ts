@@ -23,6 +23,17 @@ const opening: Opening = {
   closedAt: null,
 };
 
+it('keeps who is accepted, or that the source does not say it', () => {
+  expect(toRow(opening).acceptedFrom).toBeNull();
+  expect(toOpening({ id: 1, ...toRow(opening) }).acceptedFrom).toBeUndefined();
+
+  const row = toRow({ ...opening, acceptedFrom: ['CL', 'PE'] });
+  const expected = { acceptedFrom: ['CL', 'PE'] };
+  expect(row).toMatchObject(expected);
+  expect(toOpening({ id: 1, ...row })).toMatchObject(expected);
+  expect(toListedOpening({ id: 1, ...row })).toMatchObject(expected);
+});
+
 describe('the publication date of a row', () => {
   it('is the one of the source', () => {
     const row = toRow(opening);

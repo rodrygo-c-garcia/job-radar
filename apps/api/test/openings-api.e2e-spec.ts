@@ -120,6 +120,8 @@ describe('openings API', () => {
             company: 'Empresa Inventada',
             location: 'COCHABAMBA',
             country: 'BO',
+            countries: ['BO'],
+            region: null,
             remote: false,
             url: 'https://example.com/1',
             postedAt: '2026-03-01T12:34:56.789Z',
@@ -138,6 +140,32 @@ describe('openings API', () => {
         limit: 50,
         offset: 0,
       });
+    });
+
+    it('says the countries and the region, in the list and in the detail', async () => {
+      const ofChile = { country: 'CL', location: '', remote: true };
+      await register([
+        publish('several', { ...ofChile, acceptedFrom: ['PE', 'CL'] }),
+        publish('wide', { ...ofChile, acceptedFrom: ['latam'] }),
+        publish('one', { ...ofChile, acceptedFrom: ['PE'] }),
+      ]);
+      const expected = {
+        several: ['CL', ['CL', 'PE'], 'latam', false],
+        wide: ['CL', ['CL'], 'latam', true],
+        one: ['PE', ['PE'], null, false],
+      };
+      for (const [id, values] of Object.entries(expected)) {
+        const [country, countries, region, acceptedPlace] = values;
+        const job = { country, countries, region, acceptedPlace };
+        const { body } = await get(`/openings/${await idOf(id)}`);
+        expect(body).toMatchObject(job);
+        const { items } = (await get('/openings')).body as {
+          items: { externalId: string }[];
+        };
+        expect(items.find(({ externalId }) => externalId === id)).toMatchObject(
+          job,
+        );
+      }
     });
 
     it('does not read the descriptions, only the ones of a detail', async () => {
@@ -391,6 +419,8 @@ describe('openings API', () => {
       ['?City=oruro', 'City'],
       // Only for the other modules, through ListOpeningsUseCase.
       ['?acceptedPlace=true', 'acceptedPlace'],
+      // The panel filters by itself.
+      ['?country=CL', 'country'],
     ])('answers 400 to %s and names %s', async (query, name) => {
       const { status, body } = await get(`/openings${query}`);
       expect(status).toBe(400);

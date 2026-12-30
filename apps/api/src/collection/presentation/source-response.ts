@@ -17,6 +17,8 @@ export interface SourceResponse {
   name: string;
   /** Only when its jobs are not in `https://<name>`. */
   url?: string;
+  /** ISO 3166-1 alpha-2 code. Null for a site of several countries. */
+  country: string | null;
   enabled: boolean;
   lastRun: LastRunResponse | null;
   failingSince: string | null;
@@ -25,11 +27,12 @@ export interface SourceResponse {
 }
 
 export function toSource(source: SourceStatus): SourceResponse {
-  const { id, name, url, enabled, lastRun, isRunning } = source;
+  const { id, name, url, country, enabled, lastRun, isRunning } = source;
   return {
     id,
     name,
     url,
+    country,
     enabled,
     lastRun: lastRun && {
       status: lastRun.status,

@@ -14,6 +14,7 @@ export class FreshteamSource implements JobSource {
   readonly id: string;
   readonly name: string;
   readonly url: string;
+  readonly country: string;
   private readonly board: JobBoard;
 
   constructor(
@@ -23,6 +24,7 @@ export class FreshteamSource implements JobSource {
   ) {
     this.id = `freshteam:${account}`;
     this.name = `${account}.freshteam.com`;
+    this.country = country;
     const origin = `https://${this.name}`;
     this.url = `${origin}/jobs`;
     this.board = new JobBoard(

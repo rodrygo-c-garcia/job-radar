@@ -494,6 +494,22 @@ describe('alerts with PostgreSQL', () => {
     expect(telegram).toHaveBeenCalledTimes(1);
   });
 
+  it('says the country of a job, and nothing of one that is not for Bolivia', async () => {
+    const remote = { country: 'CL', location: '', remote: true };
+    await collect(
+      collected('1', { ...remote, acceptedFrom: ['latam'] }),
+      collected('2', { ...remote, acceptedFrom: ['CL', 'PE'] }),
+    );
+    await check();
+    expect(messages()).toHaveLength(1);
+    expect(messages()[0]).toContain('Empresa Inventada · Remoto, LATAM');
+    expect(await saved()).toEqual(['opening 1 accepted']);
+    // The same job, with something more known of it.
+    await collect(collected('1', { ...remote, acceptedFrom: ['world'] }));
+    await check();
+    expect(telegram).toHaveBeenCalledTimes(1);
+  });
+
   describe('of a job in two sources', () => {
     const NEXOCORP = 'evaluar:nexocorp';
     const TRABAJITO = 'trabajito';

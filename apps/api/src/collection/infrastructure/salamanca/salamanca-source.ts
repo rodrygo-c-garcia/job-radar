@@ -12,6 +12,7 @@ export class SalamancaSource implements JobSource {
   readonly id = 'salamanca';
   readonly name = 'salamancasolutions.com';
   readonly url = SALAMANCA_JOBS;
+  readonly country = 'BO';
   private readonly board: JobBoard;
 
   constructor(

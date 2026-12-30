@@ -13,7 +13,11 @@ import {
 } from './la-paz-time.js';
 import { toNormalCase } from './normal-case.js';
 import type { AlertTopic } from './summary-groups.js';
-import { placeInWords } from './workplace-words.js';
+import {
+  type AbroadPlace,
+  abroadInWords,
+  placeInWords,
+} from './workplace-words.js';
 
 /** The topics that are worth an alert. The rest, such as QA, is only stored. */
 export const ALERT_TOPICS = [
@@ -29,6 +33,8 @@ export interface PendingOpening extends AnalyzedOpening {
   company: string;
   /** City or place, as published. */
   location: string;
+  /** Null for a job of Bolivia. */
+  abroad: AbroadPlace | null;
   /** Null when the source does not say it. */
   postedAt: Date | null;
   closesAt: Date | null;
@@ -176,12 +182,19 @@ function toAlerted(
   now: Date,
 ): AlertedOpening {
   const [opening, ...twins] = job;
+  const { abroad } = opening;
   const city = toNormalCase(opening.location);
+  const workplace = match?.workplace ?? null;
   return {
     id: opening.id,
     title: toNormalCase(opening.title),
     company: opening.company,
-    city: placeInWords(city, match?.workplace ?? null),
+    city: abroad
+      ? abroadInWords(
+          { ...abroad, place: toNormalCase(abroad.place) },
+          workplace,
+        )
+      : placeInWords(city, workplace),
     topic: opening.topic,
     posted: postedDayOf(job, now),
     closes: closingDayOf(job, now),

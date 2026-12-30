@@ -21,6 +21,7 @@ function pending(
     title: `Vacante ${id}`,
     company: 'Empresa Inventada',
     location: 'COCHABAMBA',
+    abroad: null,
     postedAt: new Date('2026-03-01T12:00:00Z'),
     closesAt: null,
     url: `https://example.com/${id}`,
@@ -247,6 +248,41 @@ describe('findOpeningAlerts', () => {
         expect(alert?.openings[0]?.city).toBe(city);
       },
     );
+
+    it.each([
+      ['Santiago', 'Chile', null, 'remote', 'Santiago, Chile, Remoto'],
+      ['SANTIAGO', 'Chile', null, null, 'Santiago, Chile, Remoto'],
+      ['Lima, Perú', null, null, 'remote', 'Lima, Perú, Remoto'],
+      ['Remoto', 'Chile', null, 'remote', 'Remoto, Chile'],
+      ['', 'Chile', null, 'remote', 'Chile, Remoto'],
+      ['', null, 'LATAM', 'remote', 'Remoto, LATAM'],
+      ['', null, 'LATAM', null, 'Remoto, LATAM'],
+      ['', null, 'LATAM', 'unknown', 'Remoto, LATAM'],
+      ['Santiago', null, 'LATAM', 'remote', 'Santiago, Remoto, LATAM'],
+      // The AI reads the text, which says more.
+      ['Santiago', 'Chile', null, 'hybrid', 'Santiago, Chile, Híbrido'],
+    ] as const)(
+      'says of another country "%s", %s, %s, %s: "%s"',
+      (place, country, region, mode, city) => {
+        const abroad = { place, country, region, isRemote: true };
+        const workplace = mode && { mode, fromBolivia: 'unknown' as const };
+        const match = { ...APPLY.match, workplace };
+        const [alert] = find([pending(1, { abroad, match })]);
+        expect(alert?.openings[0]?.city).toBe(city);
+      },
+    );
+
+    it('says only the country without a sign that it is remote', () => {
+      const abroad = {
+        place: 'Santiago',
+        country: 'Chile',
+        region: null,
+        isRemote: false,
+      };
+      expect(find([pending(1, { abroad })])[0]?.openings[0]?.city).toBe(
+        'Santiago, Chile',
+      );
+    });
 
     it('keeps the summary whole until none of its openings waits', () => {
       const old = { firstSeenAt: FIRST_OK };

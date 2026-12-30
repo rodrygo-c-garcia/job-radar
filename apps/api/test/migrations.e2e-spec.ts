@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AddOpeningHasPostedAt1798318800000 } from '../src/shared/database/migrations/1798318800000-add-opening-has-posted-at.js';
 import { AddSourceRunIsManual1798311600000 } from '../src/shared/database/migrations/1798311600000-add-source-run-is-manual.js';
 import { CreateOpeningMark1798308000000 } from '../src/shared/database/migrations/1798308000000-create-opening-mark.js';
+import { AddOpeningAcceptedFrom1798322400000 } from '../src/shared/database/migrations/1798322400000-add-opening-accepted-from.js';
 import { startTestApp } from './support/start-test-app.js';
 
 const TABLES = [
@@ -109,6 +110,39 @@ describe('migrations', () => {
     expect(await tables()).toEqual(TABLES);
     expect(await pendingChanges()).toEqual([]);
     expect(await stored()).toEqual(before);
+  });
+
+  it('add who is accepted as not said, without changing the rest, and back', async () => {
+    await database.query('DELETE FROM job_opening');
+    const stored = (): Promise<object[]> =>
+      database.query('SELECT * FROM job_opening ORDER BY id');
+    const migration = new AddOpeningAcceptedFrom1798322400000();
+    const runner = database.createQueryRunner();
+    try {
+      await migration.down(runner);
+      await database.query(`
+        INSERT INTO job_opening (source_id, external_id, title, company,
+          location, country, remote, description, posted_at, url, topic,
+          accepted_place, first_seen_at)
+        VALUES
+          ('source:a', '1', 'QA', 'Empresa Inventada', 'LATAM', 'BO', true,
+            'Texto', now(), 'https://example.com/1', 'qa', true, now()),
+          ('source:a', '2', 'QA', 'Empresa Inventada', 'Mexico / Remote', 'MX',
+            true, 'Texto', now(), 'https://example.com/2', 'qa', false, now())`);
+      const before = await stored();
+      await migration.up(runner);
+      expect(await stored()).toEqual(
+        before.map((row) => ({ ...row, accepted_from: null })),
+      );
+      await database.query(`UPDATE job_opening SET accepted_from = '{CL,PE}'`);
+      await migration.down(runner);
+      expect(await stored()).toEqual(before);
+      await migration.up(runner);
+    } finally {
+      await runner.release();
+    }
+    expect(await pendingChanges()).toEqual([]);
+    await database.query('DELETE FROM job_opening');
   });
 
   it('tell which stored dates are of the source, without changing them', async () => {

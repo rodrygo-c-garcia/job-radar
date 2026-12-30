@@ -144,6 +144,43 @@ describe('findOpeningChanges', () => {
     });
   });
 
+  describe('who is accepted, when the source says it', () => {
+    const ofChile = {
+      ...published,
+      location: '',
+      country: 'CL',
+      remote: true,
+    };
+
+    it('is kept, and decides whether the place is accepted', () => {
+      const [yes] = changes(
+        [],
+        [{ ...ofChile, acceptedFrom: ['latam'] }],
+      ).added;
+      expect(yes).toMatchObject({
+        country: 'CL',
+        acceptedFrom: ['latam'],
+        acceptedPlace: true,
+      });
+      const [no] = changes([], [{ ...ofChile, acceptedFrom: ['CL'] }]).added;
+      expect(no).toMatchObject({ acceptedFrom: ['CL'], acceptedPlace: false });
+    });
+
+    it('gives the country of the job, which is not the one of its company', () => {
+      const acceptedFrom = ['PE', 'CO'];
+      expect(changes([], [{ ...ofChile, acceptedFrom }]).added).toMatchObject([
+        { country: 'PE', acceptedFrom },
+      ]);
+    });
+
+    it('is forgotten when the source does not say it any more', () => {
+      const before = changes([], [{ ...ofChile, acceptedFrom: ['CL'] }]).added;
+      const [after] = changes(before, [ofChile]).updated;
+      expect(after?.acceptedFrom).toBeUndefined();
+      expect(after?.acceptedPlace).toBe(true);
+    });
+  });
+
   describe('the publication date', () => {
     const undated = { ...published, postedAt: null };
     const storedUndated = { ...stored, postedAt: null };

@@ -111,6 +111,17 @@ describe('RegisterOpeningsUseCase with PostgreSQL', () => {
     ]);
   });
 
+  it('keeps who is accepted, and forgets it when it is not said', async () => {
+    const wide = publish('1', { acceptedFrom: ['CL', 'latam'] });
+    const { added } = await register('source:a', [wide], FIRST);
+    expect(added).toMatchObject([{ acceptedFrom: ['CL', 'latam'] }]);
+    expect(await storedOpenings('source:a')).toEqual(added);
+
+    await register('source:a', [publish('1')], SECOND);
+    const [stored] = await storedOpenings('source:a');
+    expect(stored?.acceptedFrom).toBeUndefined();
+  });
+
   it('refreshes an opening registered twice, without a second row', async () => {
     await register('source:a', [publish('1')], FIRST);
     const edited = publish('1', { title: 'TESTER QA', location: 'LA PAZ' });

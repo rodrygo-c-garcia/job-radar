@@ -2,6 +2,7 @@ import type {
   ListedOpening,
   StoredOpening,
 } from '../application/ports/opening-reader.port.js';
+import { countriesOf, regionOf } from '../application/job-reach.js';
 import { findMainCities } from '../application/place-names.js';
 import type { SameJobLink } from '../application/same-job.js';
 import type { OpeningMark } from '../domain/opening-mark.js';
@@ -26,7 +27,12 @@ export interface OpeningItem {
   title: string;
   company: string;
   location: string;
+  /** ISO 3166-1 alpha-2 code of the job. */
   country: string;
+  /** Every country where it is or can be done, with that one. */
+  countries: string[];
+  /** `latam` when it is remote for several countries. */
+  region: 'latam' | null;
   remote: boolean;
   /** The original posting. */
   url: string;
@@ -75,6 +81,8 @@ export function toItem(
     company: opening.company,
     location: opening.location,
     country: opening.country,
+    countries: countriesOf(opening),
+    region: regionOf(opening),
     remote: opening.remote,
     url: opening.url,
     postedAt: opening.postedAt?.toISOString() ?? null,

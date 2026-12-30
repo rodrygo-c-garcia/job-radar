@@ -7,7 +7,7 @@ import type { Opening } from '../../domain/opening.js';
 import { toOpening, toRow } from './opening.mapper.js';
 import { OpeningOrmEntity } from './opening.orm-entity.js';
 
-/** PostgreSQL accepts 65,535 values in a statement, and a row has 17. */
+/** PostgreSQL accepts 65,535 values in a statement, and a row has 18. */
 const BATCH_SIZE = 1_000;
 
 @Injectable()

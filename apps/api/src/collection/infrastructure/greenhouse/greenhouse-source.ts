@@ -24,6 +24,7 @@ export class GreenhouseSource implements JobSource {
   /** Not an address: the one of its page does not start with the company. */
   readonly name: string;
   readonly url: string;
+  readonly country: string;
   private readonly site: SiteClient;
 
   constructor(
@@ -33,6 +34,7 @@ export class GreenhouseSource implements JobSource {
     this.id = `greenhouse:${company.account}`;
     this.name = company.name;
     this.url = `https://job-boards.greenhouse.io/${company.account}`;
+    this.country = company.country;
     this.site = new SiteClient(options);
   }
 

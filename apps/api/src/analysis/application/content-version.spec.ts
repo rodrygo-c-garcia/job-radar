@@ -42,3 +42,16 @@ it('is the same, and so is the job, when only the date starts to be known', asyn
   expect(groupSameJobs(undated)).toHaveLength(1);
   expect(groupSameJobs(dated)).toHaveLength(1);
 });
+
+it('is the one of before, and so is the job, with who is accepted', async () => {
+  const [before] = await readWith(POSTED);
+  // Stored with the analyses: another one would ask the AI again for all.
+  expect(contentVersionOf(before!)).toBe(
+    '032d770aaa190bc881d6464fbc85ba11d59d81efe277a08689afd1227bf87eb6',
+  );
+  const now = { ...before!, acceptedFrom: ['BO'] };
+  expect(contentVersionOf(now)).toBe(contentVersionOf(before!));
+  expect(groupSameJobs([now, { ...before!, sourceId: 'source:c' }])).toEqual([
+    [now, { ...before!, sourceId: 'source:c' }],
+  ]);
+});
