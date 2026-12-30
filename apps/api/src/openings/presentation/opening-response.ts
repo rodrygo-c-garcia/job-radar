@@ -5,6 +5,7 @@ import type {
 import {
   canBeDoneFromBolivia,
   countriesOf,
+  mainCountryOf,
   regionOf,
 } from '../application/job-reach.js';
 import { findMainCities } from '../application/place-names.js';
@@ -86,7 +87,7 @@ export function toItem(
     title: opening.title,
     company: opening.company,
     location: opening.location,
-    country: opening.country,
+    country: mainCountryOf(opening),
     countries: countriesOf(opening),
     region: regionOf(opening),
     acceptsBolivia: canBeDoneFromBolivia(opening.acceptedFrom),

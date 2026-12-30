@@ -1,5 +1,6 @@
 import {
   findPlaceCountries,
+  isInLatam,
   isWideRegion,
   namesNoCity,
 } from './place-names.js';
@@ -10,7 +11,7 @@ export interface JobReach {
   title: string;
   /** City or place, as published. */
   location: string;
-  /** ISO 3166-1 alpha-2 code. */
+  /** ISO 3166-1 alpha-2 code, as published. It can be the one of the company. */
   country: string;
   /** Remote flag of the source. */
   remote: boolean;
@@ -43,7 +44,9 @@ export function mainCountryOf({
   acceptedFrom,
 }: Pick<JobReach, 'country' | 'acceptedFrom'>): string {
   const accepted = acceptedCountries(acceptedFrom);
-  return accepted.includes(country) ? country : (accepted[0] ?? country);
+  const isAccepted =
+    accepted.includes(country) || isInWideArea(country, acceptedFrom);
+  return isAccepted ? country : (accepted[0] ?? country);
 }
 
 /**
@@ -81,6 +84,12 @@ function namedCountries({ acceptedFrom, location }: JobReach): string[] {
 
 function acceptedCountries(acceptedFrom: AcceptedFrom): string[] {
   return (acceptedFrom ?? []).filter((one) => !isWideArea(one));
+}
+
+function isInWideArea(country: string, acceptedFrom: AcceptedFrom): boolean {
+  return !!acceptedFrom?.some(
+    (area) => area === 'world' || (area === 'latam' && isInLatam(country)),
+  );
 }
 
 function isWideArea(area: string): boolean {

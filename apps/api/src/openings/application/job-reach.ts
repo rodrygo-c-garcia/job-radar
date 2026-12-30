@@ -1,4 +1,9 @@
-import { type JobReach, regionOf, saysRemote } from '../domain/job-reach.js';
+import {
+  type JobReach,
+  mainCountryOf,
+  regionOf,
+  saysRemote,
+} from '../domain/job-reach.js';
 import {
   countryInSpanish,
   findPlaceCountries,
@@ -10,6 +15,7 @@ import {
 export {
   canBeDoneFromBolivia,
   countriesOf,
+  mainCountryOf,
   regionOf,
 } from '../domain/job-reach.js';
 
@@ -26,7 +32,8 @@ export interface ForeignPlace {
 
 /** Null for a job of Bolivia, whose place says enough. */
 export function foreignPlaceOf(job: JobReach): ForeignPlace | null {
-  const { country, location } = job;
+  const { location } = job;
+  const country = mainCountryOf(job);
   if (country === 'BO') return null;
   if (regionOf(job) === null) {
     return {

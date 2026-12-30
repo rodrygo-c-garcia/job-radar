@@ -37,6 +37,11 @@ describe('mainCountryOf', () => {
     ['the one of the company, for all the region', 'CL', ['latam'], 'CL'],
     ['the one given, when it is accepted', 'CL', ['PE', 'CL'], 'CL'],
     ['an accepted one, and not the company', 'CL', ['PE', 'CO'], 'PE'],
+    // A region accepts it too, although the list names another one.
+    ['the one given, for its region', 'BO', ['latam', 'CL'], 'BO'],
+    ['the one given, for its region at the end', 'BO', ['CL', 'latam'], 'BO'],
+    ['the one given, for the world', 'ES', ['world', 'CL'], 'ES'],
+    ['an accepted one, out of the region', 'ES', ['latam', 'CL'], 'CL'],
   ])('is %s', (_, country, acceptedFrom, expected) => {
     expect(mainCountryOf({ country, acceptedFrom })).toBe(expected);
   });

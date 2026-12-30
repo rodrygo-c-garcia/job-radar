@@ -2,6 +2,7 @@ import type { MarkStatus } from '../../openings/application/opening-mark.js';
 import {
   canBeDoneFromBolivia,
   countriesOf,
+  mainCountryOf,
   regionOf,
 } from '../../openings/application/job-reach.js';
 import { findMainCities } from '../../openings/application/place-names.js';
@@ -159,7 +160,7 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     title: opening.title,
     company: opening.company,
     location: opening.location,
-    country: opening.country,
+    country: mainCountryOf(opening),
     countries: countriesOf(opening),
     region: regionOf(opening),
     acceptsBolivia: canBeDoneFromBolivia(opening.acceptedFrom),

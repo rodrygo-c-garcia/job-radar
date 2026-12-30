@@ -164,6 +164,27 @@ describe('isSameJob', () => {
       expect(compare(wide, { ...chile, country: 'PE' })).toBe(false);
     });
 
+    it('knows it when only the text says that it is remote', () => {
+      // An accepted place without one of his cities.
+      const chile = { location: '', remote: false, country: 'CL' };
+      const several = { ...chile, acceptedFrom: ['PE', 'BO'] };
+      expect(
+        compare(several, {
+          ...chile,
+          country: 'US',
+          acceptedFrom: ['BO', 'PE'],
+        }),
+      ).toBe(true);
+      expect(compare(several, { ...chile, acceptedFrom: ['BO'] })).toBe(false);
+    });
+
+    it('compares the country of the job, and not the one of its company', () => {
+      const remote = { location: '', remote: true, acceptedPlace: false };
+      const chile = { ...remote, country: 'CL', acceptedFrom: ['PE'] };
+      expect(compare(chile, { ...chile, country: 'US' })).toBe(true);
+      expect(compare(chile, { ...chile, acceptedFrom: ['CL'] })).toBe(false);
+    });
+
     it('knows a company that lists several cities', () => {
       expect(compare({ location: 'Santa Cruz, La Paz' }, {})).toBe(true);
     });

@@ -8,7 +8,10 @@ export interface PublishedOpening {
   company: string;
   /** City or place, as published. */
   location: string;
-  /** ISO 3166-1 alpha-2 code. */
+  /**
+   * ISO 3166-1 alpha-2 code, as published: the rules of the cities need it. The
+   * one of the job is `mainCountryOf`, with `acceptedFrom`.
+   */
   country: string;
   /**
    * From where a job can be done, only when the source says it as data: ISO
@@ -20,6 +23,11 @@ export interface PublishedOpening {
    * says, or `unknown`. The text goes first.
    */
   language?: 'es' | 'other' | 'unknown';
+  /**
+   * What the category of the job in its site is about, only when the site has it
+   * as data. The words go first.
+   */
+  category?: 'development' | 'data';
   /** Remote flag of the source. */
   remote: boolean;
   description: string;
@@ -33,7 +41,10 @@ export interface PublishedOpening {
 }
 
 /** An opening as job-radar keeps it. Its source and external id identify it. */
-export interface Opening extends Omit<PublishedOpening, 'language'> {
+export interface Opening extends Omit<
+  PublishedOpening,
+  'language' | 'category'
+> {
   sourceId: string;
   topic: OpeningTopic;
   /** Also its language, when its source needs it to be Spanish. */

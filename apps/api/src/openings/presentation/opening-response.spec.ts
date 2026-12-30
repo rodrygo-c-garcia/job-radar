@@ -81,6 +81,16 @@ it.each([
     { country: 'CL', remote: true, location: '', acceptedFrom: ['latam'] },
     { country: 'CL', countries: ['CL'], region: 'latam' },
   ],
+  // The one of the job, and a city of the one of its company is not his.
+  [
+    {
+      country: 'CL',
+      remote: true,
+      location: 'Santa Cruz',
+      acceptedFrom: ['BO'],
+    },
+    { country: 'BO', countries: ['BO'], region: null, acceptedCities: [] },
+  ],
 ])('says of %j its countries and its region %j', (changes, expected) => {
   const job = { ...opening, ...changes };
   expect(toItem(job, mark, [])).toMatchObject(expected);

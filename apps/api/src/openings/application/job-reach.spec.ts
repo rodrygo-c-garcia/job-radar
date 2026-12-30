@@ -37,6 +37,15 @@ it.each([
   expect(foreignPlaceOf(opening)).toEqual({ ...none, ...expected });
 });
 
+it('is of the country that it accepts, and not of its company', () => {
+  const remote = { ...job, remote: true };
+  expect(foreignPlaceOf({ ...remote, acceptedFrom: ['PE'] })).toEqual({
+    ...none,
+    country: 'Perú',
+  });
+  expect(foreignPlaceOf({ ...remote, acceptedFrom: ['BO'] })).toBeNull();
+});
+
 it('says whether it is remote, by the source or by its words', () => {
   expect(foreignPlaceOf(job)).toMatchObject({ isRemote: false });
   expect(foreignPlaceOf({ ...job, title: 'QA (Remoto)' })).toMatchObject({

@@ -166,10 +166,11 @@ describe('findOpeningChanges', () => {
       expect(no).toMatchObject({ acceptedFrom: ['CL'], acceptedPlace: false });
     });
 
-    it('gives the country of the job, which is not the one of its company', () => {
-      const acceptedFrom = ['PE', 'CO'];
-      expect(changes([], [{ ...ofChile, acceptedFrom }]).added).toMatchObject([
-        { country: 'PE', acceptedFrom },
+    it('keeps the country as published, which its city needs', () => {
+      const acceptedFrom = ['BO'];
+      const read = { ...ofChile, location: 'Santa Cruz', acceptedFrom };
+      expect(changes([], [read]).added).toMatchObject([
+        { country: 'CL', acceptedFrom, acceptedPlace: true },
       ]);
     });
 
@@ -223,6 +224,14 @@ describe('findOpeningChanges', () => {
         { acceptedPlace: false },
       ]);
     });
+  });
+
+  it('uses the category of the site for the topic, and does not store it', () => {
+    const cloud = { ...published, title: 'Cloud Engineer' };
+    expect(changes([], [cloud]).added).toMatchObject([{ topic: 'other' }]);
+    const [opening] = changes([], [{ ...cloud, category: 'data' }]).added;
+    expect(opening).toMatchObject({ topic: 'data' });
+    expect(opening).not.toHaveProperty('category');
   });
 
   describe('the publication date', () => {
