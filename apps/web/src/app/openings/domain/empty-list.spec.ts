@@ -71,6 +71,32 @@ describe('emptyList', () => {
     ]);
   });
 
+  it('knows the words that are elsewhere with another mark', () => {
+    const oracle = aJob(
+      2,
+      80,
+      { ...abroad(['PE']), title: 'Programador Oracle' },
+      { status: 'applied' },
+    );
+    expect(
+      emptyOf([aJob(1, 90, abroad(['CL'])), oracle], {
+        pais: 'cl',
+        q: 'Oracle',
+      }),
+    ).toEqual([
+      'No hay vacantes con «Oracle» de Chile por decidir',
+      'Esas palabras están en otros lugares.',
+      'Ver la única de Chile por decidir -> pais=cl',
+      'Ver la única con «Oracle» -> q=Oracle&ver=todas',
+    ]);
+    // Without any other one in that place.
+    expect(emptyOf([oracle], { pais: 'cl', q: 'Oracle' })).toEqual([
+      'No hay vacantes con «Oracle» de Chile por decidir',
+      'Hay en otros lugares.',
+      'Ver la única con «Oracle» -> q=Oracle&ver=todas',
+    ]);
+  });
+
   it('offers the rest of the country, and then every place', () => {
     const jobs = [aJob(1, 90), aJob(2, 80, abroad(['CL']))];
     expect(emptyOf(jobs, { lugar: 'cochabamba' })).toEqual([

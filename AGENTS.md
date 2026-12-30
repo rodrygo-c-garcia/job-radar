@@ -1,6 +1,6 @@
 # job-radar
 
-Architecture, conventions and rules of the project, for AI agents and for whoever works on the code. job-radar is a personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him.
+Architecture, conventions and rules of the project, for AI agents and for whoever works on the code. job-radar is a personal tool that watches job sources in Bolivia, and remote jobs of other countries, keeps the software development openings that fit one candidate and alerts him.
 The [README](README.md) presents it to people, and [docs/](docs/README.md) has the details of each topic.
 
 Read `docs/PROJECT.md` before any work, if it exists. It is private and stays out of git, so it exists only on the owner's computer. It holds the goal, scope, rules, architecture, verified sources and decisions. Whoever does not have it can work with `docs/`. Never quote it in a public file.
@@ -180,7 +180,7 @@ An opening is unique by its source and its id there. The tables of one module ha
 
 1. `development` is the base of all work. Agents merge only into `development`. Only the owner merges into `master`, by hand: never merge or push to it, even with CI green.
 2. Every feature has its own branch, created from an updated `development`, and its own pull request to `development`. It can cover `apps/api` and `apps/web` together. Its name says the type and the topic, such as `feat/job-limits` or `fix/detail-hyphen`.
-3. Merge the pull request into `development` when CI is green, with a merge commit so the small commits stay in the history. Never merge with CI red or pending. Before that, ask CodeRabbit for its review with the comment `@coderabbitai review`, because it does not start alone in a repository with fewer than 10 stars, and read what it says: correct what is right, and answer what is not. It is advice, and the tests and the owner decide.
+3. Merge the pull request into `development` when CI is green, with a merge commit so the small commits stay in the history. Never merge with CI red or pending. Before that, ask CodeRabbit for its review with the comment `@coderabbitai review`, because it does not start alone in a repository with fewer than 10 stars, and read what it says: correct what is right, and answer what is not. It is advice, and the tests and the owner decide. When its free limit is reached, go on without it. It does not read a pull request of more than 100 files.
 4. After merging, switch to `development`, pull and delete the branch. GitHub deletes its copy by itself, and the local one goes with `git branch -d <branch>`. Only `development` and `master` last. Then start the next task.
 
 ### Commits

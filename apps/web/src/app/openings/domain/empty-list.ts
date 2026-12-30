@@ -87,7 +87,9 @@ function reasonOf(
         : 'Ningún puesto ni empresa tiene esas palabras.',
     };
   }
-  if (nearest.view === view) return { title, why: 'Hay en otros lugares.' };
+  if (whereKey(nearest.where) !== whereKey(where)) {
+    return { title, why: 'Hay en otros lugares.' };
+  }
   return {
     title,
     why:
@@ -106,6 +108,8 @@ function nearFilters(filters: Filters): Filters[] {
     ...(text.trim() ? [{ text: '' }] : []),
     ...(where.place ? [{ where: { ...where, place: null } }] : []),
     { where: ANYWHERE },
+    // The words that no other one finds are not in any job.
+    ...(text.trim() ? [{ where: ANYWHERE, view: ALL }] : []),
     ...(text.trim() ? views.map((one) => ({ text: '', view: one })) : []),
   ];
   return changes.map((change) => ({ ...filters, ...change }));

@@ -219,9 +219,41 @@ describe('SourcesPage', () => {
         ['chile', 'varios'],
       ]);
       expect(texts('.from')).toEqual(['Chile', 'Varios países']);
-      expect(texts('.path li')).toContain(
-        '1 de software, en español y remotas',
-      );
+      expect(texts('.path li')).toEqual([
+        ...['12 publicadas', '1 de software en tus lugares'],
+        ...['12 publicadas', '0 de software en tus lugares'],
+        ...['12 publicadas', '1 de software en tus lugares'],
+        ...['12 publicadas', '1 de software en tus lugares'],
+      ]);
+    });
+
+    it.each([
+      ['failed', aRun({ status: 'failed', found: 0 })],
+      ['missing', null],
+    ])('have no zero with a %s read', async (_, unread) => {
+      const { answerJobs, answerSources, texts } = await openPanel('/fuentes');
+      await answerSources([
+        aSource({ id: 'a', lastRun: unread }),
+        aSource({ id: 'b' }),
+        aSource({ id: 'c', country: 'CL' }),
+      ]);
+      await answerJobs([]);
+      expect(texts('.section-head')).toEqual([
+        'De Bolivia 2 sitios',
+        'De otros países 1 sitio, ninguna vacante encaja con tu CV',
+      ]);
+    });
+
+    it('count the ones that are known although a read failed', async () => {
+      const { answerJobs, answerSources, texts } = await openPanel('/fuentes');
+      await answerSources([
+        aSource({ id: 'a', lastRun: aRun({ status: 'failed', found: 0 }) }),
+        aSource({ id: 'b' }),
+      ]);
+      await answerJobs([aPosting(1, 'b')], [aJob(1, 90)]);
+      expect(texts('.section-head')).toEqual([
+        'De Bolivia 2 sitios, 1 vacante encaja con tu CV',
+      ]);
     });
 
     it('have no section without sites', async () => {

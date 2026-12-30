@@ -20,6 +20,10 @@ const WIDE_REGIONS = [
   'cualquier parte',
   'todo el mundo',
 ];
+/** The countries of the region, by their codes. */
+const LATAM_CODES = new Set(
+  'AR BO BR CL CO CR CU DO EC GT HN MX NI PA PE PR PY SV UY VE'.split(' '),
+);
 /** The capitals of its departments. The accepted towns have their own list. */
 const CITIES_OF_BOLIVIA = [
   'la paz',
@@ -186,6 +190,10 @@ function namesOtherCountry(text: string): boolean {
 
 function namesBoliviaOrWider(text: string): boolean {
   return hasAny(normalizeText(text), ['bolivia']) || namesWideRegion(text);
+}
+
+export function isInLatam(code: string): boolean {
+  return LATAM_CODES.has(code);
 }
 
 /** Whether a text names all the region of Bolivia or the world. */

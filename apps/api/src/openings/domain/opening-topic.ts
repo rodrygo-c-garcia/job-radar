@@ -14,6 +14,8 @@ export type OpeningTopic = (typeof OPENING_TOPICS)[number];
 export interface OpeningText {
   title: string;
   description: string;
+  /** What the category of its site is about, when the site has it as data. */
+  category?: 'development' | 'data';
 }
 
 // Every word is in lower case and without accents, and matches as a whole.
@@ -301,6 +303,45 @@ const OTHER_TEAMS = [
   'proveedores de desarrollo',
 ];
 
+/**
+ * In a category of technology, they name a job that builds no software. The
+ * quality is here because the words already looked for the one of software.
+ */
+const NOT_BUILDING_TITLES = [
+  // Sales.
+  'venta',
+  'ventas',
+  'preventa',
+  'sales',
+  'presales',
+  'comercial',
+  'account executive',
+  'account manager',
+  // Support.
+  'soporte',
+  'support',
+  'help desk',
+  'helpdesk',
+  'service desk',
+  'mesa de ayuda',
+  // Recruiting.
+  'recruiter',
+  'recruiting',
+  'recruitment',
+  'reclutador',
+  'reclutadora',
+  'reclutamiento',
+  'talent acquisition',
+  // Networks.
+  'network',
+  'networks',
+  'redes',
+  // Quality.
+  ...AMBIGUOUS_QA_PHRASES,
+  'calidad',
+  'quality',
+];
+
 const AMBIGUOUS_TITLES = ['lider tecnico'];
 
 /** Enough to be a software job, or to need the description to know it. */
@@ -323,8 +364,21 @@ const POSSIBLE_WORDS = [
   'aspnet',
 ];
 
-/** The title decides. The description counts only when the title is ambiguous. */
+/**
+ * The words say the topic. When they find no software, the category of the site
+ * does, unless the title clearly names another job.
+ */
 export function classifyTopic(opening: OpeningText): OpeningTopic {
+  const topic = topicByWords(opening);
+  const { category } = opening;
+  if (topic !== 'other' || category === undefined) return topic;
+  return hasAny(normalizeText(opening.title), NOT_BUILDING_TITLES)
+    ? 'other'
+    : category;
+}
+
+/** The title decides. The description counts only when the title is ambiguous. */
+function topicByWords(opening: OpeningText): OpeningTopic {
   const title = normalizeText(opening.title);
   if (hasAny(title, QA_PHRASES)) return 'qa';
   if (hasAny(title, AMBIGUOUS_QA_PHRASES)) {

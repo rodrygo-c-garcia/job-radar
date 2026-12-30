@@ -35,6 +35,8 @@ describe('createJobSources', () => {
       'datec',
       'contably',
       'greenhouse:duckworksmillworksolutions',
+      'greenhouse:encora10',
+      'recruitee:joinready',
       'salamanca',
       'indatta',
       'getonbrd',

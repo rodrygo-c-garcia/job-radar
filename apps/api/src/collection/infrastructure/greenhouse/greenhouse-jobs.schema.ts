@@ -18,6 +18,8 @@ export const greenhouseBoardSchema = z.object({
       content: z.string().transform((html) => load(html, null, false).text()),
       /** Not `updated_at`, which moves with every edition. */
       first_published: date.nullish(),
+      /** The one that the company chose for the posting, such as `en`. */
+      language: z.string().nullish(),
     }),
   ),
   meta: z.object({ total: z.int() }),

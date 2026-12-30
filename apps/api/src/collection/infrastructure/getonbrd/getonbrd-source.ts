@@ -15,12 +15,15 @@ import {
 import { reachOf } from './getonbrd-reach.js';
 import { textOf } from './getonbrd-text.js';
 
-const CATEGORIES = [
-  'programming',
-  'mobile-developer',
-  'data-science-analytics',
-  'sysadmin-devops-qa',
-  'machine-learning-ai',
+type Category = NonNullable<CollectedOpening['category']>;
+
+/** The ones that it reads, in this order, and what each one is about. */
+const CATEGORIES: readonly [name: string, category: Category][] = [
+  ['programming', 'development'],
+  ['mobile-developer', 'development'],
+  ['data-science-analytics', 'data'],
+  ['sysadmin-devops-qa', 'development'],
+  ['machine-learning-ai', 'data'],
 ];
 const PAGE_SIZE = 100;
 /** Without it a relation is only a number, and its name is in no other place. */
@@ -52,24 +55,23 @@ export class GetOnBrdSource implements JobSource {
   }
 
   async fetchOpenings(signal?: AbortSignal): Promise<CollectedOpening[]> {
-    const jobs = await untilStopped(
-      this.id,
-      () => this.readCategories(signal),
-      signal,
-    );
-    return jobs.map((job) => this.toOpening(job));
+    return untilStopped(this.id, () => this.readCategories(signal), signal);
   }
 
-  private async readCategories(signal?: AbortSignal): Promise<GetOnBrdJob[]> {
-    // A job can be in two categories.
-    const jobs = new Map<string, GetOnBrdJob>();
-    for (const [index, category] of CATEGORIES.entries()) {
+  private async readCategories(
+    signal?: AbortSignal,
+  ): Promise<CollectedOpening[]> {
+    const openings = new Map<string, CollectedOpening>();
+    for (const [index, [name, category]] of CATEGORIES.entries()) {
       if (index > 0) await this.site.pause(signal);
-      for (const job of await this.readCategory(category, signal)) {
-        jobs.set(job.id, job);
+      for (const job of await this.readCategory(name, signal)) {
+        // A job can be in two categories: the first one counts.
+        if (!openings.has(job.id)) {
+          openings.set(job.id, this.toOpening(job, category));
+        }
       }
     }
-    return [...jobs.values()];
+    return [...openings.values()];
   }
 
   private async readCategory(
@@ -120,7 +122,10 @@ export class GetOnBrdSource implements JobSource {
     return new SourceReadError(this.id, `${nameOf(category, page)} ${reason}`);
   }
 
-  private toOpening({ id, attributes, links }: GetOnBrdJob): CollectedOpening {
+  private toOpening(
+    { id, attributes, links }: GetOnBrdJob,
+    category: Category,
+  ): CollectedOpening {
     return {
       sourceId: this.id,
       externalId: id,
@@ -128,6 +133,7 @@ export class GetOnBrdSource implements JobSource {
       company: attributes.company.data.attributes.name.trim(),
       ...reachOf(attributes),
       language: languageOf(attributes.lang),
+      category,
       description: removeEmails(textOf(attributes)),
       postedAt: attributes.published_at,
       closesAt: null,

@@ -5,6 +5,7 @@ import type {
 import {
   canBeDoneFromBolivia,
   countriesOf,
+  mainCountryOf,
   regionOf,
 } from '../application/job-reach.js';
 import { findMainCities } from '../application/place-names.js';
@@ -35,7 +36,7 @@ export interface OpeningItem {
   country: string;
   /** Every country where it is or can be done, with that one. */
   countries: string[];
-  /** `latam` when it is remote for several countries. */
+  /** `latam` when it is remote for several countries of the region. */
   region: 'latam' | null;
   /** Whether the source says as data that it can be done from Bolivia. */
   acceptsBolivia: 'yes' | 'no' | 'unknown';
@@ -86,7 +87,7 @@ export function toItem(
     title: opening.title,
     company: opening.company,
     location: opening.location,
-    country: opening.country,
+    country: mainCountryOf(opening),
     countries: countriesOf(opening),
     region: regionOf(opening),
     acceptsBolivia: canBeDoneFromBolivia(opening.acceptedFrom),

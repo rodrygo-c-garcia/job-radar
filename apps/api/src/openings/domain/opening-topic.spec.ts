@@ -130,6 +130,58 @@ describe('classifyTopic', () => {
   });
 });
 
+describe('classifyTopic with the category of the site', () => {
+  const topicIn = (
+    category: 'development' | 'data',
+    title: string,
+    description = 'Texto inventado.',
+  ) => classifyTopic({ title, description, category });
+
+  it.each([
+    'Cloud Engineer',
+    'Desarrollad@R Mobile',
+    'Technical Lead IA (Cloud AWS)',
+    'Arquitecto de Gobierno de APIs',
+    'Analista de Sistemas',
+  ])('takes it for "%s", whose words are not enough', (title) => {
+    expect(topicOf(title)).toBe('other');
+    expect(topicIn('development', title)).toBe('development');
+    expect(topicIn('data', title)).toBe('data');
+  });
+
+  it.each<[OpeningTopic, 'development' | 'data', string]>([
+    ['data', 'development', 'Data Engineer'],
+    ['development', 'data', 'Backend Developer'],
+    ['qa', 'development', 'QA Tester'],
+  ])('still takes as %s in %s the title "%s"', (topic, category, title) => {
+    expect(topicIn(category, title)).toBe(topic);
+  });
+
+  it.each([
+    // Sales.
+    'AI Sales Development Representative',
+    'Technical Account Executive',
+    'Ingeniero de Preventa Cloud',
+    'Desarrollador de Ventas',
+    // Support.
+    'Analista de Soporte SAP',
+    'Technical Support Engineer',
+    'Mesa de Ayuda TI',
+    // Recruiting.
+    'IT Recruiter',
+    'Analista de Reclutamiento TI',
+    // Networks.
+    'Network Engineer',
+    'Arquitecto de Redes',
+    // Quality that is not the one of software, as without a category.
+    'Especialista QA',
+    'Analista de Calidad en Planta',
+  ])('does not take it for "%s", which builds no software', (title) => {
+    expect(topicIn('development', title)).toBe('other');
+    expect(topicIn('data', title)).toBe('other');
+  });
+});
+
 describe('mayBeSoftware', () => {
   /** As a site writes a title in an address: most punctuation disappears. */
   const inAddress = (title: string) =>

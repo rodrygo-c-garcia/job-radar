@@ -534,6 +534,26 @@ describe('Desk', () => {
   });
 
   describe('empty', () => {
+    it('does not deny the words that a job of another view has', async () => {
+      const { answerList, texts } = await openPanel(
+        '/vacantes?q=oracle&pais=cl',
+      );
+      await answerList([
+        aJob(1, 90, abroad(['CL'])),
+        aJob(
+          2,
+          80,
+          { ...abroad(['PE']), title: 'Programador Oracle' },
+          { status: 'applied' },
+        ),
+      ]);
+      expect(texts('.empty')).toEqual([
+        'No hay vacantes con «oracle» de Chile por decidir ' +
+          'Esas palabras están en otros lugares. ' +
+          'Ver la única de Chile por decidir Ver la única con «oracle»',
+      ]);
+    });
+
     it('is up to date when nothing is left to decide', async () => {
       const { answerList, answerSources, texts } = await openPanel('/vacantes');
       await answerSources([NEXT_READ]);

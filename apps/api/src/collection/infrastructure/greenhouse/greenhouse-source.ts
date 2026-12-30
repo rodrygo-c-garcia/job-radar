@@ -1,4 +1,8 @@
-import { countryOfPlace } from '../../../openings/application/place-names.js';
+import {
+  countryOfPlace,
+  findCountries,
+  isInHisCities,
+} from '../../../openings/application/place-names.js';
 import type {
   CollectedOpening,
   JobSource,
@@ -24,7 +28,7 @@ export class GreenhouseSource implements JobSource {
   /** Not an address: the one of its page does not start with the company. */
   readonly name: string;
   readonly url: string;
-  readonly country: string;
+  readonly country: string | null;
   private readonly site: SiteClient;
 
   constructor(
@@ -34,7 +38,7 @@ export class GreenhouseSource implements JobSource {
     this.id = `greenhouse:${company.account}`;
     this.name = company.name;
     this.url = `https://job-boards.greenhouse.io/${company.account}`;
-    this.country = company.country;
+    this.country = company.citiesAbroad ? null : company.country;
     this.site = new SiteClient(options);
   }
 
@@ -68,7 +72,8 @@ export class GreenhouseSource implements JobSource {
       title: removeEmails(job.title.trim()),
       company: job.company_name,
       location,
-      country: countryOfPlace(location, this.company.country),
+      country: countryOf(location, this.company),
+      ...(this.company.citiesAbroad && { language: languageOf(job.language) }),
       remote: isRemotePlace(location),
       description: removeEmails(htmlToText(job.content)),
       postedAt: job.first_published ?? null,
@@ -76,6 +81,37 @@ export class GreenhouseSource implements JobSource {
       url: job.absolute_url,
     };
   }
+}
+
+function countryOf(
+  location: string,
+  { country, citiesAbroad }: GreenhouseCompany,
+): string {
+  if (!citiesAbroad) return countryOfPlace(location, country);
+  const named = findCountries(location);
+  // A job in several countries is also in his.
+  if (named.includes('BO') || isInHisCities({ country: 'BO', location })) {
+    return 'BO';
+  }
+  return named[0] ?? cityCountryOf(location, citiesAbroad) ?? country;
+}
+
+/** "Bogotá", or "Chennai (OMR Road)". */
+function cityCountryOf(
+  location: string,
+  cities: Readonly<Record<string, string>>,
+): string | undefined {
+  const [city = ''] = location.split(/[,;(]/);
+  return cities[
+    city.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase()
+  ];
+}
+
+function languageOf(
+  language: GreenhouseJob['language'],
+): CollectedOpening['language'] {
+  if (!language) return 'unknown';
+  return /^es\b/i.test(language) ? 'es' : 'other';
 }
 
 function readBoard(body: string): GreenhouseJob[] {

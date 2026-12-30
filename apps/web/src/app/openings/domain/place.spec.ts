@@ -143,6 +143,13 @@ describe('abroadPlace', () => {
       'Remoto LATAM',
       'LATAM',
     ],
+    // Not of the region, so it has its names.
+    [
+      abroad(['US', 'CA', 'MX']),
+      undefined,
+      'Estados Unidos, Canadá y México, Remoto',
+      'Estados Unidos, Canadá y México',
+    ],
     [
       abroad(['CL'], { remote: false, acceptedPlace: false }),
       undefined,

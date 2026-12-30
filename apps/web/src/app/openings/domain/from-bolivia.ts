@@ -83,12 +83,13 @@ function sayNo(job: AskedJob): FromBolivia {
   };
 }
 
-/** Only its limit knows whether the office is in one of his cities. */
-function isAwayOffice({ match }: AskedJob): boolean {
+/**
+ * By the rule of the API, and not by its limit, which is not there when the
+ * score is already lower.
+ */
+function isAwayOffice({ opening, match }: AskedJob): boolean {
   return (
-    !!match?.workplace &&
-    isInOffice(match.workplace) &&
-    match.brakes.some(({ name }) => name === PLACE_BRAKE)
+    isInOffice(match?.workplace ?? null) && opening.acceptedCities.length === 0
   );
 }
 

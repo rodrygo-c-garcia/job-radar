@@ -2,7 +2,7 @@
 
 The panel is a web page to review the openings, see why each one has its score and mark what you think of it. The images have invented data.
 
-![The list of openings of the panel: a greeting to Ana, the job to look at first with 94 points, a radar, the ones that close soon and the list in groups](images/panel-desk.png)
+![The list of openings of the panel: a greeting to Ana, the job to look at first with 94 points, a radar, the ones that close soon, the search box with its question "¿Dónde?" and the list in groups, with a remote job of Chile](images/panel-desk.png)
 
 ## See the openings in the panel
 
@@ -14,7 +14,7 @@ The panel is in Spanish. It runs [in Docker](configuration.md#run-everything-in-
 - **The detail** has the exact posting date and, for a job of another country, [whether they accept somebody in Bolivia](#whether-they-accept-somebody-in-bolivia). Then "Análisis de Job Radar" says that what follows is ours and not a part of the posting, which the terms of [Get on Board](sources.md#get-on-board) ask for, and explains the score: each group with what it means, how much of it you meet and its points, what the posting does not mention, the brake that limits it, with the words of the posting when it is for its place, what the job asks for against what the candidate has, the warnings, what to put first in the CV and the project to share. It links to the original posting in each site, by its name, such as "Ver en getonbrd.com".
 - **The help** says what a score means, in "Qué significa el puntaje" of the desk and "¿Cómo se calcula?" of the detail: the scale with its three zones and what happens in each, an example in steps, what each group weighs and the brakes with their reasons. From a job, its score is marked on the scale. Its numbers are a copy of [the rules of the API](scoring.md#how-an-opening-is-scored), in `apps/web/src/app/shared/domain/score-rules.ts`, and a test fails when they are not the same.
 - **The marks** say what you think of a job: "Me interesa", "Ya me postulé" or "Descartar", with an optional reason. One that you did not open yet is "Sin ver", and opening its detail turns it into "Vista". Each change can be undone for 8 seconds, also after marking another job, with up to 3 messages at once. It goes back alone if it could not be saved, and it is saved although you close the tab right after. A closed job stays with its mark, and is never among the ones to decide. They are [the marks of the API](api.md#mark-an-opening).
-- **"Fuentes"** has a card for each site, in two sections: "De Bolivia" and "De otros países", where each card says its country, or "Varios países". Each section says how many jobs of its sites fit you, and counts once the ones that are in two of them. It says first how many of its open jobs fit you, with 50 points or more, or "Ninguna para vos por ahora". Then where that number comes from: how many it publishes, how many of those are of software in [your places](sources.md#accepted-places), or in Spanish and remote in the sites of other countries, and how many fit. The ones that fit open from the card, best score first. A job in two sites counts in both, one that you discarded does not count as one that fits, and one you applied to does. After a read that failed, what is not known is left out. The state has the last read, and the next one is there only when it is not the one at the top.
+- **"Fuentes"** has a card for each site, in two sections: "De Bolivia" and "De otros países", where each card says its country, or "Varios países". Each section says how many jobs of its sites fit you, and counts once the ones that are in two of them. It does not say that none fits when a site could not be read and nothing of it is stored. It says first how many of its open jobs fit you, with 50 points or more, or "Ninguna para vos por ahora". Then where that number comes from: how many it publishes, how many of those are of software in [your places](sources.md#accepted-places), and how many fit. The ones that fit open from the card, best score first. A job in two sites counts in both, one that you discarded does not count as one that fits, and one you applied to does. After a read that failed, what is not known is left out. The state has the last read, and the next one is there only when it is not the one at the top.
 - **The order of the sites** in each section is: with problems, then with jobs that fit you, the most first, then the rest, and last the ones that are off. It stays the same while you are in the page. You can turn one off, with an undo, or read it now: one at a time, and not within 15 minutes of its last read. While a site is being read, the page follows it and says its result. It uses [the endpoints of the sources](api.md#see-and-control-the-sources).
 - **"Perfil"** shows what the AI knows of you, read only: what you can do, what is not confirmed, what you look for, your projects, whether the analysis is on and from which score you get an alert. A technology has its logo, from [Simple Icons](https://simpleicons.org), or an icon of its kind when it has none there. Each project links to its page in the portfolio. It is [the profile that the API loaded](api.md#see-the-profile), and without one it says how to add it.
 - **The theme** follows the system until you switch it in the header.
@@ -25,26 +25,26 @@ Without a login, it answers only on this computer and only to the names `localho
 
 "¿Dónde?" is one list with the places that have jobs now, and the number of jobs that you will see with each one and the other filters:
 
-| Group                | Options                                                                                                                                      |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| For all              | "Cualquier lugar" and "Todo lo remoto"                                                                                                       |
-| Bolivia              | "Toda Bolivia", "Santa Cruz" and "Cochabamba", each with [all its cities](sources.md#accepted-places), and "Remoto"                          |
-| Otros países, remoto | "Todos estos países", Chile, Perú, Colombia and Paraguay, any other country with jobs, and "Remoto LATAM", for the ones of several countries |
+| Group                | Options                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| For all              | "Cualquier lugar" and "Todo lo remoto"                                                                                                                     |
+| Bolivia              | "Toda Bolivia", "Santa Cruz" and "Cochabamba", each with [all its cities](sources.md#accepted-places), and "Remoto"                                        |
+| Otros países, remoto | "Todos estos países", Chile, Perú, Colombia and Paraguay, any other country with jobs, and "Remoto LATAM", for the ones of several countries of the region |
 
 - **A job can be in several.** One in Montero is in Santa Cruz, and also in Remoto only when it is remote. One for all LATAM is also in the country of its company, and one of Bolivia for all LATAM is in both.
-- **A job of another country says it** everywhere: "Chile, Remoto", "Chile y Perú, Remoto" or, for all the region or more than two countries, "Remoto LATAM". The ones of Bolivia have their city as always.
+- **A job of another country says it** everywhere: "Chile, Remoto", "Chile y Perú, Remoto" or, for all the region or more than two countries with several of it, "Remoto LATAM". One of the United States and Canada has their names. The ones of Bolivia have their city as always.
 - **The address** has `pais`, which is `bo`, `otros`, `latam` or the code of a country such as `cl`, and `lugar`, which is `santa-cruz`, `cochabamba` or `remoto`. A link with only `lugar` works, and a value that is not known is ignored. A city with another country, as in `pais=cl&lugar=santa-cruz`, shows the country, corrects the address and offers the city.
 
 ### Whether they accept somebody in Bolivia
 
 The detail of a job of another country answers "¿Aceptan a alguien de Bolivia?":
 
-| Answer                  | When                                                                                                                                                                 |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Sí, lo dice el aviso"  | The AI found it in the posting, whose words are there                                                                                                                |
-| "Sí, podés postular"    | Its site says it as data, and then it says "Lo dice Get on Board", or the AI understood it without words to quote                                                    |
-| "El aviso no lo aclara" | Nobody says it, so ask before you apply. The place does not limit the score                                                                                          |
-| "No, piden vivir en …"  | They ask to live in another country, or to go to an office there. It has the words of the posting, and [the limit](scoring.md#how-an-opening-is-scored) of the score |
+| Answer                  | When                                                                                                                                                                                        |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| "Sí, lo dice el aviso"  | The AI found it in the posting, whose words are there                                                                                                                                       |
+| "Sí, podés postular"    | Its site says it as data, and then it says "Lo dice Get on Board", or the AI understood it without words to quote                                                                           |
+| "El aviso no lo aclara" | Nobody says it, so ask before you apply. The place does not limit the score                                                                                                                 |
+| "No, piden vivir en …"  | They ask to live in another country, or to go to an office there, whatever the score is. It has the words of the posting, and [the limit](scoring.md#how-an-opening-is-scored) of the score |
 
 What the site says goes first: when it says yes, a no of the AI is not shown.
 
@@ -68,4 +68,4 @@ The list, the first job of the desk and the detail say how long ago a job was pu
 
 This is the detail of [the example of the score](scoring.md#an-example): it adds up to 85, and the brake of the missing years leaves it at 60.
 
-![The detail of a Senior full stack job with 60 points: the points of each group, the limit for the missing years, what the job asks for against what Ana has, and what to put first in the CV](images/panel-detail.png)
+![The detail of a remote Senior full stack job of Chile and Peru with 60 points: that they accept somebody in Bolivia, the points of each group, the limit for the missing years, what the job asks for against what Ana has, and what to put first in the CV](images/panel-detail.png)

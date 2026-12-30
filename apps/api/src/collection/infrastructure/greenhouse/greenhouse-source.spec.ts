@@ -3,6 +3,8 @@ import {
   FakeSite,
   readSourceFixture,
 } from '../../../../test/support/fake-site.js';
+import { RegisterOpeningsUseCase } from '../../../openings/application/use-cases/register-openings.use-case.js';
+import { InMemoryOpenings } from '../../../../test/support/in-memory-openings.js';
 import { SourceReadError } from '../../application/ports/job-source.port.js';
 import { GREENHOUSE_COMPANIES } from './greenhouse-companies.js';
 import { GreenhouseSource } from './greenhouse-source.js';
@@ -33,11 +35,15 @@ describe('GreenhouseSource', () => {
     );
 
   it('makes each company its own source, with the page of its jobs', () => {
-    expect(GREENHOUSE_COMPANIES).toEqual([COMPANY]);
+    expect(GREENHOUSE_COMPANIES).toEqual([
+      COMPANY,
+      expect.objectContaining({ account: 'encora10', name: 'Encora' }),
+    ]);
     expect(source).toMatchObject({
       id: `greenhouse:${ACCOUNT}`,
       name: 'DuckWorks',
       url: `https://job-boards.greenhouse.io/${ACCOUNT}`,
+      country: 'BO',
     });
   });
 
@@ -76,6 +82,101 @@ describe('GreenhouseSource', () => {
     expect(await source.fetchOpenings()).toMatchObject([
       { location: name, country, remote },
     ]);
+  });
+
+  describe('a company of several countries', () => {
+    const ENCORA = GREENHOUSE_COMPANIES.find(
+      ({ account }) => account === 'encora10',
+    )!;
+    const list = LIST.replace(ACCOUNT, 'encora10');
+
+    const read = async (changes: object) => {
+      site.answer(
+        list,
+        JSON.stringify({
+          jobs: [{ ...board.jobs[0], ...changes }],
+          meta: { total: 1 },
+        }),
+      );
+      const encora = new GreenhouseSource(ENCORA, { fetch: site.fetch });
+      const { added } = await new RegisterOpeningsUseCase(
+        new InMemoryOpenings(),
+      ).execute({
+        sourceId: encora.id,
+        openings: await encora.fetchOpenings(),
+        now: new Date('2026-12-30T12:00:00Z'),
+      });
+      return added[0]!;
+    };
+
+    it('is a source without a country', () => {
+      expect(new GreenhouseSource(ENCORA)).toMatchObject({
+        id: 'greenhouse:encora10',
+        name: 'Encora',
+        url: 'https://job-boards.greenhouse.io/encora10',
+        country: null,
+      });
+    });
+
+    it.each([
+      ['Peru', 'PE'],
+      ['Colombia', 'CO'],
+      ['Bolivia', 'BO'],
+      ['Santa Cruz de la Sierra', 'BO'],
+      ['Colombia; Peru', 'CO'],
+      ['Peru; Bolivia', 'BO'],
+      ['Singapore', 'SG'],
+      ['Makati, Makati, Philippines', 'PH'],
+      // They name no country.
+      ['Kuala Lumpur', 'MY'],
+      ['Bogotá', 'CO'],
+      ['Chennai (OMR Road)', 'IN'],
+      ['Scottsdale, AZ', 'US'],
+      ['Latin America', 'US'],
+      ['Ciudad Inventada', 'US'],
+    ])('takes the country of "%s" from its place', async (name, country) => {
+      expect(await read({ location: { name } })).toMatchObject({
+        location: name,
+        country,
+      });
+    });
+
+    const ENGLISH =
+      '&lt;p&gt;You will work with the team and own the platform with us.&lt;/p&gt;';
+    const SPANISH =
+      '&lt;p&gt;Vas a trabajar con el equipo y mejorar la plataforma en la nube.&lt;/p&gt;';
+    const REMOTE = '&lt;p&gt;Mode: Remote.&lt;/p&gt;';
+
+    it.each<[string, string, string, boolean]>([
+      ['a remote one of Bolivia in English', 'Bolivia', ENGLISH + REMOTE, true],
+      // Only a country says neither that it is remote nor in which city.
+      ['one of Bolivia that is not said remote', 'Bolivia', ENGLISH, false],
+      ['one of the region in Spanish', 'Latin America', SPANISH, true],
+      ['one of the region in English', 'Latin America', ENGLISH, false],
+      ['a remote one of Peru', 'Peru', SPANISH + REMOTE, false],
+      ['one of an office abroad', 'Kuala Lumpur', SPANISH, false],
+    ])('decides about %s', async (_case, name, content, acceptedPlace) => {
+      expect(await read({ location: { name }, content })).toMatchObject({
+        acceptedPlace,
+      });
+    });
+
+    it.each([
+      ['es', true],
+      ['en', false],
+      [undefined, true],
+    ])(
+      'uses the language %s of the site when the text is too short',
+      async (language, acceptedPlace) => {
+        const short = {
+          location: { name: 'Latin America' },
+          content: '&lt;p&gt;Java&lt;/p&gt;',
+        };
+        expect(await read({ ...short, language })).toMatchObject({
+          acceptedPlace,
+        });
+      },
+    );
   });
 
   it.each([null, undefined])(

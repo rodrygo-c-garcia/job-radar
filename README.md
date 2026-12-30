@@ -4,17 +4,17 @@
 [![Latest release](https://img.shields.io/github/v/release/rodrygo-c-garcia/job-radar)](https://github.com/rodrygo-c-garcia/job-radar/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Watches job sources in Bolivia, scores software openings with AI and alerts on Telegram
+Watches job sources in Bolivia, and remote jobs of other countries, scores software openings with AI and alerts on Telegram
 
 ![The panel of job-radar, in Spanish and with invented data: a greeting to Ana, the job to look at first with 94 points of 100, a radar and the ones that close soon](docs/images/panel.png)
 
 Software openings in Bolivia are spread over many company sites and job boards, mixed with every other kind of job. Checking them by hand every day takes time, and it is easy to miss one before it closes. job-radar reads them, keeps the ones that fit one candidate and tells him about each one.
 
-The AI does not decide the score. It reads each posting and gives its evidence, and then fixed rules, which have tests, compute the points, so every score can be explained. It reads few pages, respects the sites and alerts once for each job.
+The AI does not decide the score. It reads each posting and gives its evidence, and then fixed rules, which have tests, compute the points, so every score can be explained. It also covers remote jobs of other countries, when somebody in Bolivia can take them. It reads few pages, respects the sites and alerts once for each job.
 
 ## Features
 
-- **28 sources:** company sites, software companies, a job board of Bolivia and one of Latin America, read four times a day.
+- **30 sources:** company sites, software companies of Bolivia and of other countries, a job board of Bolivia and one of Latin America, read four times a day.
 - **Filters** by software and by place, with remote jobs, and the same job in two sites counted once.
 - **A score from 0 to 100** against the profile of the candidate, with what is met, what is missing and what limits it.
 - **Telegram alerts** for each new opening that fits, and a warning when a source stops working.

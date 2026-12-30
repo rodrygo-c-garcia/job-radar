@@ -1,4 +1,4 @@
-import { regionOf, saysRemote } from './job-reach.js';
+import { mainCountryOf, regionOf, saysRemote } from './job-reach.js';
 import { normalizeText } from './normalize-text.js';
 import { findAcceptedCities } from './opening-place.js';
 
@@ -99,11 +99,15 @@ function isSamePlace(a: ComparableOpening, b: ComparableOpening): boolean {
   return isSameText(findAcceptedCities(a).join(), findAcceptedCities(b).join());
 }
 
-/** The same job in Chile and in Peru is two, unless it is for all the region. */
+/**
+ * Of two remote jobs. The same one in Chile and in Peru is two, unless it is for
+ * all the region.
+ */
 function isSameReach(a: ComparableOpening, b: ComparableOpening): boolean {
-  return (
-    a.country === b.country || (regionOf(a) !== null && regionOf(b) !== null)
-  );
+  // Its place may be all that says that it is remote, and `regionOf` needs it.
+  const isWide = (one: ComparableOpening) =>
+    regionOf({ ...one, remote: true }) !== null;
+  return mainCountryOf(a) === mainCountryOf(b) || (isWide(a) && isWide(b));
 }
 
 /**

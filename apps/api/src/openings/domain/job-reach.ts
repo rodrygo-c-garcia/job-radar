@@ -1,5 +1,6 @@
 import {
   findPlaceCountries,
+  isInLatam,
   isWideRegion,
   namesNoCity,
 } from './place-names.js';
@@ -10,7 +11,7 @@ export interface JobReach {
   title: string;
   /** City or place, as published. */
   location: string;
-  /** ISO 3166-1 alpha-2 code. */
+  /** ISO 3166-1 alpha-2 code, as published. It can be the one of the company. */
   country: string;
   /** Remote flag of the source. */
   remote: boolean;
@@ -43,7 +44,9 @@ export function mainCountryOf({
   acceptedFrom,
 }: Pick<JobReach, 'country' | 'acceptedFrom'>): string {
   const accepted = acceptedCountries(acceptedFrom);
-  return accepted.includes(country) ? country : (accepted[0] ?? country);
+  const isAccepted =
+    accepted.includes(country) || isInWideArea(country, acceptedFrom);
+  return isAccepted ? country : (accepted[0] ?? country);
 }
 
 /**
@@ -54,11 +57,12 @@ export function countriesOf(job: JobReach): string[] {
   return [...new Set([mainCountryOf(job), ...namedCountries(job)])].toSorted();
 }
 
-/** `latam` for a remote job of several countries or of all the region. */
+/** `latam` for a remote job of several countries of the region, or of all of it. */
 export function regionOf(job: JobReach): 'latam' | null {
   const isWidePlace = !job.acceptedFrom?.length && isWideRegion(job.location);
   const isWide = isWidePlace || !!job.acceptedFrom?.some(isWideArea);
-  const isForSeveral = isWide || new Set(namedCountries(job)).size > 1;
+  const inLatam = new Set(namedCountries(job).filter(isInLatam));
+  const isForSeveral = isWide || inLatam.size > 1;
   // Nobody goes to an office in all of "LATAM".
   const isRemote =
     saysRemote(job) || (isWidePlace && namesNoCity(job.location));
@@ -81,6 +85,12 @@ function namedCountries({ acceptedFrom, location }: JobReach): string[] {
 
 function acceptedCountries(acceptedFrom: AcceptedFrom): string[] {
   return (acceptedFrom ?? []).filter((one) => !isWideArea(one));
+}
+
+function isInWideArea(country: string, acceptedFrom: AcceptedFrom): boolean {
+  return !!acceptedFrom?.some(
+    (area) => area === 'world' || (area === 'latam' && isInLatam(country)),
+  );
 }
 
 function isWideArea(area: string): boolean {

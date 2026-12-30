@@ -37,6 +37,11 @@ describe('mainCountryOf', () => {
     ['the one of the company, for all the region', 'CL', ['latam'], 'CL'],
     ['the one given, when it is accepted', 'CL', ['PE', 'CL'], 'CL'],
     ['an accepted one, and not the company', 'CL', ['PE', 'CO'], 'PE'],
+    // A region accepts it too, although the list names another one.
+    ['the one given, for its region', 'BO', ['latam', 'CL'], 'BO'],
+    ['the one given, for its region at the end', 'BO', ['CL', 'latam'], 'BO'],
+    ['the one given, for the world', 'ES', ['world', 'CL'], 'ES'],
+    ['an accepted one, out of the region', 'ES', ['latam', 'CL'], 'CL'],
   ])('is %s', (_, country, acceptedFrom, expected) => {
     expect(mainCountryOf({ country, acceptedFrom })).toBe(expected);
   });
@@ -74,6 +79,7 @@ describe('regionOf', () => {
     { country: 'CL', acceptedFrom: ['latam'] },
     { country: 'CL', acceptedFrom: ['world'], location: 'Santiago' },
     { country: 'CL', acceptedFrom: ['CL', 'PE'] },
+    { country: 'CL', acceptedFrom: ['CL', 'PE', 'US'] },
     { country: 'CL', location: 'Chile / Perú' },
     { remote: false, title: 'QA (Remoto)', location: 'Chile / Perú' },
   ])('is latam for %j', (changes) => {
@@ -86,6 +92,10 @@ describe('regionOf', () => {
     { location: 'Mexico / Remote', country: 'MX' },
     { country: 'CL', acceptedFrom: ['CL'] },
     { country: 'CL', acceptedFrom: ['CL', 'CL'] },
+    // Several countries, but not of the region.
+    { country: 'US', acceptedFrom: ['CA', 'US'] },
+    { country: 'US', acceptedFrom: ['CA', 'MX', 'US'] },
+    { country: 'US', location: 'Canada / United States' },
     // An office is in one of them.
     { location: 'Santa Cruz / Santiago, Chile', remote: false },
     { location: 'Chile / Perú', country: 'CL', remote: false },

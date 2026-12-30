@@ -133,6 +133,7 @@ function errorText(error: unknown): string {
   return error.message || error.name;
 }
 
+/** A field of the port that is not here does not compile. */
 function toPublished(opening: CollectedOpening): PublishedOpening {
   return {
     externalId: opening.externalId,
@@ -142,11 +143,12 @@ function toPublished(opening: CollectedOpening): PublishedOpening {
     country: opening.country,
     acceptedFrom: opening.acceptedFrom,
     language: opening.language,
+    category: opening.category,
     remote: opening.remote,
     description: opening.description,
     postedAt: opening.postedAt,
     closesAt: opening.closesAt,
     url: opening.url,
     sourceUpdatedAt: opening.sourceUpdatedAt,
-  };
+  } satisfies Record<keyof Omit<CollectedOpening, 'sourceId'>, unknown>;
 }

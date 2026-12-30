@@ -110,8 +110,14 @@ describe('fromBolivia', () => {
       answer: 'No, pide ir a la oficina en Santiago',
       note: 'Por eso el puntaje tiene un tope de 45 puntos.',
     });
-    // Without its limit, the office can be in one of his cities.
-    expect(answerOf({}, { mode: 'hybrid' })?.kind).toBe('unknown');
+    // A low score has no limit that acts, and the office is as far.
+    expect(answerOf({}, { mode: 'hybrid' })).toEqual(
+      answerOf({}, { mode: 'hybrid' }, [PLACE_BRAKE]),
+    );
+    // One in his cities is not away.
+    expect(
+      answerOf({ acceptedCities: ['Santa Cruz'] }, { mode: 'hybrid' })?.kind,
+    ).toBe('unknown');
   });
 
   it('believes an office abroad more than the yes of the site', () => {
