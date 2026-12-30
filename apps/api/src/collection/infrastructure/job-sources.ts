@@ -6,6 +6,7 @@ import { EVALUAR_COMPANIES } from './evaluar/evaluar-companies.js';
 import { EvaluarSource } from './evaluar/evaluar-source.js';
 import { FRESHTEAM_COMPANIES } from './freshteam/freshteam-companies.js';
 import { FreshteamSource } from './freshteam/freshteam-source.js';
+import { GetOnBrdSource } from './getonbrd/getonbrd-source.js';
 import { GREENHOUSE_COMPANIES } from './greenhouse/greenhouse-companies.js';
 import { GreenhouseSource } from './greenhouse/greenhouse-source.js';
 import { IndattaSource } from './indatta/indatta-source.js';
@@ -36,6 +37,7 @@ export function createJobSources(
     ...GREENHOUSE_COMPANIES.map((company) => new GreenhouseSource(company)),
     new SalamancaSource(dependencies),
     new IndattaSource(dependencies),
+    new GetOnBrdSource(),
     new TrabajitoSource(dependencies),
   ];
 }

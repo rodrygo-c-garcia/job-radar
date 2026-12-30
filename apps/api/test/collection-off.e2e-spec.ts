@@ -88,6 +88,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'DuckWorks',
       'salamancasolutions.com',
       'indatta.com',
+      'getonbrd.com',
       'trabajito.com.bo',
     ]);
     // The others have their jobs in the address of their name.
@@ -136,6 +137,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'greenhouse:duckworksmillworksolutions',
       'salamanca',
       'indatta',
+      'getonbrd',
       'trabajito',
     ]);
   });
@@ -143,7 +145,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
   it('cannot reach any site even if a source is read by mistake', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
-    expect(sources).toHaveLength(27);
+    expect(sources).toHaveLength(28);
     for (const source of sources) {
       await expect(source.fetchOpenings()).rejects.toThrow(
         'The tests never use the network',

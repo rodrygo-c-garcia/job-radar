@@ -93,7 +93,7 @@ Some things matter more than the sum, so they set the highest score that a job c
 | 2 or more years short, or senior or lead when no years are given                                              | 60      |
 | The job names no technology, so there is nothing to compare                                                   | 70      |
 
-The AI says how and from where the job is done, and the code decides with the list of [accepted places](sources.md#accepted-places). In his cities the first brake never acts, and what the posting does not say is never a limit. When the place names no city, such as "Bolivia" or an empty one, an office is not a limit if the title or the description names one of his cities.
+The AI says how and from where the job is done, and the code decides with the list of [accepted places](sources.md#accepted-places). When [the source says as data](sources.md#accepted-places) that the job accepts Bolivia, that goes before a "no" of the AI, but an office in another city still sets the brake. In his cities the first brake never acts, and what the posting does not say is never a limit. When the place names no city, such as "Bolivia" or an empty one, an office is not a limit if the title or the description names one of his cities.
 
 The main technologies are the required ones of the title and the languages and frameworks of the daily work. When the job asks for two together, such as "Python y JavaScript", missing one is enough for the brake. What the job accepts to be learned, or only prefers, is desirable and never sets it, even when the title names it. The AI marks them, and the code corrects it with the title.
 
