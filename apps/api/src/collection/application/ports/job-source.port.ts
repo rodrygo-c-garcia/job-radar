@@ -20,6 +20,11 @@ export interface CollectedOpening {
    * language that it says, or `unknown`. The text goes first.
    */
   language?: 'es' | 'other' | 'unknown';
+  /**
+   * What the category of the job in its site is about, only when the site has it
+   * as data. The words go first.
+   */
+  category?: 'development' | 'data';
   remote: boolean;
   /** Plain text, with line breaks between paragraphs and list items. */
   description: string;

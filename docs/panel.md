@@ -2,7 +2,7 @@
 
 The panel is a web page to review the openings, see why each one has its score and mark what you think of it. The images have invented data.
 
-![The list of openings of the panel: a greeting to Ana, the job to look at first with 94 points, a radar, the ones that close soon and the list in groups](images/panel-desk.png)
+![The list of openings of the panel: a greeting to Ana, the job to look at first with 94 points, a radar, the ones that close soon, the search box with its question "¿Dónde?" and the list in groups, with a remote job of Chile](images/panel-desk.png)
 
 ## See the openings in the panel
 
@@ -68,4 +68,4 @@ The list, the first job of the desk and the detail say how long ago a job was pu
 
 This is the detail of [the example of the score](scoring.md#an-example): it adds up to 85, and the brake of the missing years leaves it at 60.
 
-![The detail of a Senior full stack job with 60 points: the points of each group, the limit for the missing years, what the job asks for against what Ana has, and what to put first in the CV](images/panel-detail.png)
+![The detail of a remote Senior full stack job of Chile and Peru with 60 points: that they accept somebody in Bolivia, the points of each group, the limit for the missing years, what the job asks for against what Ana has, and what to put first in the CV](images/panel-detail.png)

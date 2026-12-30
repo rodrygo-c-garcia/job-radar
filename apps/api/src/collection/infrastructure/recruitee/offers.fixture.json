@@ -1,0 +1,155 @@
+{
+  "offers": [
+    {
+      "id": 2700001,
+      "guid": "ab1c1",
+      "slug": "desarrollador-java-semi-senior",
+      "title": "Desarrollador Java Semi Senior ",
+      "status": "published",
+      "position": 1,
+      "company_name": "Empresa Inventada",
+      "department": "Cliente Inventado",
+      "category_code": "engineering",
+      "employment_type_code": "fulltime_permanent",
+      "experience_code": "experienced",
+      "education_code": "vocational",
+      "mailbox_email": "job.ab1c1@empresainventada.recruitee.com",
+      "careers_url": "https://joinready.recruitee.com/o/desarrollador-java-semi-senior",
+      "careers_apply_url": "https://joinready.recruitee.com/o/desarrollador-java-semi-senior/c/new",
+      "created_at": "2026-12-02 15:01:18 UTC",
+      "published_at": "2026-12-02 15:03:16 UTC",
+      "updated_at": "2026-12-09 10:00:00 UTC",
+      "close_at": null,
+      "tags": [],
+      "dynamic_fields": [],
+      "open_questions": [],
+      "locations_question": "What is your preferred work location?",
+      "locations_question_type": "multiple_choice",
+      "salary": {
+        "min": null,
+        "max": null,
+        "period": "month",
+        "currency": "USD"
+      },
+      "remote": true,
+      "hybrid": false,
+      "on_site": false,
+      "location": "Remote job",
+      "city": "bogota",
+      "state_name": "Cundinamarca",
+      "country": "Colombia",
+      "country_code": "CO",
+      "locations": [
+        {
+          "id": 1,
+          "name": "Colombia",
+          "state": "Cundinamarca",
+          "country": "Colombia",
+          "city": "bogota",
+          "translations": {
+            "en": {
+              "name": "Colombia",
+              "city": "bogota",
+              "postal_code": null,
+              "street": null,
+              "note": null
+            }
+          },
+          "country_code": "CO",
+          "postal_code": null,
+          "state_code": null,
+          "street": null,
+          "note": null
+        },
+        {
+          "id": 2,
+          "name": "Peru",
+          "state": "Lima",
+          "country": "Peru",
+          "city": "Lima",
+          "translations": {
+            "en": {
+              "name": "Peru",
+              "city": "Lima",
+              "postal_code": null,
+              "street": null,
+              "note": null
+            }
+          },
+          "country_code": "PE",
+          "postal_code": null,
+          "state_code": null,
+          "street": null,
+          "note": null
+        }
+      ],
+      "description": "<p>Texto&nbsp;inventado &amp; breve.</p>",
+      "requirements": "<ul><li><p>Primer requisito</p></li><li><p>Escribir a recruiter@example.com</p></li></ul><p>Ubicación: 100% remoto LATAM</p>"
+    },
+    {
+      "id": 2700002,
+      "guid": "ab1c2",
+      "slug": "data-engineer",
+      "title": "Data Engineer",
+      "status": "published",
+      "position": 2,
+      "company_name": "Empresa Inventada",
+      "department": "Cliente Inventado",
+      "category_code": "engineering",
+      "employment_type_code": "fulltime_permanent",
+      "experience_code": "experienced",
+      "education_code": "vocational",
+      "mailbox_email": "job.ab1c2@empresainventada.recruitee.com",
+      "careers_url": "https://joinready.recruitee.com/o/data-engineer",
+      "careers_apply_url": "https://joinready.recruitee.com/o/data-engineer/c/new",
+      "created_at": "2026-12-02 15:01:18 UTC",
+      "published_at": "2026-12-02 15:03:16 UTC",
+      "updated_at": "2026-12-09 10:00:00 UTC",
+      "close_at": null,
+      "tags": [],
+      "dynamic_fields": [],
+      "open_questions": [],
+      "locations_question": "What is your preferred work location?",
+      "locations_question_type": "multiple_choice",
+      "salary": {
+        "min": null,
+        "max": null,
+        "period": "month",
+        "currency": "USD"
+      },
+      "remote": false,
+      "hybrid": true,
+      "on_site": false,
+      "location": "Santiago, Región Metropolitana, Chile",
+      "city": "Santiago",
+      "state_name": "Región Metropolitana",
+      "country": "Chile",
+      "country_code": "CL",
+      "locations": [
+        {
+          "id": 3,
+          "name": "Chile",
+          "state": "Región Metropolitana",
+          "country": "Chile",
+          "city": "Santiago",
+          "translations": {
+            "en": {
+              "name": "Chile",
+              "city": "Santiago",
+              "postal_code": null,
+              "street": null,
+              "note": null
+            }
+          },
+          "country_code": "CL",
+          "postal_code": null,
+          "state_code": null,
+          "street": null,
+          "note": null
+        }
+      ],
+      "description": "<p>Otro texto inventado.</p>",
+      "requirements": ""
+    }
+  ]
+}

@@ -10,6 +10,8 @@ import { GetOnBrdSource } from './getonbrd/getonbrd-source.js';
 import { GREENHOUSE_COMPANIES } from './greenhouse/greenhouse-companies.js';
 import { GreenhouseSource } from './greenhouse/greenhouse-source.js';
 import { IndattaSource } from './indatta/indatta-source.js';
+import { RECRUITEE_COMPANIES } from './recruitee/recruitee-companies.js';
+import { RecruiteeSource } from './recruitee/recruitee-source.js';
 import { SalamancaSource } from './salamanca/salamanca-source.js';
 import {
   type TrabajitoDependencies,
@@ -35,6 +37,7 @@ export function createJobSources(
     new DatecSource(dependencies),
     new ContablySource(dependencies),
     ...GREENHOUSE_COMPANIES.map((company) => new GreenhouseSource(company)),
+    ...RECRUITEE_COMPANIES.map((company) => new RecruiteeSource(company)),
     new SalamancaSource(dependencies),
     new IndattaSource(dependencies),
     new GetOnBrdSource(),

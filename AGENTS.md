@@ -1,6 +1,6 @@
 # job-radar
 
-Architecture, conventions and rules of the project, for AI agents and for whoever works on the code. job-radar is a personal tool that watches job sources in Bolivia, keeps the software development openings that fit one candidate and alerts him.
+Architecture, conventions and rules of the project, for AI agents and for whoever works on the code. job-radar is a personal tool that watches job sources in Bolivia, and remote jobs of other countries, keeps the software development openings that fit one candidate and alerts him.
 The [README](README.md) presents it to people, and [docs/](docs/README.md) has the details of each topic.
 
 Read `docs/PROJECT.md` before any work, if it exists. It is private and stays out of git, so it exists only on the owner's computer. It holds the goal, scope, rules, architecture, verified sources and decisions. Whoever does not have it can work with `docs/`. Never quote it in a public file.

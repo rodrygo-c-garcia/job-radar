@@ -29,7 +29,7 @@ const REMOTE_WORDS = new Set(
 const JOB_WORDS = new Set(
   (
     'trabajo trabajar trabajaras modalidad puesto cargo empleo posicion vacante ' +
-    'jornada esquema job work working position role'
+    'jornada esquema job work working position role mode modality'
   ).split(' '),
 );
 

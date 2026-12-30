@@ -113,6 +113,7 @@ describe('GetOnBrdSource', () => {
       country: 'CL',
       acceptedFrom: ['BO', 'PE'],
       language: 'unknown',
+      category: 'development',
       remote: true,
       description: [
         'Nivel: Semi Senior',
@@ -295,6 +296,30 @@ describe('GetOnBrdSource', () => {
     ['lang_not_specified', 'unknown'],
   ])('tells the language %s as %s', async (lang, language) => {
     expect(await read(local, { lang })).toMatchObject({ language });
+  });
+
+  it.each([
+    ['programming', 'development'],
+    ['mobile-developer', 'development'],
+    ['sysadmin-devops-qa', 'development'],
+    ['data-science-analytics', 'data'],
+    ['machine-learning-ai', 'data'],
+  ])('gives the category %s as %s', async (category, expected) => {
+    site
+      .answer(PROGRAMMING, answerOf([]))
+      .answer(address(category), answerOf([local]));
+    expect(await source.fetchOpenings()).toMatchObject([
+      { category: expected },
+    ]);
+  });
+
+  it('gives the first category of a job that has two', async () => {
+    site
+      .answer(PROGRAMMING, answerOf([local]))
+      .answer(address('machine-learning-ai'), answerOf([local]));
+    expect(await source.fetchOpenings()).toMatchObject([
+      { category: 'development' },
+    ]);
   });
 
   it('reads every page, and once a job of two categories', async () => {

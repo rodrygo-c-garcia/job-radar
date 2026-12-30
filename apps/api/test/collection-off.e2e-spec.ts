@@ -86,6 +86,8 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'datec.com.bo',
       'contably.co',
       'DuckWorks',
+      'Encora',
+      'joinready.recruitee.com',
       'salamancasolutions.com',
       'indatta.com',
       'getonbrd.com',
@@ -101,6 +103,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'https://www.datec.com.bo/carreras-inicio/',
       'https://contably.co/careers.html',
       'https://job-boards.greenhouse.io/duckworksmillworksolutions',
+      'https://job-boards.greenhouse.io/encora10',
       'https://salamancasolutions.com/join-our-team/',
       'https://www.indatta.com/encuentra-tu-oportunidad-laboral-en-indatta/',
     ]);
@@ -135,6 +138,8 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
       'datec',
       'contably',
       'greenhouse:duckworksmillworksolutions',
+      'greenhouse:encora10',
+      'recruitee:joinready',
       'salamanca',
       'indatta',
       'getonbrd',
@@ -145,7 +150,7 @@ describe('with COLLECTION_ENABLED=false, as in every other suite', () => {
   it('cannot reach any site even if a source is read by mistake', async () => {
     app = await startTestApp();
     const sources = app.get<JobSource[]>(JOB_SOURCES, { strict: false });
-    expect(sources).toHaveLength(28);
+    expect(sources).toHaveLength(30);
     for (const source of sources) {
       await expect(source.fetchOpenings()).rejects.toThrow(
         'The tests never use the network',
