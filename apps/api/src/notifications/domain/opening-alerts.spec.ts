@@ -289,6 +289,25 @@ describe('findOpeningAlerts', () => {
       expect(at(later, null)).toEqual([['summary', 3]]);
     });
 
+    it('does not wait for the first read of another source', () => {
+      const sourceId = 'source:b';
+      const ofOther = { firstSeenAt: LATER, unreadSince: LATER };
+      const openings = [
+        pending(4, { ...WAITING_LONG, ...ofOther, sourceId }),
+        pending(3, { firstSeenAt: LATER, ...APPLY, sourceId }),
+        pending(2, { firstSeenAt: FIRST_OK, ...APPLY }),
+      ];
+      expect(idsOf(find(openings))).toEqual([['summary', 2]]);
+      // One that is in both goes out when any of them is done.
+      const twin = pending(5, { firstSeenAt: LATER, ...APPLY, sourceId });
+      const both = [pending(1, { firstSeenAt: FIRST_OK, ...APPLY }), twin];
+      expect(
+        idsOf(
+          findJobs([both as never, ...openings.map((one) => [one] as const)]),
+        ),
+      ).toEqual([['summary', 1, 2]]);
+    });
+
     it('does not keep the summary for one whose last day passed', () => {
       const closesAt = new Date('2026-03-09T23:59:59-04:00');
       const openings = [
