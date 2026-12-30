@@ -34,6 +34,12 @@ it('says none for a remote job of another place', () => {
   ).toMatchObject({ acceptedPlace: true, acceptedCities: [] });
 });
 
+it('says none for a city of another country with the same name', () => {
+  const abroad = { ...opening, location: 'Santa Cruz, Chile' };
+  expect(toItem(abroad, mark, [])).toMatchObject({ acceptedCities: [] });
+  expect(toDetail(abroad, mark, [])).toMatchObject({ acceptedCities: [] });
+});
+
 it('says that the publication date is not known, and when it was found', () => {
   const undated = { ...opening, postedAt: null };
   const expected = { postedAt: null, firstSeenAt: '2026-03-10T11:00:00.000Z' };

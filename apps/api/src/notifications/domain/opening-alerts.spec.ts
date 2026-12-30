@@ -29,6 +29,7 @@ function pending(
     // As when the analysis is off.
     match: null,
     unreadSince: null,
+    hasRequestsLeft: false,
     ...changes,
   };
 }
@@ -51,6 +52,12 @@ function matchOf(score: number, level: JobMatch['level']): JobMatch {
 const APPLY = { match: matchOf(95, 'apply') };
 const LOW = { match: matchOf(45, 'low') };
 const WAITING = { unreadSince: NOW };
+/** Seen at the first read, 4 hours ago, and still without a request. */
+const WAITING_LONG = {
+  firstSeenAt: FIRST_OK,
+  unreadSince: FIRST_OK,
+  hasRequestsLeft: true,
+};
 
 /** Each message as its kind and the ids of its openings, without the twins. */
 function idsOf(alerts: OpeningAlert[]) {
@@ -70,7 +77,7 @@ describe('findOpeningAlerts', () => {
     return findOpeningAlerts({
       pending,
       firstOkRuns,
-      anyNotified,
+      firstNotifiedAt: anyNotified ? FIRST_OK : null,
       now: NOW,
     });
   }
@@ -132,6 +139,20 @@ describe('findOpeningAlerts', () => {
     const openings = [pending(2), pending(1, { firstSeenAt: FIRST_OK })];
     expect(idsOf(find(openings, false))).toEqual([['summary', 2, 1]]);
     expect(idsOf(find([pending(1)], false))).toEqual([['summary', 1]]);
+  });
+
+  it('puts together what the first message of all left for later', () => {
+    const before = new Date(LATER.getTime() - 1);
+    const alerts = findOpeningAlerts({
+      pending: [[pending(3)], [pending(2, { firstSeenAt: before })]],
+      firstOkRuns,
+      firstNotifiedAt: LATER,
+      now: NOW,
+    });
+    expect(idsOf(alerts)).toEqual([
+      ['summary', 2],
+      ['opening', 3],
+    ]);
   });
 
   it('has the content of the message, with its days in La Paz', () => {
@@ -237,13 +258,54 @@ describe('findOpeningAlerts', () => {
       ];
       // What is news does not wait for it.
       expect(idsOf(find(openings))).toEqual([['opening', 4]]);
-      expect(idsOf(find(openings, false))).toEqual([]);
+      // Not either when nothing was ever notified.
+      expect(idsOf(find(openings, false))).toEqual([['summary', 4]]);
       openings[1] = pending(3, old);
       expect(idsOf(find(openings))).toEqual([
         ['summary', 3, 1],
         ['opening', 4],
       ]);
       expect(idsOf(find(openings, false))).toEqual([['summary', 4, 3, 1]]);
+    });
+
+    it('keeps the summary of a first read more than 30 minutes, but no news', () => {
+      const openings = [
+        pending(3, { ...WAITING_LONG, firstSeenAt: LATER }),
+        pending(2, WAITING_LONG),
+        pending(1, { firstSeenAt: FIRST_OK, ...APPLY }),
+      ];
+      const later = new Date(LATER.getTime() + 30 * 60_000);
+      const at = (now: Date, firstNotifiedAt: Date | null) =>
+        idsOf(
+          findOpeningAlerts({
+            pending: openings.map((one) => [one] as const),
+            firstOkRuns,
+            firstNotifiedAt,
+            now,
+          }),
+        );
+      expect(at(NOW, FIRST_OK)).toEqual([]);
+      expect(at(later, FIRST_OK)).toEqual([['opening', 3]]);
+      expect(at(later, null)).toEqual([['summary', 3]]);
+    });
+
+    it('does not wait for the first read of another source', () => {
+      const sourceId = 'source:b';
+      const ofOther = { firstSeenAt: LATER, unreadSince: LATER };
+      const openings = [
+        pending(4, { ...WAITING_LONG, ...ofOther, sourceId }),
+        pending(3, { firstSeenAt: LATER, ...APPLY, sourceId }),
+        pending(2, { firstSeenAt: FIRST_OK, ...APPLY }),
+      ];
+      expect(idsOf(find(openings))).toEqual([['summary', 2]]);
+      // One that is in both goes out when any of them is done.
+      const twin = pending(5, { firstSeenAt: LATER, ...APPLY, sourceId });
+      const both = [pending(1, { firstSeenAt: FIRST_OK, ...APPLY }), twin];
+      expect(
+        idsOf(
+          findJobs([both as never, ...openings.map((one) => [one] as const)]),
+        ),
+      ).toEqual([['summary', 1, 2]]);
     });
 
     it('does not keep the summary for one whose last day passed', () => {

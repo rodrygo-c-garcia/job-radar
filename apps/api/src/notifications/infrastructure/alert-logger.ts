@@ -20,6 +20,12 @@ export class AlertLogger implements AlertReporter {
     );
   }
 
+  leftOut(openingIds: readonly number[]): void {
+    this.logger.warn(
+      `Not told, and only in the panel: ${openingIds.length} openings did not fit (${openingIds.join(', ')})`,
+    );
+  }
+
   repeated(openingId: number, notifiedId: number): void {
     this.logger.log(
       `Alert not needed: opening ${openingId} is the same job as ${notifiedId}, already notified`,

@@ -264,6 +264,7 @@ describe('GET /profile', () => {
           {
             firstSeenAt: now,
             unreadSince: null,
+            hasRequestsLeft: false,
             match: {
               score,
               level: levelOf(score),

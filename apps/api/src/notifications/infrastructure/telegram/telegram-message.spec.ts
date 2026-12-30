@@ -371,14 +371,80 @@ describe('toTelegramMessage', () => {
     );
   });
 
-  it('skips only the opening that is too long', () => {
-    const text = summary([
-      opening({ url: `https://example.com/${'a'.repeat(MAX)}` }),
-      opening({ title: 'Analista BI' }),
-    ]);
+  it('tells without its links an opening whose addresses are too long', () => {
+    const url = `https://example.com/${'a'.repeat(MAX)}`;
+    const long = opening({ id: 7, url, twins: [{ id: 8, url }] });
+    const { text, leftOut } = toTelegramMessage({
+      kind: 'summary',
+      openings: [long, opening({ title: 'Analista BI' })],
+    });
     expectToFit(text);
-    expect(text).toContain('Analista BI');
-    expect(text).toContain('\n… y 1 más que no entra en este mensaje\n');
+    expect(text).toContain('<blockquote>Programador Full Stack\nBATEBOL');
+    expect(text).toContain('>Analista BI</a>');
+    expect(text).not.toContain('aaaa');
+    // Otherwise no message would ever have it.
+    expect(leftOut).toEqual([]);
+  });
+
+  describe('which openings it left out', () => {
+    const jobs = (count: number, changes: Partial<AlertedOpening> = {}) =>
+      Array.from({ length: count }, (_, index) =>
+        opening({
+          id: index + 1,
+          url: `https://example.com/trabajo/${index + 100}`,
+          match: matchOf(),
+          ...changes,
+        }),
+      );
+    const idsIn = (text: string) =>
+      [...text.matchAll(/trabajo\/(\d+)"/g)].map(([, id]) => Number(id) - 99);
+    const leftOutOf = (openings: AlertedOpening[]) =>
+      toTelegramMessage({ kind: 'summary', openings }).leftOut;
+    /** By trying, so the test does not depend on the texts. */
+    const room = (() => {
+      let count = 1;
+      while (leftOutOf(jobs(count + 1)).length === 0) count++;
+      return count;
+    })();
+
+    it('says none when all fit, and the last one when there is one more', () => {
+      expect(room).toBeGreaterThan(15);
+      expect(leftOutOf(jobs(1))).toEqual([]);
+      expect(leftOutOf(jobs(room))).toEqual([]);
+      expect(leftOutOf(jobs(room + 1))).toEqual([room + 1]);
+    });
+
+    it('says the same that the text does not have, in the order of the text', () => {
+      const openings = jobs(200).map((one) => ({
+        ...one,
+        // The last ones are the best.
+        match: matchOf({ score: one.id > 190 ? 99 : 80 }),
+      }));
+      const told: number[] = [];
+      let rest = openings;
+      for (let message = 0; message < 3; message++) {
+        const { text, leftOut } = toTelegramMessage({
+          kind: 'summary',
+          openings: rest,
+        });
+        expectToFit(text);
+        expect(text).toContain(`${rest.length} vacantes para vos`);
+        expect(text).toContain(`… y ${leftOut.length} más que no entran`);
+        expect(idsIn(text)).toHaveLength(rest.length - leftOut.length);
+        told.push(...idsIn(text));
+        rest = rest.filter(({ id }) => leftOut.includes(id));
+      }
+      expect(told.slice(0, 10)).toEqual([
+        191, 192, 193, 194, 195, 196, 197, 198, 199, 200,
+      ]);
+      const all = [...told, ...rest.map(({ id }) => id)];
+      expect(new Set(all).size).toBe(200);
+      expect(all).toHaveLength(200);
+    });
+
+    it('says none in the other messages', () => {
+      expect(messageOf().leftOut).toEqual([]);
+    });
   });
 
   describe('with a score', () => {

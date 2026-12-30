@@ -7,32 +7,52 @@ import type { ListOpeningsUseCase } from '../../../openings/application/use-case
 import type { Alert } from '../../domain/alert.js';
 import type { AnalyzedOpening } from '../../domain/alert-decision.js';
 import {
+  type AlertedOpening,
   ALERT_TOPICS,
   findOpeningAlerts,
   type OpeningAlert,
   type PendingAlerts,
   type PendingOpening,
-  toldOpeningIds,
+  openingIdsOf,
 } from '../../domain/opening-alerts.js';
 import {
   findSourceAlerts,
   type SourceAlert,
 } from '../../domain/source-alerts.js';
 import type { AlertReporter } from '../ports/alert-reporter.port.js';
-import type { NotificationHistory } from '../ports/notification-history.port.js';
-import type { Notifier } from '../ports/notifier.port.js';
+import type {
+  NotificationHistory,
+  OpeningNotification,
+} from '../ports/notification-history.port.js';
+import type { Delivery, Notifier } from '../ports/notifier.port.js';
 
 /** Telegram asks for no more than one message per second in a chat. */
 const PAUSE_MS = 1_000;
 
+/** What does not fit in them is only in the panel. */
+const MAX_SUMMARY_MESSAGES = 3;
+
 /** A message that will not be sent again. */
 interface SentAlert {
+  /** Only with the openings that the message had. */
   alert: Alert;
   status: 'accepted' | 'rejected';
   createdAt: Date;
+  /** The ones of its summary that no message will have. */
+  leftOut: readonly AlertedOpening[];
 }
 
-type UntoldOpening = Omit<PendingOpening, 'match' | 'unreadSince'>;
+/** A summary that goes on in another message. */
+interface UnfinishedSummary {
+  /** The ids of the openings that its messages did not have yet. */
+  pending: ReadonlySet<number>;
+  messages: number;
+}
+
+type UntoldOpening = Omit<
+  PendingOpening,
+  'match' | 'unreadSince' | 'hasRequestsLeft'
+>;
 
 type UntoldJob = readonly [UntoldOpening, ...UntoldOpening[]];
 
@@ -61,6 +81,8 @@ export class SendAlertsUseCase {
   private stopping = false;
   /** The last message, while the history cannot save it. */
   private unsaved: SentAlert | null = null;
+  /** Only here: after a restart, the rest is a summary of its own. */
+  private unfinished: UnfinishedSummary | null = null;
   private retryAt: Date | null = null;
   private lastProblem: string | null = null;
   /**
@@ -115,30 +137,66 @@ export class SendAlertsUseCase {
         if (!next) return;
       }
       isFirst = false;
-      const alert = next;
       // A collection may have started, and it can add openings to a summary.
       if (this.stopping || collection.isRunning) return;
 
-      const delivery = await notifier.send(alert);
+      const delivery = await notifier.send(next);
       if (delivery.status === 'failed') {
         this.postpone(delivery.reason, delivery.retryAfterMs);
         return;
       }
       this.lastProblem = null;
-      this.unsaved = { alert, status: delivery.status, createdAt: now() };
+      const sent = this.toSent(next, delivery, now());
+      const { alert, leftOut } = sent;
+      this.unsaved = sent;
       if (delivery.status === 'accepted') {
         this.dependencies.reporter.accepted(alert);
       } else {
         this.dependencies.reporter.rejected(alert, delivery.reason);
       }
+      if (leftOut.length > 0) {
+        this.dependencies.reporter.leftOut(openingIdsOf(leftOut));
+      }
       await this.saveSent();
       if (alert.kind === 'opening' || alert.kind === 'summary') {
-        const told = new Set(toldOpeningIds(alert));
-        const jobs = untold.jobs.filter(([first]) => !told.has(first.id));
+        const done = new Set(openingIdsOf([...alert.openings, ...leftOut]));
+        const jobs = untold.jobs.filter(([first]) => !done.has(first.id));
         untold = { ...untold, jobs };
       }
       next = await this.findNext(untold);
     }
+  }
+
+  /**
+   * Splits an alert into what its message had and what it did not. The rest of
+   * a summary stays pending, so it is the next message, until the last one.
+   */
+  private toSent(
+    alert: Alert,
+    { status, leftOut = [] }: Exclude<Delivery, { status: 'failed' }>,
+    createdAt: Date,
+  ): SentAlert {
+    if (alert.kind !== 'summary') {
+      return { alert, status, createdAt, leftOut: [] };
+    }
+    const { openings } = alert;
+    const { unfinished } = this;
+    // With an opening that was not in it, it is another summary.
+    const isRest = openings.every(({ id }) => unfinished?.pending.has(id));
+    const messages = (isRest ? (unfinished?.messages ?? 0) : 0) + 1;
+    const pending = new Set(leftOut);
+    const isLast = messages === MAX_SUMMARY_MESSAGES;
+    this.unfinished =
+      pending.size === 0 || isLast ? null : { pending, messages };
+    return {
+      alert: {
+        ...alert,
+        openings: openings.filter(({ id }) => !pending.has(id)),
+      },
+      status,
+      createdAt,
+      leftOut: isLast ? openings.filter(({ id }) => pending.has(id)) : [],
+    };
   }
 
   /** With the scores and the sources of now. The sources go last. */
@@ -161,10 +219,10 @@ export class SendAlertsUseCase {
       acceptedPlace: true,
     });
     const notified = await history.findNotifiedOpenings();
-    const anyNotified = notified.size > 0;
+    const firstNotifiedAt = await history.findFirstTime();
     const pending = items.filter(({ id }) => !notified.has(id));
     if (pending.length === 0) {
-      return { jobs: [], firstOkRuns: new Map(), anyNotified };
+      return { jobs: [], firstOkRuns: new Map(), firstNotifiedAt };
     }
 
     // A twin counts while it is open, even if today it would not be alerted.
@@ -191,7 +249,7 @@ export class SendAlertsUseCase {
     return {
       jobs: jobs.filter(isUntold),
       firstOkRuns: await findFirstOkRuns.execute(),
-      anyNotified,
+      firstNotifiedAt,
     };
   }
 
@@ -231,14 +289,14 @@ export class SendAlertsUseCase {
 
     return ({ id, firstSeenAt }) => {
       const analysis = byId.get(id);
-      if (analysis?.isUpToDate) {
-        return { firstSeenAt, match: analysis.match, unreadSince: null };
-      }
-      if (!isOn) return { firstSeenAt, match: null, unreadSince: null };
+      const hasRequestsLeft = analysis?.hasRequestsLeft ?? false;
+      const known = { firstSeenAt, hasRequestsLeft, unreadSince: null };
+      if (analysis?.isUpToDate) return { ...known, match: analysis.match };
+      if (!isOn) return { ...known, match: null };
       const noticedAt = this.unreadSince.get(id) ?? time;
       const triedAt = analysis?.triedAt ?? noticedAt;
       return {
-        firstSeenAt,
+        ...known,
         match: null,
         // The requests are stored, so a restart does not lose that time.
         unreadSince: triedAt < noticedAt ? triedAt : noticedAt,
@@ -276,7 +334,7 @@ export class SendAlertsUseCase {
   private async saveSent(): Promise<void> {
     if (!this.unsaved) return;
     const { history } = this.dependencies;
-    const { alert, status, createdAt } = this.unsaved;
+    const { alert, status, createdAt, leftOut } = this.unsaved;
     if (alert.kind === 'source-down' || alert.kind === 'source-recovered') {
       const { kind } = alert;
       await history.saveSources(
@@ -289,13 +347,20 @@ export class SendAlertsUseCase {
         })),
       );
     } else {
-      await history.saveOpenings(
-        toldOpeningIds(alert).map((openingId) => ({
+      const toRows = (
+        openings: readonly AlertedOpening[],
+        as: OpeningNotification['status'],
+      ): OpeningNotification[] =>
+        openingIdsOf(openings).map((openingId) => ({
           openingId,
-          status,
+          status: as,
           createdAt,
-        })),
-      );
+        }));
+      // Together, or a restart would send the ones that were left out.
+      await history.saveOpenings([
+        ...toRows(alert.openings, status),
+        ...toRows(leftOut, 'left-out'),
+      ]);
     }
     this.unsaved = null;
   }

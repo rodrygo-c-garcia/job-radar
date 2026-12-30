@@ -135,6 +135,28 @@ describe('TelegramNotifier', () => {
     expect(bodies(telegram)[0]).not.toHaveProperty('reply_markup');
   });
 
+  it('says which openings of a summary were not in the message', async () => {
+    const [opening] = ALERT.openings;
+    const openings = Array.from({ length: 200 }, (_, id) => ({
+      ...opening,
+      id,
+    }));
+    const { leftOut } = toTelegramMessage({ kind: 'summary', openings });
+    expect(leftOut.length).toBeGreaterThan(100);
+    const deliver = (answer: () => Response) =>
+      send(async () => answer(), undefined, { kind: 'summary', openings });
+    expect(await deliver(() => Response.json({ ok: true }))).toEqual({
+      status: 'accepted',
+      leftOut,
+    });
+    expect(
+      await deliver(() => refusal(400, "Bad Request: can't parse entities")),
+    ).toMatchObject({ status: 'rejected', leftOut });
+    expect(await deliver(() => refusal(500, 'Oops'))).not.toHaveProperty(
+      'leftOut',
+    );
+  });
+
   describe('when Telegram refuses the buttons', () => {
     const BUTTON = 'Bad Request: BUTTON_URL_INVALID';
 

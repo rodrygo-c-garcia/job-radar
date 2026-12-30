@@ -242,6 +242,56 @@ describe('alerts with PostgreSQL', () => {
     expect(telegram).toHaveBeenCalledTimes(2);
   });
 
+  describe('a first read that does not fit in a message', () => {
+    const many = (count: number) =>
+      Array.from({ length: count }, (_, index) => collected(`${index + 1}`));
+    const idsIn = (texts: string[]) =>
+      texts.flatMap((text) =>
+        [...text.matchAll(/example\.com\/(\d+)"/g)].map(([, id]) => id),
+      );
+    const savedAs = async (status: string) =>
+      (await saved())
+        .filter((row) => row.endsWith(` ${status}`))
+        .map((row) => row.split(' ')[1]);
+
+    it('goes in 3 messages, and saves as told only what they had', async () => {
+      await collect(...many(200));
+      await check();
+      expect(messages()).toHaveLength(3);
+      const told = idsIn(messages());
+      expect(new Set(told).size).toBe(told.length);
+      expect((await savedAs('accepted')).toSorted()).toEqual(told.toSorted());
+      const leftOut = await savedAs('left-out');
+      expect(leftOut).toHaveLength(200 - told.length);
+      expect(messages()[2]).toContain(`… y ${leftOut.length} más que no`);
+
+      await start();
+      await check();
+      expect(telegram).toHaveBeenCalledTimes(3);
+    }, 15_000);
+
+    it('goes on after a restart in the middle, without repeating any', async () => {
+      await collect(...many(50));
+      telegram.mockImplementationOnce(async () => ACCEPTED());
+      telegram.mockRejectedValueOnce(new TypeError('fetch failed'));
+      await check();
+      const first = idsIn(messages().slice(0, 1));
+      expect((await savedAs('accepted')).toSorted()).toEqual(first.toSorted());
+
+      await start();
+      await check();
+      const told = idsIn([
+        ...messages().slice(0, 1),
+        // Without the one that failed.
+        ...messages().slice(2),
+      ]);
+      expect(told).toHaveLength(50);
+      expect(new Set(told).size).toBe(50);
+      expect(await savedAs('accepted')).toHaveLength(50);
+      expect(messages().every((text) => text.startsWith('📡'))).toBe(true);
+    }, 15_000);
+  });
+
   it('says that an opening is new only when it was published lately', async () => {
     const before = collected('1');
     await collect(before);
@@ -401,6 +451,7 @@ describe('alerts with PostgreSQL', () => {
         [2, 'accepted'],
       ]),
     );
+    expect(await history.findFirstTime()).toEqual(createdAt);
     expect(
       await database.query(
         `SELECT kind, subject, status, created_at AS "createdAt"
@@ -907,6 +958,7 @@ describe('alerts with PostgreSQL', () => {
         ]),
       );
       expect(await history.findNotifiedOpenings()).toEqual(new Map());
+      expect(await history.findFirstTime()).toBeNull();
       expect(
         await database.query('SELECT DISTINCT subject FROM notification'),
       ).toEqual([{ subject: 'source:a 12' }]);

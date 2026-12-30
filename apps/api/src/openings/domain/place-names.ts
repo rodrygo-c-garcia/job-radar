@@ -104,6 +104,11 @@ const COUNTRIES = countryNames();
 
 /** Between the names of a place. "US-based" and "US/Eastern" are one word. */
 const SEPARATORS = /[,;|()–—]|\s[-/]\s|\s(?:y|o|and|or)\s/i;
+/**
+ * Between two places. A comma, a dash or a bracket can also be inside one, as
+ * in "Santa Cruz, Chile". The bar of "C/ España" is of a street.
+ */
+const PLACE_SEPARATORS = /(?<!\bC)\/|[;|]|\s(?:y|o|and|or)\s/i;
 /** "US or EU time zones" is when the job is done, and not where. */
 const HOURS = [
   'hours',
@@ -126,18 +131,45 @@ export function findCountries(text: string): string[] {
 export function namesOtherPlace(text: string): boolean {
   if (hasAny(normalizeText(text), HOURS)) return false;
   return (
-    findCountries(text).some((code) => code !== 'BO') ||
+    namesOtherCountry(text) ||
     partsOf(text).some((part) => OTHER_REGIONS.includes(part))
   );
 }
 
-/** Whether a text names Bolivia, a city of it, its region or the world. */
+/**
+ * Whether a text names Bolivia, a city of it, its region or the world. The city
+ * of another country with the same name is not of Bolivia.
+ */
 export function namesHome(text: string): boolean {
-  return hasAny(normalizeText(text), [
-    'bolivia',
-    ...CITIES_OF_BOLIVIA,
-    ...WIDE_REGIONS,
-  ]);
+  return (
+    namesBoliviaOrWider(text) ||
+    hasAny(normalizeText(withoutOtherCountries(text)), CITIES_OF_BOLIVIA)
+  );
+}
+
+/**
+ * A place without the ones that are in another country, because the names of
+ * the cities repeat: nothing is left of "Santa Cruz, Chile", and only the first
+ * one of "La Paz / Santiago, Chile". The rest stays as it is.
+ */
+export function withoutOtherCountries(place: string): string {
+  // First in the whole: "US/Canada" is not a country, and its halves are.
+  if (!namesOtherCountry(place)) return place;
+  return place
+    .split(PLACE_SEPARATORS)
+    .filter((one) => !namesOtherCountry(one) || namesBoliviaOrWider(one))
+    .join(' / ');
+}
+
+function namesOtherCountry(text: string): boolean {
+  return (
+    !hasAny(normalizeText(text), HOURS) &&
+    findCountries(text).some((code) => code !== 'BO')
+  );
+}
+
+function namesBoliviaOrWider(text: string): boolean {
+  return hasAny(normalizeText(text), ['bolivia', ...WIDE_REGIONS]);
 }
 
 /**

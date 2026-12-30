@@ -5,6 +5,7 @@ import type {
   JobRequirement,
   Workplace,
 } from '../../domain/job-reading.js';
+import { attemptsLeft } from '../../domain/attempt-rules.js';
 import type { BrakeName, MatchLevel } from '../../domain/match-score.js';
 import { freshnessOf } from '../analysis-freshness.js';
 import { type JobPlace, scoreAnalysis } from '../analysis-score.js';
@@ -44,6 +45,12 @@ export interface OpeningMatch {
    * its result. Null without one, or when the analysis is off.
    */
   triedAt: Date | null;
+  /**
+   * Whether the AI can still be asked for its current content and profile. A
+   * day without more requests does not change it, because the next one has its
+   * own. False when the analysis is off.
+   */
+  hasRequestsLeft: boolean;
 }
 
 export interface FoundMatches {
@@ -65,6 +72,7 @@ export class FindMatchesUseCase {
      * nothing reads for them until a restart.
      */
     private readonly reader: { version: string; model: string } | null,
+    private readonly now: () => Date,
   ) {}
 
   async execute(openingIds: readonly number[]): Promise<FoundMatches> {
@@ -81,13 +89,12 @@ export class FindMatchesUseCase {
       openings: openings.map((opening) => {
         const contentVersion = contentVersionOf(opening);
         const analysis = analyses.find((one) => one.openingId === opening.id);
-        const times = attempts
-          .filter(
-            (one) =>
-              one.openingId === opening.id &&
-              one.contentVersion === contentVersion,
-          )
-          .map(({ attemptedAt }) => attemptedAt.getTime());
+        const tried = attempts.filter(
+          (one) =>
+            one.openingId === opening.id &&
+            one.contentVersion === contentVersion,
+        );
+        const times = tried.map(({ attemptedAt }) => attemptedAt.getTime());
         return {
           openingId: opening.id,
           match: analysis ? explain(analysis, opening) : null,
@@ -95,6 +102,8 @@ export class FindMatchesUseCase {
             analysis !== undefined &&
             isUpToDate(freshnessOf(analysis, opening, reader)),
           triedAt: times.length > 0 ? new Date(Math.min(...times)) : null,
+          hasRequestsLeft:
+            reader !== null && attemptsLeft(tried, this.now()) > 0,
         };
       }),
     };

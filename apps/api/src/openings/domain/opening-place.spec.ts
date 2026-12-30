@@ -112,6 +112,44 @@ describe('isAcceptedPlace', () => {
     expect(isAcceptedPlace({ ...elsewhere, location, country })).toBe(false);
   });
 
+  describe('with the name of his city in another country', () => {
+    it.each([
+      'Santa Cruz, Chile',
+      'Santa Cruz, Argentina',
+      'Santa Cruz - Chile',
+      'Santa Cruz (Chile)',
+      'SANTA CRUZ, CHILE',
+      'Santa Cruz, Colchagua, Chile',
+      'Cochabamba, Perú',
+      'Montero, México',
+      'Santa Cruz, Chile / Lima, Perú',
+    ])('rejects "%s" in the three ways of working', (location) => {
+      for (const [, mode] of modes) {
+        expect(isAcceptedPlace({ ...elsewhere, ...mode, location })).toBe(
+          false,
+        );
+      }
+    });
+
+    it.each([
+      'Santa Cruz, Bolivia',
+      'Santa Cruz / Santiago, Chile',
+      'Santa Cruz/Lima, Perú',
+      'Santiago, Chile / Santa Cruz',
+      'Santa Cruz, Chile o Santa Cruz, Bolivia',
+      'Cochabamba, Bolivia; Bogotá, Colombia',
+      'Bolivia, Chile, Santa Cruz',
+      'Santa Cruz, LATAM, Chile',
+      'Cochabamba (US/Canada hours)',
+      'Cochabamba, US time zones',
+      'C/ España, Cochabamba / Lima, Perú',
+    ])('still accepts "%s"', (location) => {
+      for (const [, mode] of modes) {
+        expect(isAcceptedPlace({ ...elsewhere, ...mode, location })).toBe(true);
+      }
+    });
+  });
+
   describe('outside his cities', () => {
     it.each<Partial<OpeningPlace>>([
       { location: 'La Paz (híbrido)' },
@@ -180,6 +218,9 @@ describe('findAcceptedCities', () => {
     ['Warnes, Santa Cruz de la Sierra', ['Santa Cruz', 'Warnes']],
     ['Ciudad de Montero', ['Montero']],
     ['La Paz', []],
+    ['Santa Cruz, Chile', []],
+    // Only the city of the other country is left out.
+    ['Santa Cruz, Chile / Cochabamba', ['Cochabamba']],
   ])('finds in "%s" %j', (location, expected) => {
     expect(findAcceptedCities({ location, country: 'BO' })).toEqual(expected);
   });
@@ -202,6 +243,7 @@ describe('findMainCities', () => {
     ['', []],
     ['Vinto, Oruro', []],
     ['Av. Warnes, La Paz', []],
+    ['Santa Cruz, Chile', []],
   ])('puts "%s" in %j', (location, expected) => {
     expect(findMainCities({ location, country: 'BO' })).toEqual(expected);
   });
