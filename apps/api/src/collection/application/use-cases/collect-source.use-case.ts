@@ -141,6 +141,7 @@ function toPublished(opening: CollectedOpening): PublishedOpening {
     location: opening.location,
     country: opening.country,
     acceptedFrom: opening.acceptedFrom,
+    language: opening.language,
     remote: opening.remote,
     description: opening.description,
     postedAt: opening.postedAt,

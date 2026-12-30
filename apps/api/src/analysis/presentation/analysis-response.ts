@@ -1,5 +1,9 @@
 import type { MarkStatus } from '../../openings/application/opening-mark.js';
-import { countriesOf, regionOf } from '../../openings/application/job-reach.js';
+import {
+  canBeDoneFromBolivia,
+  countriesOf,
+  regionOf,
+} from '../../openings/application/job-reach.js';
 import { findMainCities } from '../../openings/application/place-names.js';
 import type { ListedOpening } from '../../openings/application/ports/opening-reader.port.js';
 import type { SameJobLink } from '../../openings/application/same-job.js';
@@ -20,12 +24,14 @@ export interface OpeningSummary {
   title: string;
   company: string;
   location: string;
-  /** As in `GET /openings`, and the two below. */
+  /** As in `GET /openings`, and the three below. */
   country: string;
   /** Every country where it is or can be done, with that one. */
   countries: string[];
   /** `latam` when it is remote for several countries. */
   region: 'latam' | null;
+  /** Whether the source says as data that it can be done from Bolivia. */
+  acceptsBolivia: 'yes' | 'no' | 'unknown';
   remote: boolean;
   /** The original posting. */
   url: string;
@@ -156,6 +162,7 @@ function toSummary(opening: ListedOpening): OpeningSummary {
     country: opening.country,
     countries: countriesOf(opening),
     region: regionOf(opening),
+    acceptsBolivia: canBeDoneFromBolivia(opening.acceptedFrom),
     remote: opening.remote,
     url: opening.url,
     postedAt: opening.postedAt?.toISOString() ?? null,

@@ -2,7 +2,11 @@ import type {
   ListedOpening,
   StoredOpening,
 } from '../application/ports/opening-reader.port.js';
-import { countriesOf, regionOf } from '../application/job-reach.js';
+import {
+  canBeDoneFromBolivia,
+  countriesOf,
+  regionOf,
+} from '../application/job-reach.js';
 import { findMainCities } from '../application/place-names.js';
 import type { SameJobLink } from '../application/same-job.js';
 import type { OpeningMark } from '../domain/opening-mark.js';
@@ -33,6 +37,8 @@ export interface OpeningItem {
   countries: string[];
   /** `latam` when it is remote for several countries. */
   region: 'latam' | null;
+  /** Whether the source says as data that it can be done from Bolivia. */
+  acceptsBolivia: 'yes' | 'no' | 'unknown';
   remote: boolean;
   /** The original posting. */
   url: string;
@@ -83,6 +89,7 @@ export function toItem(
     country: opening.country,
     countries: countriesOf(opening),
     region: regionOf(opening),
+    acceptsBolivia: canBeDoneFromBolivia(opening.acceptedFrom),
     remote: opening.remote,
     url: opening.url,
     postedAt: opening.postedAt?.toISOString() ?? null,

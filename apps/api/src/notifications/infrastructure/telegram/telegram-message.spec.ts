@@ -198,6 +198,13 @@ describe('toTelegramMessage', () => {
     ]);
   });
 
+  it('names Get on Board, as its terms ask', () => {
+    const url = 'https://www.getonbrd.com/jobs/desarrollador-java';
+    const { buttons, textWithLinks } = messageOf({ url });
+    expect(buttons).toEqual([{ text: 'Ver el aviso en getonbrd.com', url }]);
+    expect(textWithLinks).toContain(`<a href="${url}">Ver en getonbrd.com</a>`);
+  });
+
   it('has the same text with the links in it, for a chat without buttons', () => {
     const { text, textWithLinks } = messageOf();
     expect(textWithLinks).toBe(

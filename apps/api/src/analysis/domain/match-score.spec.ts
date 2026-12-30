@@ -14,6 +14,7 @@ const profile = {
   yearsOfExperience: 3,
   isInHisCities: true,
   mayBeInHisCities: false,
+  acceptsBolivia: false,
 };
 
 const java: JobRequirement = {
@@ -269,7 +270,11 @@ describe('how and from where it can be done', () => {
   const at = (
     mode: Workplace['mode'],
     fromBolivia: Workplace['fromBolivia'],
-    where: { isInHisCities?: boolean; mayBeInHisCities?: boolean } = {},
+    where: {
+      isInHisCities?: boolean;
+      mayBeInHisCities?: boolean;
+      acceptsBolivia?: boolean;
+    } = {},
   ) =>
     scoreJob(
       reading({ workplace: { mode, fromBolivia, evidence: 'Su texto' } }),
@@ -330,6 +335,28 @@ describe('how and from where it can be done', () => {
         score: 45,
         brakes: AWAY,
       });
+    },
+  );
+
+  it.each(['remote', 'unknown'] as const)(
+    'believes the source that accepts Bolivia, and not a %s one that says no',
+    (mode) => {
+      expect(at(mode, 'no', { acceptsBolivia: true })).toMatchObject({
+        score: 100,
+        brakes: [],
+      });
+    },
+  );
+
+  it.each(['hybrid', 'on-site'] as const)(
+    'limits a %s one out of his cities, also when the source accepts Bolivia',
+    (mode) => {
+      for (const from of FROM_BOLIVIA) {
+        expect(at(mode, from, { acceptsBolivia: true })).toMatchObject({
+          score: 45,
+          brakes: AWAY,
+        });
+      }
     },
   );
 

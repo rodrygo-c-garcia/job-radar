@@ -7,7 +7,11 @@ import {
   namesWideRegion,
 } from '../domain/place-names.js';
 
-export { countriesOf, regionOf } from '../domain/job-reach.js';
+export {
+  canBeDoneFromBolivia,
+  countriesOf,
+  regionOf,
+} from '../domain/job-reach.js';
 
 /** The place of a job of another country, in parts and without repeating any. */
 export interface ForeignPlace {

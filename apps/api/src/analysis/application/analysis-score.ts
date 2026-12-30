@@ -1,3 +1,4 @@
+import { canBeDoneFromBolivia } from '../../openings/application/job-reach.js';
 import type { StoredOpening } from '../../openings/application/ports/opening-reader.port.js';
 import {
   isInHisCities,
@@ -9,7 +10,7 @@ import { type MatchScore, scoreJob } from '../domain/match-score.js';
 /** What says where a job is, for the rule of the places. */
 export type JobPlace = Pick<
   StoredOpening,
-  'country' | 'location' | 'title' | 'description'
+  'country' | 'location' | 'title' | 'description' | 'acceptedFrom'
 >;
 
 /**
@@ -27,5 +28,6 @@ export function scoreAnalysis(
     yearsOfExperience,
     isInHisCities: !opening || isInHisCities(opening),
     mayBeInHisCities: !opening || mayBeInHisCities(opening),
+    acceptsBolivia: canBeDoneFromBolivia(opening?.acceptedFrom) === 'yes',
   });
 }

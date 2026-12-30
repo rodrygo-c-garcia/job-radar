@@ -1,0 +1,328 @@
+{
+  "data": [
+    {
+      "id": "desarrollador-java-empresa-inventada-remote-a1b2",
+      "type": "job",
+      "attributes": {
+        "title": "Desarrollador(a) Java ",
+        "description_headline": "Requisitos",
+        "description": "<p>Texto&nbsp;inventado &amp; breve.</p><ul><li>Primer requisito</li><li>Escribir a ana@example.com</li></ul>",
+        "projects": "<p>Presentación inventada.</p>",
+        "functions_headline": "Funciones del cargo",
+        "functions": "<p>Una tarea inventada.</p>",
+        "benefits_headline": "",
+        "benefits": "<ul><li>Un beneficio inventado</li></ul>",
+        "desirable_headline": "",
+        "desirable": "<p>Algo deseable.</p>",
+        "remote": true,
+        "remote_modality": "remote_local",
+        "remote_zone": null,
+        "countries": ["Remote"],
+        "lang": "lang_not_specified",
+        "category_name": "Programming",
+        "perks": ["flexible_hours"],
+        "min_salary": 2000,
+        "max_salary": 2800,
+        "published_at": 1796252213,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 12,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": [
+            {
+              "id": "peru",
+              "type": "country",
+              "attributes": {
+                "name": "Peru"
+              }
+            },
+            {
+              "id": "bolivia",
+              "type": "country",
+              "attributes": {
+                "name": "Bolivia"
+              }
+            }
+          ]
+        },
+        "location_cities": {
+          "data": []
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "3",
+            "type": "seniority",
+            "attributes": {
+              "name": "Semi Senior",
+              "locale_key": "semi_senior"
+            }
+          }
+        },
+        "tags": {
+          "data": [
+            {
+              "id": "java",
+              "type": "tag",
+              "attributes": {
+                "name": "Java",
+                "keywords": "JDK, J2EE"
+              }
+            },
+            {
+              "id": "postgresql",
+              "type": "tag",
+              "attributes": {
+                "name": "PostgreSQL",
+                "keywords": null
+              }
+            }
+          ]
+        },
+        "company": {
+          "data": {
+            "id": "empresa-inventada",
+            "type": "company",
+            "attributes": {
+              "name": "Empresa Inventada",
+              "description": "Empresa inventada.",
+              "long_description": "<p>Texto inventado de la empresa.</p>",
+              "projects": "<p>Proyectos inventados.</p>",
+              "benefits": "",
+              "web": "https://empresa-inventada.example/",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": null,
+              "country": "CL",
+              "response_time_in_days": {
+                "min": 1,
+                "max": 4
+              },
+              "logo": "https://empresa-inventada.example/logo.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/desarrollador-java-empresa-inventada-remote-a1b2"
+      }
+    },
+    {
+      "id": "backend-engineer-otra-inventada-remote",
+      "type": "job",
+      "attributes": {
+        "title": "Back-end Engineer",
+        "description_headline": "Requisitos",
+        "description": "<p>An invented text for the test.</p>",
+        "projects": "<p>Presentación inventada.</p>",
+        "functions_headline": "Funciones del cargo",
+        "functions": "",
+        "benefits_headline": "",
+        "benefits": "",
+        "desirable_headline": "",
+        "desirable": "",
+        "remote": true,
+        "remote_modality": "fully_remote",
+        "remote_zone": null,
+        "countries": ["Remote"],
+        "lang": "en",
+        "category_name": "Programming",
+        "perks": ["flexible_hours"],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1796000000,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 12,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": []
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "4",
+            "type": "seniority",
+            "attributes": {
+              "name": "Senior",
+              "locale_key": "senior"
+            }
+          }
+        },
+        "tags": {
+          "data": []
+        },
+        "company": {
+          "data": {
+            "id": "otra-inventada",
+            "type": "company",
+            "attributes": {
+              "name": "Otra Inventada",
+              "description": "Empresa inventada.",
+              "long_description": "<p>Texto inventado de la empresa.</p>",
+              "projects": "<p>Proyectos inventados.</p>",
+              "benefits": "",
+              "web": "https://otra-inventada.example/",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": null,
+              "country": "US",
+              "response_time_in_days": {
+                "min": 1,
+                "max": 4
+              },
+              "logo": "https://otra-inventada.example/logo.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/backend-engineer-otra-inventada-remote"
+      }
+    },
+    {
+      "id": "analista-de-datos-empresa-inventada-santiago",
+      "type": "job",
+      "attributes": {
+        "title": "Analista de Datos",
+        "description_headline": "Requisitos",
+        "description": "<p>Texto inventado.</p>",
+        "projects": "<p>Presentación inventada.</p>",
+        "functions_headline": "Funciones del cargo",
+        "functions": "",
+        "benefits_headline": "",
+        "benefits": "",
+        "desirable_headline": "",
+        "desirable": "",
+        "remote": false,
+        "remote_modality": "hybrid",
+        "remote_zone": null,
+        "countries": ["Chile", "Peru"],
+        "lang": "es",
+        "category_name": "Programming",
+        "perks": ["flexible_hours"],
+        "min_salary": null,
+        "max_salary": null,
+        "published_at": 1795000000,
+        "response_time_in_days": {
+          "min": null,
+          "max": null
+        },
+        "applications_count": 12,
+        "location_regions": {
+          "data": []
+        },
+        "location_tenants": {
+          "data": []
+        },
+        "location_cities": {
+          "data": [
+            {
+              "id": "1",
+              "type": "tenant_city",
+              "attributes": {
+                "name": "Santiago",
+                "country": "Chile"
+              }
+            },
+            {
+              "id": "8",
+              "type": "tenant_city",
+              "attributes": {
+                "name": "Lima",
+                "country": "Peru"
+              }
+            }
+          ]
+        },
+        "modality": {
+          "data": {
+            "id": "1",
+            "type": "modality",
+            "attributes": {
+              "name": "Full time",
+              "locale_key": "full_time"
+            }
+          }
+        },
+        "seniority": {
+          "data": {
+            "id": "3",
+            "type": "seniority",
+            "attributes": {
+              "name": "Semi Senior",
+              "locale_key": "semi_senior"
+            }
+          }
+        },
+        "tags": {
+          "data": []
+        },
+        "company": {
+          "data": {
+            "id": "empresa-inventada",
+            "type": "company",
+            "attributes": {
+              "name": "Empresa Inventada",
+              "description": "Empresa inventada.",
+              "long_description": "<p>Texto inventado de la empresa.</p>",
+              "projects": "<p>Proyectos inventados.</p>",
+              "benefits": "",
+              "web": "https://empresa-inventada.example/",
+              "twitter": "",
+              "github": "",
+              "facebook": "",
+              "angellist": null,
+              "country": "CL",
+              "response_time_in_days": {
+                "min": 1,
+                "max": 4
+              },
+              "logo": "https://empresa-inventada.example/logo.png"
+            }
+          }
+        }
+      },
+      "links": {
+        "public_url": "https://www.getonbrd.com/jobs/analista-de-datos-empresa-inventada-santiago"
+      }
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "per_page": 100,
+    "total_pages": 1
+  }
+}

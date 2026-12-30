@@ -10,10 +10,16 @@ export interface CollectedOpening {
   /** ISO 3166-1 alpha-2 code, given by the source. */
   country: string;
   /**
-   * From where a remote job can be done, only when the source says it as data
-   * and not with words: ISO codes, `latam` for all the region or `world`.
+   * From where a job can be done, only when the source says it as data and not
+   * with words: ISO codes, `latam` for all the region or `world`. The one of an
+   * office has its countries.
    */
   acceptedFrom?: string[];
+  /**
+   * Only from a source of other countries, whose jobs have to be in Spanish: the
+   * language that it says, or `unknown`. The text goes first.
+   */
+  language?: 'es' | 'other' | 'unknown';
   remote: boolean;
   /** Plain text, with line breaks between paragraphs and list items. */
   description: string;

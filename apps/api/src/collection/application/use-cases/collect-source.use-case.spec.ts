@@ -97,6 +97,19 @@ describe('CollectSourceUseCase', () => {
     expect(openings.all()).toMatchObject([{ acceptedFrom }]);
   });
 
+  it('leaves out a job in English when its source needs Spanish', async () => {
+    const description = 'You will work with the team and own the platform.';
+    const foreign = { country: 'CL', remote: true, location: '', description };
+    await collect(() => [
+      { ...collected('1'), ...foreign },
+      { ...collected('2'), ...foreign, language: 'unknown' },
+    ]);
+    expect(openings.all()).toMatchObject([
+      { externalId: '1', acceptedPlace: true },
+      { externalId: '2', acceptedPlace: false },
+    ]);
+  });
+
   it('saves no run and changes nothing when the read was stopped', async () => {
     await answers('1');
     const stopped = new ReadStoppedError('source:a');

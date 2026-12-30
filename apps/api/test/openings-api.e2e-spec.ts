@@ -122,6 +122,7 @@ describe('openings API', () => {
             country: 'BO',
             countries: ['BO'],
             region: null,
+            acceptsBolivia: 'unknown',
             remote: false,
             url: 'https://example.com/1',
             postedAt: '2026-03-01T12:34:56.789Z',
@@ -150,13 +151,20 @@ describe('openings API', () => {
         publish('one', { ...ofChile, acceptedFrom: ['PE'] }),
       ]);
       const expected = {
-        several: ['CL', ['CL', 'PE'], 'latam', false],
-        wide: ['CL', ['CL'], 'latam', true],
-        one: ['PE', ['PE'], null, false],
+        several: ['CL', ['CL', 'PE'], 'latam', false, 'no'],
+        wide: ['CL', ['CL'], 'latam', true, 'yes'],
+        one: ['PE', ['PE'], null, false, 'no'],
       };
       for (const [id, values] of Object.entries(expected)) {
-        const [country, countries, region, acceptedPlace] = values;
-        const job = { country, countries, region, acceptedPlace };
+        const [country, countries, region, acceptedPlace, acceptsBolivia] =
+          values;
+        const job = {
+          country,
+          countries,
+          region,
+          acceptedPlace,
+          acceptsBolivia,
+        };
         const { body } = await get(`/openings/${await idOf(id)}`);
         expect(body).toMatchObject(job);
         const { items } = (await get('/openings')).body as {

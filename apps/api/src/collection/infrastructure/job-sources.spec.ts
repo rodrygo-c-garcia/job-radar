@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { createJobSources } from './job-sources.js';
 
 describe('createJobSources', () => {
-  it('has each company of evaluar.com, the software companies and then Trabajito', () => {
+  it('has each company of evaluar.com, the software companies, Get on Board and then Trabajito', () => {
     // Creating a source does not read it.
     const sources = createJobSources({
       storedOpenings: { execute: () => Promise.resolve([]) },
@@ -37,11 +37,12 @@ describe('createJobSources', () => {
       'greenhouse:duckworksmillworksolutions',
       'salamanca',
       'indatta',
+      'getonbrd',
       'trabajito',
     ]);
     // For the cards of the panel.
     expect(new Set(sources.map(({ country }) => country))).toEqual(
-      new Set(['BO']),
+      new Set(['BO', null]),
     );
   });
 });

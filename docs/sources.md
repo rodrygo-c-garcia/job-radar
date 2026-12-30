@@ -1,6 +1,6 @@
 # Sources
 
-job-radar reads 27 sources: 18 company sites of evaluar.com, 8 software companies and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
+job-radar reads 28 sources: 18 company sites of evaluar.com, 8 software companies, Get on Board and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
 
 ## Collection rules
 
@@ -38,6 +38,27 @@ Except in Indatta, a page is visited once. It is visited again only when the lis
 
 In these sites, except Indatta, the list has just said that a job is open, so a page that does not exist is an error like any other. One that cannot be read among good ones is left out, and the log says it. When none can be read, not even one that was read before, the read fails: the site may have changed.
 
+### Get on Board
+
+`getonbrd.com` has jobs of many companies, most of them of Chile, and many remote ones for several countries. It is read with its public API, which needs no key:
+
+- **What is read:** the categories `programming`, `mobile-developer`, `data-science-analytics`, `sysadmin-devops-qa` and `machine-learning-ai`, with 100 jobs in each page. It takes 6 requests, 2 seconds apart, and no page of a job is visited. The parameter `expand` brings the names of the company, countries, regions, level and tags in the same answer.
+- **A page that is missing, short or odd is an error,** and so is a job that repeats between two pages of a category, because then another one may be missing. Nothing is closed.
+- **Who a remote job accepts is data.** `fully_remote` is for all the world. In `remote_local` the regions and the countries add up: South America is all LATAM here, and another region is its countries. When one of them is not known and none of the others has Bolivia, or when there is none, it is not said, and the job passes in doubt.
+- **Hybrid and on site jobs are stored too,** with the countries of their offices, so they are not accepted. They come in the same requests. One in Bolivia follows the rule of the cities.
+- **Only jobs in Spanish are accepted,** by [the rule of the language](#language). The field `lang` of the site does not say in which language a job is written: many marked `en` are in Spanish. It is used only when the text is too short to tell.
+- **The AI reads** the requirements, functions, desirable things and benefits, and before them the level, working day, mode, accepted countries, salary in USD for each month and tags.
+
+Its terms, in the part of the public API (7.1, version 1.4 of December 2026), allow it with some conditions, and this is how they are met:
+
+| Condition                                                      | How                                                                               |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Link to the job, naming the site                               | "Ver el aviso en getonbrd.com" in Telegram, and the name of the site in the panel |
+| At most 20 requests every 5 seconds                            | One every 2 seconds                                                               |
+| Refresh every 24 hours, and remove what is no longer published | 4 reads a day, and each one closes the jobs that are not there any more           |
+| An analysis made with AI is labelled as our own                | The score is of job-radar, apart from the text of the job                         |
+| No training of models with its data                            | It is only read, one job in each request                                          |
+
 ### Trabajito
 
 `trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in [an accepted place](#accepted-places), and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
@@ -52,9 +73,21 @@ In these sites, except Indatta, the list has just said that a job is open, so a 
 
 - **It is remote** when the site marks it, when its place or title say it, or when its text has a phrase such as "trabajo remoto", "teletrabajo" or "home office". "Remoto / Híbrido" is remote too, and "híbrido" alone is not.
 - **A remote job of another country is left out** only when its place or title say so by themselves, as "Remote - Mexico" or "Bogotá, Colombia", and do not name Bolivia, LATAM, South America or the world too.
-- **What a source says as data goes first.** Some sites have the countries that a remote job accepts, or that it accepts all LATAM or the world. If Bolivia is not among them, the job is stored as not accepted, so it is never analyzed nor alerted, whatever its words say. If it is, a remote job passes without looking at its place. When the site does not say it, as in all the sources of today, the other rules of this list decide.
+- **What a source says as data goes first.** Some sites have the countries that a remote job accepts, or that it accepts all LATAM or the world. If Bolivia is not among them, the job is stored as not accepted, so it is never analyzed nor alerted, whatever its words say. If it is, a remote job passes without looking at its place. When the site does not say it, as in all the sources except Get on Board, the other rules of this list decide.
 - **The text of a posting never takes a job away.** In doubt it passes, also when it says "must reside in Colombia" or "3 días en la oficina". Then the AI reads it, and [the score](scoring.md#how-an-opening-is-scored) of a job that cannot be done from here stays low: it is kept with its reason, without an alert.
 - **A place that names another country is not his city:** "Santa Cruz, Chile" and "La Paz, Honduras" are of that country. "La Paz / Santiago, Chile" names two places, and the first one is in Bolivia. A slash, a semicolon, "o" and "y" separate two places. A comma, a dash or a bracket do not.
 - **A street is not a city:** "Av. Warnes, La Paz" is La Paz. "Zona Santa Cruz" and "C/ España, Cochabamba" are his cities.
 
-The list is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.
+### Language
+
+A job of a source of other countries, which today is only Get on Board, has to be written in Spanish. One in another language is stored as not accepted, like one of another place. The rule is in `apps/api/src/openings/domain/opening-language.ts`:
+
+- **The text decides,** by its most common words, such as "el" or "the", compared with English and Portuguese. The names of technologies do not count. With as many of both, it passes.
+- **What the source says is used only when the text is too short to tell.** If it does not say it either, the job passes.
+- **A job of Bolivia passes in any language:** one that is only for Bolivia, or in one of [his cities](#accepted-places). One for several countries, or for all LATAM, has to be in Spanish.
+
+The other sources accept any language.
+
+### Where the rules are
+
+The list of places is in `apps/api/src/openings/domain/opening-place.ts`. The place of each opening is worked out again in every read of its source.

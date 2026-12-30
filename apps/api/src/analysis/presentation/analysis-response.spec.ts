@@ -117,3 +117,20 @@ it.each([
   expect(toItem(job)).toMatchObject({ opening: expected });
   expect(toDetail(job)).toMatchObject({ opening: expected });
 });
+
+it.each([
+  [undefined, 'unknown'],
+  [['latam'], 'yes'],
+  [['CL', 'BO'], 'yes'],
+  [['CL'], 'no'],
+])(
+  'says whether its source, with %j, accepts Bolivia: %s',
+  (acceptedFrom, acceptsBolivia) => {
+    const job = {
+      ...explained,
+      opening: { ...explained.opening, acceptedFrom },
+    };
+    expect(toItem(job)).toMatchObject({ opening: { acceptsBolivia } });
+    expect(toDetail(job)).toMatchObject({ opening: { acceptsBolivia } });
+  },
+);

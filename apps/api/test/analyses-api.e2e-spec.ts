@@ -299,6 +299,7 @@ describe('analyses API', () => {
               country: 'BO',
               countries: ['BO'],
               region: null,
+              acceptsBolivia: 'unknown',
               remote: false,
               url: 'https://example.com/1',
               postedAt: '2026-03-01T12:00:00.000Z',

@@ -181,6 +181,50 @@ describe('findOpeningChanges', () => {
     });
   });
 
+  describe('the language, when its source needs it', () => {
+    const inEnglish: PublishedOpening = {
+      ...published,
+      location: '',
+      country: 'CL',
+      remote: true,
+      acceptedFrom: ['latam'],
+      description: 'You will work with the team and own the platform with us.',
+      language: 'unknown',
+    };
+
+    it('leaves out one in English, which is stored without its language', () => {
+      const [opening] = changes([], [inEnglish]).added;
+      expect(opening).toMatchObject({ acceptedPlace: false });
+      expect(opening).not.toHaveProperty('language');
+    });
+
+    it('accepts it when it is in Spanish, of Bolivia or of another source', () => {
+      const read = [
+        {
+          ...inEnglish,
+          externalId: '1',
+          description: 'Con el equipo y la red.',
+        },
+        { ...inEnglish, externalId: '2', acceptedFrom: ['BO'] },
+        { ...inEnglish, externalId: '3', language: undefined },
+      ];
+      expect(
+        changes([], read).added.map(({ acceptedPlace }) => acceptedPlace),
+      ).toEqual([true, true, true]);
+    });
+
+    it('never accepts a place that is not', () => {
+      const read = {
+        ...inEnglish,
+        acceptedFrom: ['CL'],
+        description: 'Con el equipo y la red.',
+      };
+      expect(changes([], [read]).added).toMatchObject([
+        { acceptedPlace: false },
+      ]);
+    });
+  });
+
   describe('the publication date', () => {
     const undated = { ...published, postedAt: null };
     const storedUndated = { ...stored, postedAt: null };
