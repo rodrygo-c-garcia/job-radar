@@ -41,6 +41,8 @@ export interface ScoreContext {
   isInHisCities: boolean;
   /** Whether its place names no city, and its text names one of his. */
   mayBeInHisCities: boolean;
+  /** Whether the source says as data that it can be done from Bolivia. */
+  acceptsBolivia: boolean;
 }
 
 export function scoreJob(
@@ -90,15 +92,18 @@ function findBrakes(reading: JobReading, context: ScoreContext): BrakeName[] {
   return brakes;
 }
 
-/** What the posting does not say is no limit, nor an office in doubt. */
+/**
+ * What the posting does not say is no limit, nor an office in doubt. The data of
+ * the source goes before what the AI understands, except for an office.
+ */
 function isAway(
   workplace: Workplace | null,
-  { isInHisCities, mayBeInHisCities }: ScoreContext,
+  { isInHisCities, mayBeInHisCities, acceptsBolivia }: ScoreContext,
 ): boolean {
   if (!workplace || isInHisCities) return false;
   const { mode, fromBolivia } = workplace;
   if (mode === 'hybrid' || mode === 'on-site') return !mayBeInHisCities;
-  return fromBolivia === 'no';
+  return fromBolivia === 'no' && !acceptsBolivia;
 }
 
 /** As in the groups, the level counts only when the job does not say years. */

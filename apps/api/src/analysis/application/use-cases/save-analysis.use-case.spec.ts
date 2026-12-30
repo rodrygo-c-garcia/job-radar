@@ -103,4 +103,39 @@ describe('SaveAnalysisUseCase', () => {
     );
     expect(analysis.score).toBe(score);
   });
+
+  it.each([
+    [['latam'], 'remote', 60],
+    [['BO', 'PE'], 'remote', 60],
+    [['PE'], 'remote', 45],
+    [undefined, 'remote', 45],
+    // An office in another city is far, whoever the source accepts.
+    [['latam'], 'hybrid', 45],
+  ] as const)(
+    'when the AI says no and the source accepts %j, scores a %s one with %d',
+    async (acceptedFrom, mode, score) => {
+      const place = { country: 'CL', location: 'Remote', remote: true };
+      const workplace = {
+        mode,
+        fromBolivia: 'no',
+        evidence: 'Clientes de Chile',
+      } as const;
+      const analysis = await new SaveAnalysisUseCase(
+        { save: () => Promise.resolve() },
+        () => NOW,
+      ).execute({
+        opening: {
+          ...opening,
+          ...place,
+          acceptedFrom: acceptedFrom && [...acceptedFrom],
+        },
+        profile: { version: 'abc123', profile: { yearsOfExperience: 3 } },
+        model: 'some-model',
+        reading: { ...reading, workplace },
+      });
+      expect(analysis.score).toBe(score);
+      // What the AI said stays, to see it next to the source.
+      expect(analysis.reading.workplace).toEqual(workplace);
+    },
+  );
 });

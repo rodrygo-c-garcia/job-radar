@@ -6,7 +6,7 @@ import {
 import { findCountries, namesNoCity } from '../domain/place-names.js';
 
 export { findMainCities } from '../domain/opening-place.js';
-export { isWideRegion } from '../domain/place-names.js';
+export { findCountries, isWideRegion } from '../domain/place-names.js';
 
 /**
  * Whether a job is in one of the cities where he can go to an office, by the
