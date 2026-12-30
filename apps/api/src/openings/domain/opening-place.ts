@@ -1,4 +1,5 @@
 import { hasAny, normalizeText } from './normalize-text.js';
+import { withoutOtherCountries } from './place-names.js';
 import { isForAnotherCountry } from './remote-reach.js';
 import { isRemoteWork, type RemoteWorkText } from './remote-work.js';
 
@@ -91,16 +92,20 @@ export function isAcceptedPlace(opening: OpeningPlace): boolean {
 
 /**
  * The accepted cities that the place names, always in the same order. Next to a
- * town, "Santa Cruz" is its department: "Warnes, Santa Cruz" is only Warnes.
+ * town, "Santa Cruz" is its department: "Warnes, Santa Cruz" is only Warnes. And
+ * "Santa Cruz, Chile" is none of them.
  */
 export function findAcceptedCities(place: NamedPlace): string[] {
-  return matchCities(place).flatMap(({ names }) => names);
+  return matchPlace(place).flatMap(({ names }) => names);
 }
 
-/** The same in a title or a description, which have more than places. */
+/**
+ * The same in a title or a description, which have more than places. A country
+ * near a city can be of something else there, so it takes no city away.
+ */
 export function findCitiesInText(text: string, country: string): string[] {
   const location = text.replace(COMMON_WORDS, ' ');
-  return findAcceptedCities({ location, country });
+  return matchCities({ location, country }).flatMap(({ names }) => names);
 }
 
 /**
@@ -108,14 +113,20 @@ export function findCitiesInText(text: string, country: string): string[] {
  * is its city here: "Montero" is Santa Cruz.
  */
 export function findMainCities(place: NamedPlace): string[] {
-  return matchCities(place).map(({ city }) => city);
+  return matchPlace(place).map(({ city }) => city);
 }
 
-/** Each main city that the place names, by itself or by its towns. */
-function matchCities({
-  country,
-  location,
-}: NamedPlace): { city: string; names: string[] }[] {
+interface MatchedCity {
+  city: string;
+  names: string[];
+}
+
+function matchPlace({ country, location }: NamedPlace): MatchedCity[] {
+  return matchCities({ country, location: withoutOtherCountries(location) });
+}
+
+/** Each main city that a text names, by itself or by its towns. */
+function matchCities({ country, location }: NamedPlace): MatchedCity[] {
   const place = normalizeText(
     // Only with its bar: "Of. C, Santa Cruz" is not a street.
     normalizeText(location.replace(/\bC\//gi, 'calle ')).replace(STREET, ' '),

@@ -15,6 +15,13 @@ it.each([
   ['Santa Cruz, Cochabamba or Bogota, Colombia', 'BO'],
   ['Bogota, Colombia', 'CO'],
   ['Remote - Mexico', 'MX'],
+  // The same name in another country.
+  ['Santa Cruz, Chile', 'CL'],
+  ['Santa Cruz, Argentina', 'AR'],
+  ['La Paz, Honduras', 'HN'],
+  // Two places.
+  ['La Paz / Santiago, Chile', 'CL'],
+  ['Santa Cruz / Santiago, Chile', 'BO'],
 ])('gives to "%s", of a company of Bolivia, the country %s', (place, code) => {
   expect(countryOfPlace(place, 'BO')).toBe(code);
 });
@@ -28,6 +35,7 @@ it.each([
   ['LATAM', 'BO', false],
   // Another one, in Spain.
   ['Santa Cruz', 'ES', false],
+  ['Santa Cruz, Chile', 'BO', false],
 ])('knows whether "%s" of %s is one of his cities', (location, country, is) => {
   expect(isInHisCities({ location, country })).toBe(is);
 });

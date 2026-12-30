@@ -105,6 +105,11 @@ describe('isSameJob', () => {
       expect(compare({}, { country: 'ES' })).toBe(false);
     });
 
+    it('keeps his city apart from the one of another country', () => {
+      const abroad = { location: 'Santa Cruz, Chile', acceptedPlace: false };
+      expect(compare({ location: 'Santa Cruz' }, abroad)).toBe(false);
+    });
+
     it('does not compare cities that are not accepted', () => {
       const place = { location: 'LA PAZ', acceptedPlace: false };
       expect(compareBoth(place)).toBe(false);

@@ -19,6 +19,11 @@ describe('isForAnotherCountry', () => {
     'New York, NY, US',
     'Remote - Europe',
     'Central America',
+    // The same name as a city of Bolivia.
+    'La Paz, Honduras',
+    'La Paz, Baja California Sur, México',
+    'Santa Cruz, Argentina',
+    'Remote - Trinidad, Uruguay',
   ])('finds it in the place "%s"', (location) => {
     expect(isForAnotherCountry({ title, location })).toBe(true);
   });
@@ -57,6 +62,8 @@ describe('isForAnotherCountry', () => {
   it.each([
     ['Java Developer (Remote - Mexico)', 'Remote', true],
     ['Java Developer - Colombia', '', true],
+    ['Developer (Santa Cruz, Chile)', 'Remote', true],
+    ['Developer (Santa Cruz, Chile)', 'La Paz', false],
     ['QA Engineer (Remote LATAM)', 'Mexico', false],
     ['QA Engineer (Bolivia)', 'Bogotá, Colombia', false],
     ['Developer (Cochabamba o Lima, Perú)', 'Remote', false],
