@@ -226,6 +226,16 @@ describe('findOpeningChanges', () => {
     });
   });
 
+  it('does not accept a specialty that is not his, whatever its place', () => {
+    const data = { ...published, title: 'Data Scientist' };
+    const [opening] = changes([], [data]).added;
+    expect(opening).toMatchObject({ topic: 'data', acceptedPlace: false });
+    // One that was accepted before the rule is not any more.
+    expect(changes([stored], [data]).updated).toMatchObject([
+      { acceptedPlace: false },
+    ]);
+  });
+
   it('uses the category of the site for the topic, and does not store it', () => {
     const cloud = { ...published, title: 'Cloud Engineer' };
     expect(changes([], [cloud]).added).toMatchObject([{ topic: 'other' }]);

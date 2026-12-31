@@ -1,5 +1,6 @@
 import { isAcceptedLanguage } from './opening-language.js';
 import { isAcceptedPlace } from './opening-place.js';
+import { isOfHisSpecialty } from './opening-specialty.js';
 import { classifyTopic } from './opening-topic.js';
 import type { Opening, PublishedOpening } from './opening.js';
 
@@ -47,7 +48,9 @@ export function findOpeningChanges(source: SourceRead): OpeningChanges {
       sourceId,
       topic: classifyTopic(published),
       acceptedPlace:
-        isAcceptedPlace(published) && isAcceptedLanguage(published),
+        isAcceptedPlace(published) &&
+        isAcceptedLanguage(published) &&
+        isOfHisSpecialty(published),
       firstSeenAt: previous?.firstSeenAt ?? now,
       closedAt: isExpired(published, now) ? (previous?.closedAt ?? now) : null,
     };
