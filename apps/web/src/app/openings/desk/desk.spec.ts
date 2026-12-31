@@ -709,6 +709,62 @@ describe('Desk', () => {
     });
   });
 
+  describe('while the jobs are on their way', () => {
+    it('has their shape, and what is already known', async () => {
+      const { answerList, answerSources, find, page, shapes, texts } =
+        await openPanel('/vacantes?q=vacante&ver=todas');
+      expect(shapes()).toBeGreaterThan(0);
+      expect(texts('[role=status]')).toEqual(['Leyendo las vacantes…']);
+      expect(texts('.all h2')).toEqual(['Todas tus vacantes']);
+      // The bar says what he asked for, without numbers nor a way to use it.
+      const bar = find('app-filter-bar');
+      expect(bar.hasAttribute('inert')).toBe(true);
+      expect(bar.querySelector('input')?.value).toBe('vacante');
+      expect(texts('.pills button')).toEqual([
+        'Por decidir',
+        'Me interesan',
+        'Postuladas',
+        'Descartadas',
+        'Todas',
+      ]);
+      expect(texts('.pills [aria-pressed=true]')).toEqual(['Todas']);
+
+      await answerSources([aSource()]);
+      await answerList([aJob(1, 90)]);
+      expect(shapes()).toBe(0);
+      expect(page.querySelector('.highlights')?.ariaHidden).not.toBe('true');
+      expect(find('app-filter-bar')).toBe(bar);
+      expect(bar.hasAttribute('inert')).toBe(false);
+      expect(texts('.pills button')).toContain('Todas 1');
+    });
+
+    it('has none after a failure, and has it again with a new try', async () => {
+      const { api, click, page, settle, shapes, texts } =
+        await openPanel('/vacantes');
+      for (const request of api.match(() => true)) {
+        if (!request.cancelled) request.flush('', DOWN);
+      }
+      await settle();
+      expect(shapes()).toBe(0);
+      expect(page.querySelector('.highlights, .all')).toBeNull();
+      expect(texts('[role=status]')).toEqual([]);
+      await click('app-load-error button');
+      expect(shapes()).toBeGreaterThan(0);
+    });
+
+    it('keeps the ones of before while it reads them again', async () => {
+      const { answerList, answerSources, api, go, shapes, texts } =
+        await openPanel('/vacantes');
+      await answerSources([aSource()]);
+      await answerList([aJob(1, 90)]);
+      await go('/');
+      await go('/vacantes');
+      expect(api.match(() => true).length).toBeGreaterThan(0);
+      expect(shapes()).toBe(0);
+      expect(texts('h4')).toEqual(['Vacante 1']);
+    });
+  });
+
   it('says when the API is down, and tries again', async () => {
     const { answerList, api, click, settle, texts } =
       await openPanel('/vacantes');

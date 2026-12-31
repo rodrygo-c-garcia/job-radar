@@ -23,6 +23,18 @@ h1 {
   }
 }
 
+h1 .shape {
+  width: 14em;
+
+  &.narrow {
+    width: 60%;
+  }
+}
+
+.hello > div {
+  min-width: 0;
+}
+
 .meaning {
   margin-top: 8px;
   color: var(--ink-soft);
@@ -35,6 +47,12 @@ h1 {
     font-weight: 600;
     text-underline-offset: 5px;
   }
+}
+
+/* As tall as the lines with links, with the ink of a text. */
+.meaning .shape {
+  height: 46px;
+  clip-path: inset(14px 0 round 1lh);
 }
 
 .reads {
@@ -62,6 +80,10 @@ h1 {
 /* The hands of a clock do not turn as an arrow. */
 .last-read {
   margin-right: 6px;
+
+  .shape {
+    width: 15em;
+  }
 
   &:hover .circle app-icon {
     transform: none;
@@ -118,6 +140,22 @@ h1 {
     margin-top: 3px;
   }
 
+  .round {
+    width: 48px;
+    height: 48px;
+  }
+
+  h2 .shape {
+    width: 55%;
+  }
+
+  .facts {
+    width: 75%;
+    margin-top: 3px;
+    font-size: 0.9375rem;
+    line-height: 1.45;
+  }
+
   .tag {
     min-width: 72px;
     text-align: center;
@@ -166,11 +204,6 @@ h1 {
   @media (width <= 760px) {
     padding: 26px;
   }
-}
-
-/* As tall as the real ones, so that the page does not jump. */
-.waiting {
-  min-height: 42rem;
 }
 
 .all {
@@ -267,6 +300,14 @@ h1 {
   p {
     color: var(--ink-soft);
     font-size: 1rem;
+  }
+
+  h3 .shape {
+    width: 7em;
+  }
+
+  p .shape {
+    width: 8em;
   }
 }
 

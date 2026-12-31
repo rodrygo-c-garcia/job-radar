@@ -6,8 +6,11 @@
         <span>{{ hello() }}</span>&ngsp;
         @if (today(); as today) {
           <span>{{ today.greeting.title }}</span>
-        } @else if (!list.hasFailed()) {
-          <span aria-hidden="true">&nbsp;</span>
+        } @else if (isWaiting()) {
+          <span class="skeleton" aria-hidden="true">
+            <i class="shape line"></i>
+            <i class="shape line narrow"></i>
+          </span>
         }
       </h1>
       @if (today()?.greeting; as greeting) {
@@ -27,6 +30,11 @@
               >{{ place.text }}</a>{{ $last ? '.' : ' y ' }}
           }
         </p>
+      } @else if (isWaiting()) {
+        <div class="meaning skeleton" aria-hidden="true">
+          <i class="shape line"></i>
+          <i class="shape line narrow"></i>
+        </div>
       }
     </div>
     <div class="reads">
@@ -35,6 +43,11 @@
           {{ text }}
           <span class="circle"><app-icon name="clock" /></span>
         </a>
+      } @else if (sources.isWaiting()) {
+        <span class="last-read circle-link caps skeleton" aria-hidden="true">
+          <i class="shape line"></i>
+          <span class="circle"><app-icon name="clock" /></span>
+        </span>
       }
       <app-next-read />
     </div>
@@ -47,65 +60,95 @@
     />
   }
 
-  @if (today(); as today) {
-    <section class="highlights" aria-label="Lo más importante">
-      <!-- With its id, a new one enters as another card. -->
-      @for (job of [today.featured]; track job?.opening?.id) {
-        @if (job) {
-          <app-featured-job [job]="job" [now]="today.now" />
-        } @else {
-          <article class="card cream enters nothing">
-            <h2>
-              {{
-                today.hasToDecide
-                  ? 'Ninguna de las que quedan encaja con tu perfil'
-                  : 'No te queda ninguna por decidir'
-              }}
-            </h2>
-            <p>Si aparece algo que encaje, lo vas a ver acá.</p>
-          </article>
+  @if (isWaiting()) {
+    <p class="visually-hidden" role="status">Leyendo las vacantes…</p>
+  }
+
+  @if (today() || isWaiting()) {
+    <section
+      class="highlights"
+      aria-label="Lo más importante"
+      [attr.aria-hidden]="isWaiting() || null"
+    >
+      @if (today(); as today) {
+        <!-- With its id, a new one enters as another card. -->
+        @for (job of [today.featured]; track job?.opening?.id) {
+          @if (job) {
+            <app-featured-job [job]="job" [now]="today.now" />
+          } @else {
+            <article class="card cream enters nothing">
+              <h2>
+                {{
+                  today.hasToDecide
+                    ? 'Ninguna de las que quedan encaja con tu perfil'
+                    : 'No te queda ninguna por decidir'
+                }}
+              </h2>
+              <p>Si aparece algo que encaje, lo vas a ver acá.</p>
+            </article>
+          }
         }
+      } @else {
+        <app-featured-job-skeleton />
       }
       <div class="side">
         <app-radar
           class="enters"
           style="--step: 1"
-          [jobs]="today.jobs"
-          [now]="today.now"
+          [jobs]="known().jobs"
+          [now]="known().now"
         />
-        @if (today.closingSoon.length > 0) {
-          <section class="card enters" style="--step: 2">
-            <h2>Cierran pronto</h2>
-            <ul>
-              @for (job of today.closingSoon; track job.id) {
-                <li>
-                  <app-score-ring [match]="job.match" [size]="48" />
-                  <div class="about">
-                    <h3>
-                      <a
-                        class="stretched"
-                        [id]="'cierra-' + job.id"
-                        [routerLink]="['/vacantes', job.id]"
-                        queryParamsHandling="preserve"
-                        >{{ job.title }}</a
+        @if (today(); as today) {
+          @if (today.closingSoon.length > 0) {
+            <section class="card enters" style="--step: 2">
+              <h2>Cierran pronto</h2>
+              <ul>
+                @for (job of today.closingSoon; track job.id) {
+                  <li>
+                    <app-score-ring [match]="job.match" [size]="48" />
+                    <div class="about">
+                      <h3>
+                        <a
+                          class="stretched"
+                          [id]="'cierra-' + job.id"
+                          [routerLink]="['/vacantes', job.id]"
+                          queryParamsHandling="preserve"
+                          >{{ job.title }}</a
+                        >
+                      </h3>
+                      <app-job-facts
+                        [job]="job"
+                        [now]="today.now"
+                        [parts]="['company', 'place']"
+                        [isOneLine]="true"
+                      />
+                    </div>
+                    @if (job.closing; as closing) {
+                      <p
+                        class="tag"
+                        [class]="closing.isUrgent ? 'urgent' : 'low'"
                       >
-                    </h3>
-                    <app-job-facts
-                      [job]="job"
-                      [now]="today.now"
-                      [parts]="['company', 'place']"
-                      [isOneLine]="true"
-                    />
+                        <span class="visually-hidden">Cierra: </span
+                        >{{ closing.text }}
+                      </p>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+        } @else {
+          <section class="card skeleton">
+            <h2><i class="shape line"></i></h2>
+            <ul>
+              @for (place of [1, 2, 3, 4]; track place) {
+                <li>
+                  <i class="shape round"></i>
+                  <div class="about">
+                    <h3><i class="shape line"></i></h3>
+                    <i class="shape line facts"></i>
                   </div>
-                  @if (job.closing; as closing) {
-                    <p
-                      class="tag"
-                      [class]="closing.isUrgent ? 'urgent' : 'low'"
-                    >
-                      <span class="visually-hidden">Cierra: </span
-                      >{{ closing.text }}
-                    </p>
-                  }
+                  <i class="shape tag">&nbsp;</i>
                 </li>
               }
             </ul>
@@ -129,6 +172,7 @@
         [places]="filtered().places"
         [view]="view()"
         [views]="filtered().views"
+        [isWaiting]="isWaiting()"
         (changed)="filterBy($event)"
       />
       @if (notice(); as notice) {
@@ -140,75 +184,80 @@
           </button>
         </p>
       }
-      <p class="visually-hidden" role="status">
-        {{ notice()?.text }}
-        {{
-          filtered().count === 1
-            ? '1 vacante en la lista'
-            : filtered().count + ' vacantes en la lista'
-        }}
-      </p>
+      @if (today(); as today) {
+        <p class="visually-hidden" role="status">
+          {{ notice()?.text }}
+          {{
+            filtered().count === 1
+              ? '1 vacante en la lista'
+              : filtered().count + ' vacantes en la lista'
+          }}
+        </p>
 
-      @for (group of filtered().groups; track group.name) {
-        <section [attr.aria-labelledby]="'grupo-' + group.name">
+        @for (group of filtered().groups; track group.name) {
+          <section [attr.aria-labelledby]="'grupo-' + group.name">
+            <div class="heading">
+              <h3 [id]="'grupo-' + group.name" tabindex="-1">
+                {{ group.title }}
+              </h3>
+              <p>{{ group.note }}</p>
+            </div>
+            <ul class="rows">
+              @for (job of group.jobs; track job.opening.id) {
+                <li app-job-row [job]="job" [now]="today.now"></li>
+              }
+            </ul>
+          </section>
+        } @empty {
+          <div class="empty">
+            @if (today.jobs.length === 0 && today.notShown) {
+              <h3>Ninguna encaja con vos por ahora</h3>
+              <p>{{ sources.nextRead() }}</p>
+            } @else if (today.jobs.length === 0) {
+              <h3>Todavía no hay vacantes</h3>
+              <p>
+                Van a aparecer acá cuando la API las encuentre.
+                {{ sources.nextRead() }}
+              </p>
+              <a class="button caps" routerLink="/fuentes">Ver las fuentes</a>
+            } @else if (empty(); as empty) {
+              <h3>{{ empty.title }}</h3>
+              <p>
+                {{ empty.why }}
+                @if (empty.isUpToDate) {
+                  {{ sources.nextRead() }}
+                }
+              </p>
+              <div class="ways">
+                @for (way of empty.ways; track way.text) {
+                  <button
+                    class="button caps"
+                    type="button"
+                    (click)="leaveTo(way.change)"
+                  >
+                    {{ way.text }}
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (today.notShown; as notShown) {
+          <p class="not-shown">{{ notShown }}</p>
+        }
+      } @else {
+        <div class="skeleton" aria-hidden="true">
           <div class="heading">
-            <h3 [id]="'grupo-' + group.name" tabindex="-1">
-              {{ group.title }}
-            </h3>
-            <p>{{ group.note }}</p>
+            <h3><i class="shape line"></i></h3>
+            <p><i class="shape line"></i></p>
           </div>
           <ul class="rows">
-            @for (job of group.jobs; track job.opening.id) {
-              <li app-job-row [job]="job" [now]="today.now"></li>
+            @for (place of [1, 2, 3, 4, 5, 6]; track place) {
+              <li app-job-row-skeleton></li>
             }
           </ul>
-        </section>
-      } @empty {
-        <div class="empty">
-          @if (today.jobs.length === 0 && today.notShown) {
-            <h3>Ninguna encaja con vos por ahora</h3>
-            <p>{{ sources.nextRead() }}</p>
-          } @else if (today.jobs.length === 0) {
-            <h3>Todavía no hay vacantes</h3>
-            <p>
-              Van a aparecer acá cuando la API las encuentre.
-              {{ sources.nextRead() }}
-            </p>
-            <a class="button caps" routerLink="/fuentes">Ver las fuentes</a>
-          } @else if (empty(); as empty) {
-            <h3>{{ empty.title }}</h3>
-            <p>
-              {{ empty.why }}
-              @if (empty.isUpToDate) {
-                {{ sources.nextRead() }}
-              }
-            </p>
-            <div class="ways">
-              @for (way of empty.ways; track way.text) {
-                <button
-                  class="button caps"
-                  type="button"
-                  (click)="leaveTo(way.change)"
-                >
-                  {{ way.text }}
-                </button>
-              }
-            </div>
-          }
         </div>
       }
-      @if (today.notShown; as notShown) {
-        <p class="not-shown">{{ notShown }}</p>
-      }
     </section>
-  } @else if (!list.hasFailed()) {
-    <p class="visually-hidden" role="status">Leyendo las vacantes…</p>
-    <div class="highlights appears-late" aria-hidden="true">
-      <div class="card cream waiting"></div>
-      <div class="side">
-        <div class="card"></div>
-        <div class="card"></div>
-      </div>
-    </div>
   }
 </div>

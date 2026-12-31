@@ -29,10 +29,10 @@
         message="No pudimos leer las vacantes. Fijate que la API esté corriendo."
         (retry)="report.reload()"
       />
-    } @else if (report.isLoading()) {
-      <p class="visually-hidden" role="status">Leyendo el análisis…</p>
-      <div class="card waiting appears-late" aria-hidden="true"></div>
     } @else {
+      @if (report.isLoading()) {
+        <p class="visually-hidden" role="status">Leyendo el análisis…</p>
+      }
       @if (outdated(); as text) {
         <p class="notice enters">{{ text }}</p>
       }
@@ -60,6 +60,10 @@
             }
           </div>
         </section>
+      }
+
+      @if (report.isLoading()) {
+        <app-detail-skeleton [job]="header.job" />
       }
 
       @if (explanation()) {
@@ -254,7 +258,30 @@
       />
     } @else {
       <p class="visually-hidden" role="status">Leyendo la vacante…</p>
-      <div class="card waiting alone appears-late" aria-hidden="true"></div>
+      <div class="page-head" appSkeleton>
+        <i class="shape tag">&nbsp;</i>
+        <h1>
+          <i class="shape line"></i>
+          <i class="shape line second"></i>
+        </h1>
+        <i class="shape line facts"></i>
+        <i class="shape line narrow facts"></i>
+        <i class="shape line narrow facts"></i>
+      </div>
+      <div class="from-bolivia" appSkeleton>
+        <i class="shape round"></i>
+        <div>
+          <h2>
+            <i class="question shape line"></i>
+            <i class="shape line"></i>
+          </h2>
+          <blockquote>
+            <i class="shape line"></i>
+            <footer><i class="shape line"></i></footer>
+          </blockquote>
+        </div>
+      </div>
+      <app-detail-skeleton />
     }
   }
 </div>

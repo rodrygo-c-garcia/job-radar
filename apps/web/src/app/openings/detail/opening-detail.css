@@ -346,9 +346,41 @@ app-job-facts {
   }
 }
 
-/* As tall as most of a detail, so that the page does not jump. */
-.waiting {
-  min-height: 60rem;
+/* As the text that takes its place, next to the answer about Bolivia. */
+.from-bolivia + app-detail-skeleton {
+  margin-top: 36px;
+}
+
+.page-head .shape {
+  margin-inline: auto;
+
+  &.tag {
+    width: 7em;
+  }
+
+  &.second {
+    width: 60%;
+  }
+
+  &.facts {
+    width: 40em;
+    font-size: 1.0625rem;
+    line-height: 1.45;
+  }
+
+  &.narrow {
+    width: 70%;
+    margin-top: 2px;
+  }
+}
+
+.from-bolivia .shape {
+  width: 60%;
+
+  &.round {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 .alone {

@@ -14,6 +14,7 @@ import { of } from 'rxjs';
 import { namesIn } from '../../shared/domain/highlight';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
+import { Skeleton } from '../../shared/skeleton';
 import { TechnologyText } from '../../shared/technology-text';
 import { Marks } from '../data/marks';
 import { Openings } from '../data/openings';
@@ -29,6 +30,7 @@ import { JobFacts } from '../job-facts';
 import { MarkButtons } from '../marks/mark-buttons';
 import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
+import { DetailSkeleton } from './detail-skeleton';
 import { ScoreBar } from './score-bar';
 
 const ANSWER_ICONS = {
@@ -48,6 +50,7 @@ const STATUS_ICONS = {
 @Component({
   selector: 'app-opening-detail',
   imports: [
+    DetailSkeleton,
     Icon,
     JobFacts,
     LoadError,
@@ -56,6 +59,7 @@ const STATUS_ICONS = {
     ScoreBar,
     ScoreHelp,
     ScoreRing,
+    Skeleton,
     TechnologyText,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,7 +127,7 @@ export class OpeningDetail {
 
   /** Null for a job of Bolivia. */
   protected readonly fromBolivia = computed(() => {
-    const job = this.loaded()?.job;
+    const job = this.job();
     const answer = job && fromBolivia(job);
     return answer
       ? {

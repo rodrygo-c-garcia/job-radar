@@ -50,8 +50,10 @@ import { JobFacts } from '../job-facts';
 import { ScoreHelp } from '../score-help/score-help';
 import { ScoreRing } from '../score-ring';
 import { FeaturedJob } from './featured-job';
+import { FeaturedJobSkeleton } from './featured-job-skeleton';
 import { JobFilters } from './job-filters';
 import { JobRow } from './job-row';
+import { JobRowSkeleton } from './job-row-skeleton';
 import { Radar } from './radar';
 
 /** The id of the title of the list, for the links that go to it. */
@@ -62,10 +64,12 @@ const LIST = 'todas';
   selector: 'app-desk',
   imports: [
     FeaturedJob,
+    FeaturedJobSkeleton,
     Icon,
     JobFacts,
     JobFilters,
     JobRow,
+    JobRowSkeleton,
     LoadError,
     NextRead,
     Radar,
@@ -151,15 +155,24 @@ export class Desk {
     };
   });
 
+  protected readonly isWaiting = computed(
+    () => !this.today() && !this.list.hasFailed(),
+  );
+
+  /** What the radar and the list show, which is nothing until it is read. */
+  protected readonly known = computed(
+    () => this.today() ?? { jobs: [], now: new Date() },
+  );
+
   protected readonly filtered = computed(() => {
-    const { jobs, now } = this.today() ?? { jobs: [], now: new Date() };
+    const { jobs, now } = this.known();
     const filters = this.filters();
     const passing = filterJobs(jobs, filters);
     const visible = passing.filter((job) => isInView(job, filters.view, now));
     return {
       where: filters.where,
       places: whereGroups(jobs, filters, now),
-      views: countViews(passing, now),
+      views: countViews(this.today() && passing, now),
       groups: groupJobs(visible, now),
       count: visible.length,
     };
