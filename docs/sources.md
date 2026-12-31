@@ -1,6 +1,6 @@
 # Sources
 
-job-radar reads 32 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 3 of other countries, Get on Board, Himalayas and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
+job-radar reads 32 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 3 of other countries, Get on Board, Himalayas and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which jobs it accepts, by their place, language, specialty and topic.
 
 ## Collection rules
 
@@ -160,4 +160,13 @@ Each opening is of development, QA, data (with AI) or another thing, and only th
 
 ## Where the rules are
 
-The list of places is in `apps/api/src/openings/domain/opening-place.ts`. The place and the topic of each opening are worked out again in every read of its source.
+All of them are in `apps/api/src/openings/domain`:
+
+| Rule      | File                                                   |
+| --------- | ------------------------------------------------------ |
+| Places    | `opening-place.ts`, with the names in `place-names.ts` |
+| Language  | `opening-language.ts`                                  |
+| Specialty | `opening-specialty.ts`                                 |
+| Topic     | `opening-topic.ts`                                     |
+
+They are worked out again for each opening in every read of its source, so a change in a rule reaches the stored ones at the next read.

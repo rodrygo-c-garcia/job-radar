@@ -41,6 +41,8 @@ Without a login, it answers only on this computer and only to the names `localho
 
 "Fuentes" has the same bar as the list of jobs, and its filters combine and stay in the address too:
 
+![The page of the sources: 6 sites on, when the radar looks again, the bar with the search, "¿De dónde?" and the marks with their numbers, and the cards of the sites of Bolivia, each with the jobs that fit Ana](images/panel-sources.png)
+
 | Filter       | Address | What it has                                                                                                                                                    |
 | ------------ | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Search       | `q`     | Words of the name of the site, without accents nor capitals                                                                                                    |

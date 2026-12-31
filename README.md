@@ -15,19 +15,19 @@ The AI does not decide the score. It reads each posting and gives its evidence, 
 ## Features
 
 - **32 sources:** company sites, software companies of Bolivia and of other countries, a job board of Bolivia, one of Latin America and one of remote jobs, read four times a day.
-- **Filters** by software and by place, with remote jobs, and the same job in two sites counted once.
+- **Filters before the AI,** by software, place, language and specialty, so it reads only what can fit. The same job in two sites counts once.
 - **A score from 0 to 100** against the profile of the candidate, with what is met, what is missing and what limits it.
 - **Telegram alerts** for each new opening that fits, and a warning when a source stops working.
-- **A web panel** in Spanish to review the openings, understand each score and mark them as interesting, applied or discarded.
+- **A web panel** in Spanish to review the openings by country or city, understand each score and mark them as interesting, applied or discarded. It also shows what each source brings, and what the AI knows of the candidate.
 - **It runs on your own computer,** with its data in your own database.
 
 ## How it works
 
 1. The collector reads one source at a time, with one adapter for each kind of site.
-2. Every opening is stored. Only the software ones in an accepted place go on.
+2. Every opening is stored. Only the software ones go on, when their place is accepted and their title is not of another specialty. The ones of sources of other countries also have to be in Spanish.
 3. Gemini compares the posting with the profile: what is met, in part or missing, and why.
 4. The code turns that into points and applies the limits, such as too many years asked for.
-5. An opening with 50 points or more is sent to Telegram.
+5. An opening with 50 points or more is sent to Telegram and shown in the panel. The rest stay in the database.
 
 ## Tech stack
 
@@ -72,7 +72,7 @@ It starts to read the real sites at once, so the first openings take some minute
 | [A Gemini key](docs/scoring.md#ask-gemini) or [a profile](docs/profile.md) | The openings are collected, filtered, shown and alerted, but they do not have a score |
 | [A Telegram bot](docs/alerts.md#get-the-alerts-on-telegram)                | There are no alerts. Everything is in the panel                                       |
 
-Gemini has a cost for each opening that it reads. [Configuration](docs/configuration.md) has every setting. The sources and the accepted places, which are Santa Cruz, Cochabamba and remote jobs, are set in the code.
+Gemini has a cost for each opening that it reads. [Configuration](docs/configuration.md) has every setting. The sources, the accepted places, which are Santa Cruz, Cochabamba and remote jobs, and the specialties that are left out are set in the code.
 
 ## Development
 
@@ -90,16 +90,16 @@ pnpm check                            # format, lint, build and unit tests
 
 ## Documentation
 
-| Page                                   | Content                                             |
-| -------------------------------------- | --------------------------------------------------- |
-| [Sources](docs/sources.md)             | The sites, how each one is read and accepted places |
-| [Profile](docs/profile.md)             | How to describe the candidate, and what stays here  |
-| [Analysis and score](docs/scoring.md)  | Gemini, its limits and cost, and the rules          |
-| [Alerts](docs/alerts.md)               | How to set Telegram, and what arrives               |
-| [Panel](docs/panel.md)                 | What each page shows                                |
-| [API](docs/api.md)                     | Endpoints, headers and hosts                        |
-| [Configuration](docs/configuration.md) | Settings, Docker and ports                          |
-| [Development](docs/development.md)     | Commands, tests and migrations                      |
+| Page                                   | Content                                              |
+| -------------------------------------- | ---------------------------------------------------- |
+| [Sources](docs/sources.md)             | The sites, how each one is read and what is accepted |
+| [Profile](docs/profile.md)             | How to describe the candidate, and what stays here   |
+| [Analysis and score](docs/scoring.md)  | Gemini, its limits and cost, and the rules           |
+| [Alerts](docs/alerts.md)               | How to set Telegram, and what arrives                |
+| [Panel](docs/panel.md)                 | What each page shows                                 |
+| [API](docs/api.md)                     | Endpoints, headers and hosts                         |
+| [Configuration](docs/configuration.md) | Settings, Docker and ports                           |
+| [Development](docs/development.md)     | Commands, tests and migrations                       |
 
 ## Privacy and collection rules
 

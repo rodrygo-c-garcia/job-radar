@@ -27,7 +27,7 @@ The alerts are off until you set a bot and a chat.
 
 ## What arrives
 
-What arrives about open development, data or AI openings in [an accepted place](sources.md#accepted-places):
+What arrives about open development, data or AI openings that [are accepted](sources.md#accepted-places), by their place, language and [specialty](sources.md#specialty):
 
 - **One summary** the first time, with the openings already stored, and another one when a new source starts. It says how many they are and has as many as fit in a message. The rest goes in the next one, and a summary has 3 messages at most. What does not fit in them is only in the panel, and the last message says how many they are. The ones that close within 3 days go first, then the ones of each level by score, and then the ones without a score. Each title is a link that opens the posting, with its score before it, and how long ago it was published if the source says it. Each group is a quote, drawn here with a bar:
 

@@ -35,6 +35,8 @@ pnpm dev
 
 `pnpm dev` also collects from the live sites. Set `COLLECTION_ENABLED=false` when you do not need that. It also sends the alerts if Telegram is set.
 
+Do not run it while the API of Docker is on: both use port 3000, and with another port they would read the sites, spend the AI and send the alerts twice.
+
 The panel runs apart, in another terminal, and reads the API of `http://127.0.0.1:3000`:
 
 ```bash

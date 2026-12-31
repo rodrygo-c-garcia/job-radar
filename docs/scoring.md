@@ -6,7 +6,7 @@ The AI reads each posting and gives its evidence. Fixed rules, which have tests,
 
 The AI is Gemini, from Google. It is off without `GEMINI_API_KEY` in your `.env` file or without the profile of the candidate, and everything else works. The setting `GEMINI_MODEL` changes the model. When the API starts, its log says whether the analysis is on, with its model, or off and why.
 
-**With both, it starts to spend at once:** within a minute it asks for every open opening that fits. In the first tests a request cost about 0.0033 USD.
+**With both, it starts to spend at once:** within a minute it asks for every open opening that fits. In the first tests a request cost about 0.0033 USD, with 5,500 tokens in and 750 out. It grows with the profile and the posting.
 
 ```ini
 GEMINI_API_KEY=the-key-of-your-project
@@ -27,10 +27,10 @@ How a job is done (remote, hybrid or on site) and whether it can be done from Bo
 
 ### Which openings, and when
 
-The API looks every minute for open development, data or AI openings in [an accepted place](sources.md#accepted-places) that have no analysis for the current profile and content. It reads them one at a time, the newest posting first, and never starts a request while it visits the sources.
+The API looks every minute for open development, data or AI openings that [are accepted](sources.md#accepted-places), by their place, language and [specialty](sources.md#specialty), and that have no analysis for the current profile and content. It reads them one at a time, the newest posting first, and never starts a request while it visits the sources.
 
 - **Once each.** The same job in two sources is read once, and both openings have the analysis. If the second one arrives later, it takes the stored one.
-- **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
+- **Again when something changes.** A posting that is edited is read again. After a change in the profile and a restart, every open opening is. With more of them than [the requests of a day](#its-limits), it takes several days, so it is better to join the changes. The old analysis stays, marked as outdated, until the new one arrives. If the change is undone, the stored one is used and nothing is asked.
 - **Once more for the ones that do not say the place.** The analyses made before the AI said how and from where a job can be done are asked again, one request for each open job, and the log says how many. Until the new one arrives, or if the AI fails, the old one stays as it was, with its score. The closed ones are not asked.
 - **The alerts wait for it,** up to 30 minutes. [What arrives](alerts.md#get-the-alerts-on-telegram) explains it.
 
