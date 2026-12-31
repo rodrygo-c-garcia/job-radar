@@ -139,6 +139,16 @@ A job of a source of other countries, which are Get on Board, Himalayas, Encora,
 
 The other sources accept any language.
 
+### Specialty
+
+A job whose title says a specialty that the candidate does not have, such as "Data Scientist", "Desarrollador Flutter" or "Salesforce", is stored as not accepted, so the AI never reads it and its requests are left for the others. The rule is in `apps/api/src/openings/domain/opening-specialty.ts`:
+
+- **Only the title says it.** A text names many technologies that the job does not need.
+- **One word of his is enough to pass,** such as "Java", "React", "full stack", "backend" or "software": "Desarrollador Java con Oracle" passes.
+- **DevOps and cloud pass,** because some fit him. In doubt, a job passes.
+
+It was measured with 125 jobs that the AI had read: it leaves out 40, and none of them had more than 45 points.
+
 ## Topic
 
 Each opening is of development, QA, data (with AI) or another thing, and only the ones of development and data are analyzed and alerted. The rule is in `apps/api/src/openings/domain/opening-topic.ts`:

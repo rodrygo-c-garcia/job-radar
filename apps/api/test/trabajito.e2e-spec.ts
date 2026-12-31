@@ -121,7 +121,8 @@ describe('Trabajito with PostgreSQL', () => {
         title: 'Senior Data Analyst',
         company: 'Farmacorp',
         topic: 'data',
-        accepted_place: true,
+        // The title says a specialty that is not his.
+        accepted_place: false,
         url: `${SITE}/trabajo/${ANALYST}`,
         source_updated_at: new Date('2026-12-17T11:26:02-04:00'),
       });

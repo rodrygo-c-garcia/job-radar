@@ -165,7 +165,10 @@
         </section>
       } @empty {
         <div class="empty">
-          @if (today.jobs.length === 0) {
+          @if (today.jobs.length === 0 && today.notShown) {
+            <h3>Ninguna encaja con vos por ahora</h3>
+            <p>{{ sources.nextRead() }}</p>
+          } @else if (today.jobs.length === 0) {
             <h3>Todavía no hay vacantes</h3>
             <p>
               Van a aparecer acá cuando la API las encuentre.

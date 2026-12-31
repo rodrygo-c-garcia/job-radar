@@ -213,7 +213,7 @@ describe('alerts with PostgreSQL', () => {
     await collect(
       ...first,
       collected('3', {
-        title: 'ANALISTA BI <SR> & "ETL"',
+        title: 'ANALISTA IA <SR> & "SQL"',
         closesAt: new Date('2099-04-01T23:59:59-04:00'),
       }),
     );
@@ -222,7 +222,7 @@ describe('alerts with PostgreSQL', () => {
       [
         '🔎 <b>VACANTE ENCONTRADA</b>',
         '',
-        '<b>Analista BI &lt;Sr&gt; &amp; &quot;ETL&quot;</b>',
+        '<b>Analista IA &lt;Sr&gt; &amp; &quot;SQL&quot;</b>',
         '🏢 Empresa Inventada',
         '📍 Cochabamba',
         '📊 Datos e IA',
@@ -517,18 +517,18 @@ describe('alerts with PostgreSQL', () => {
 
     // Two real jobs, as each source publishes them.
     const analyst = collected('analyst', {
-      title: 'SENIOR DATA ANALYST',
+      title: 'SENIOR AI ANALYST',
       company: 'NEXOCORP',
       location: 'SANTA CRUZ DE LA SIERRA',
-      url: 'https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
+      url: 'https://nexocorp.evaluar.com/trabajo/senior-ai-analyst/',
     });
     const analystTwin = collected('K62Y', {
-      title: 'Senior Data Analyst',
+      title: 'Senior AI Analyst',
       company: 'Farmacorp',
       location: 'Santa Cruz',
       closesAt: VALID,
       postedAt: new Date('2020-02-28T12:00:00Z'),
-      url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
+      url: 'https://www.trabajito.com.bo/trabajo/santa-cruz/senior-ai-analyst-farmacorp-K62Y',
     });
     const intern = collected('intern', {
       ...analyst,
@@ -546,16 +546,16 @@ describe('alerts with PostgreSQL', () => {
     const cashier = collected('cashier', { title: 'CAJERO' });
 
     const ANALYST_ITEM = [
-      '<a href="https://nexocorp.evaluar.com/trabajo/senior-data-analyst/">Senior Data Analyst</a>',
+      '<a href="https://nexocorp.evaluar.com/trabajo/senior-ai-analyst/">Senior AI Analyst</a>',
       'NEXOCORP · Santa Cruz de la Sierra',
       '🗓 Publicada hace más de 1 año',
       '⏳ Cierra el 16/01/2099',
-      '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
+      '🔗 También en <a href="https://www.trabajito.com.bo/trabajo/santa-cruz/senior-ai-analyst-farmacorp-K62Y">trabajito.com.bo</a>',
     ].join('\n');
     const ANALYST_MESSAGE = [
       '🔎 <b>VACANTE ENCONTRADA</b>',
       '',
-      '<b>Senior Data Analyst</b>',
+      '<b>Senior AI Analyst</b>',
       '🏢 NEXOCORP',
       '📍 Santa Cruz de la Sierra',
       '📊 Datos e IA',
@@ -566,8 +566,8 @@ describe('alerts with PostgreSQL', () => {
       '🤖 <i>Sin puntaje todavía</i>',
     ].join('\n');
     const ANALYST_BUTTONS = [
-      'Ver el aviso en nexocorp.evaluar.com: https://nexocorp.evaluar.com/trabajo/senior-data-analyst/',
-      'Ver el aviso en trabajito.com.bo: https://www.trabajito.com.bo/trabajo/santa-cruz/senior-data-analyst-farmacorp-K62Y',
+      'Ver el aviso en nexocorp.evaluar.com: https://nexocorp.evaluar.com/trabajo/senior-ai-analyst/',
+      'Ver el aviso en trabajito.com.bo: https://www.trabajito.com.bo/trabajo/santa-cruz/senior-ai-analyst-farmacorp-K62Y',
     ];
 
     /** Both sources are watched and something was notified before. */
@@ -730,7 +730,7 @@ describe('alerts with PostgreSQL', () => {
         cashier,
         { ...analystTwin, externalId: 'A', company: 'Batebol S.A.' },
         { ...analystTwin, externalId: 'B', location: 'Cochabamba' },
-        { ...analystTwin, externalId: 'C', title: 'Data Analyst' },
+        { ...analystTwin, externalId: 'C', title: 'AI Analyst' },
       ]);
       await check();
       expect(messages()).toHaveLength(4);
