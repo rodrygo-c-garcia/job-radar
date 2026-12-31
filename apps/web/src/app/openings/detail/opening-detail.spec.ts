@@ -67,6 +67,56 @@ describe('OpeningDetail', () => {
     expect(posting.target).toBe('_blank');
   });
 
+  describe('while it is on its way', () => {
+    it('has its shape, which goes away with the data', async () => {
+      const { api, page, settle, shapes, texts } =
+        await openPanel('/vacantes/1');
+      expect(shapes()).toBeGreaterThan(0);
+      expect(texts('[role=status]')).toEqual(['Leyendo la vacante…']);
+      expect(page.querySelectorAll('.skeleton .groups li')).toHaveLength(5);
+      api.expectOne('/api/analyses/1').flush({
+        ...anExplanation(),
+        opening: anOpening(),
+        mark: { status: 'seen', reason: null },
+        sameJob: [],
+      });
+      await settle();
+      expect(shapes()).toBe(0);
+      expect(texts('[role=status]')).toEqual([]);
+    });
+
+    it('goes away with a failure', async () => {
+      const { api, settle, shapes, texts } = await openPanel('/vacantes/1');
+      api.expectOne('/api/analyses/1').flush('', DOWN);
+      await settle();
+      expect(shapes()).toBe(0);
+      expect(texts('[role=alert]')).toHaveLength(1);
+    });
+
+    it('does not cover what the list already said', async () => {
+      const { answerList, go, shapes, texts } = await openPanel('/vacantes');
+      await answerList(
+        [aJob(1, 90, abroad(['CL'], { acceptsBolivia: 'yes' })), aJob(2, 80)],
+        { open: [aJob(3, null)] },
+      );
+      await go('/vacantes/1');
+      expect(shapes()).toBeGreaterThan(0);
+      expect(texts('[role=status]')).toEqual(['Leyendo el análisis…']);
+      expect(texts('h1')).toEqual(['Vacante 1']);
+      expect(texts('.from-bolivia .answer')).toEqual(['Sí, podés postular']);
+      expect(texts('.skeleton app-score-ring')).toEqual(['Puntaje 90 de 100']);
+      expect(texts('.skeleton .reason')).toEqual([
+        'Usás casi todo lo que piden.',
+      ]);
+      await go('/vacantes/2');
+      expect(texts('.from-bolivia')).toEqual([]);
+      // The AI has not read this one, so there is no score on its way.
+      await go('/vacantes/3');
+      expect(shapes()).toBeGreaterThan(0);
+      expect(texts('.skeleton .score')).toEqual([]);
+    });
+  });
+
   it('says that one is recent, or that its date is not known', async () => {
     const recent = await openAnalyzed({}, { postedAt: daysAgo(7) });
     expect(recent.texts('app-job-facts')[0]).toMatch(

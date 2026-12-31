@@ -56,6 +56,26 @@ describe('ProfilePage', () => {
     expect(page.querySelector('.model svg')).not.toBeNull();
   });
 
+  it('has its shape until it is read, with the titles that it knows', async () => {
+    const { api, go, page, settle, shapes, texts } = await openPanel('/perfil');
+    expect(shapes()).toBeGreaterThan(0);
+    expect(texts('[role=status]')).toEqual(['Leyendo tu perfil…']);
+    expect(texts('.skeleton h2').filter(Boolean)).toEqual([
+      'El análisis',
+      'Cuándo te avisa',
+    ]);
+    api.expectOne('/api/profile').flush(anAnswer());
+    await settle();
+    expect(shapes()).toBe(0);
+    expect(page.querySelector('[role=status]')).toBeNull();
+
+    await go('/');
+    await go('/perfil');
+    api.expectOne('/api/profile');
+    expect(shapes()).toBe(0);
+    expect(texts('.main-skills li')).toEqual(['Java', 'Spring Boot']);
+  });
+
   it('links each project to its page, in another tab', async () => {
     const url = 'https://ana.example/inventario';
     const { page } = await openProfile(
@@ -150,9 +170,10 @@ describe('ProfilePage', () => {
   });
 
   it('says when the API is down, and tries again', async () => {
-    const { api, click, settle, texts } = await openPanel('/perfil');
+    const { api, click, settle, shapes, texts } = await openPanel('/perfil');
     api.expectOne('/api/profile').flush('', DOWN);
     await settle();
+    expect(shapes()).toBe(0);
     expect(texts('[role=alert]')).toEqual([
       'No pudimos leer tu perfil. Fijate que la API esté corriendo.',
     ]);

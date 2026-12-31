@@ -1,0 +1,70 @@
+/*
+ * The shape of what is on its way. It waits, so that a quick answer does not
+ * flash. Each shape goes in the same boxes as what comes, to have its size.
+ */
+.skeleton {
+  animation: appear 150ms 150ms backwards;
+  pointer-events: none;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* A block. The light that goes through it is out of it at rest. */
+.shape {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  border-color: transparent;
+  background: linear-gradient(
+      100deg,
+      var(--shape) 35%,
+      var(--shine) 50%,
+      var(--shape) 65%
+    )
+    100% 0 / 300% 100%;
+  animation: shine 1.8s linear infinite;
+
+  /* As tall as a line of the text around it, with less ink. */
+  &.line {
+    width: 100%;
+    height: 1lh;
+    clip-path: inset(18% 0 round 1lh);
+  }
+
+  &.round {
+    flex: none;
+    border-radius: 50%;
+  }
+
+  &.tag {
+    display: inline-block;
+  }
+
+  /* A line that a text only needs in a narrow screen. */
+  @media (width > 760px) {
+    &.narrow {
+      display: none;
+    }
+  }
+}
+
+@keyframes shine {
+  from {
+    background-position-x: 100%;
+  }
+
+  to {
+    background-position-x: 0;
+  }
+}
+
+/* The wait stays: it avoids a flash, and it is not motion. */
+@media (prefers-reduced-motion: reduce) {
+  .skeleton {
+    animation: appear 1ms 150ms backwards !important;
+  }
+}

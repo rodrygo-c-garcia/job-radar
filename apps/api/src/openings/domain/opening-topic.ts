@@ -303,12 +303,8 @@ const OTHER_TEAMS = [
   'proveedores de desarrollo',
 ];
 
-/**
- * In a category of technology, they name a job that builds no software. The
- * quality is here because the words already looked for the one of software.
- */
-const NOT_BUILDING_TITLES = [
-  // Sales.
+/** Somebody that sells software, when the title has no role that builds it. */
+const SALES_PHRASES = [
   'venta',
   'ventas',
   'preventa',
@@ -317,6 +313,14 @@ const NOT_BUILDING_TITLES = [
   'comercial',
   'account executive',
   'account manager',
+];
+
+/**
+ * In a category of technology, they name a job that builds no software. The
+ * quality is here because the words already looked for the one of software.
+ */
+const NOT_BUILDING_TITLES = [
+  ...SALES_PHRASES,
   // Support.
   'soporte',
   'support',
@@ -384,6 +388,7 @@ function topicByWords(opening: OpeningText): OpeningTopic {
   if (hasAny(title, AMBIGUOUS_QA_PHRASES)) {
     return isSoftwareQuality(title, opening.description) ? 'qa' : 'other';
   }
+  if (isSalesTitle(title)) return 'other';
   if (isDataTitle(title)) return 'data';
   if (isDevelopmentTitle(title)) return 'development';
   if (isAmbiguousTitle(title) && buildsSoftware(opening.description)) {
@@ -413,6 +418,13 @@ function isSoftwareQuality(title: string, description: string): boolean {
     isDevelopmentTitle(title) ||
     hasAny(normalizeText(description), SOFTWARE_QUALITY_PHRASES) ||
     (isAmbiguousTitle(title) && buildsSoftware(description))
+  );
+}
+
+function isSalesTitle(title: string): boolean {
+  return (
+    hasAny(title, SALES_PHRASES) &&
+    !hasAny(title, [...TECHNICAL_ROLES, ...DEVELOPER_ROLES])
   );
 }
 

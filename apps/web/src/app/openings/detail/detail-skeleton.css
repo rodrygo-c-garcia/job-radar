@@ -1,0 +1,35 @@
+:host {
+  display: block;
+}
+
+.score > .round {
+  width: 168px;
+  height: 168px;
+}
+
+.card > h2 .shape {
+  width: 60%;
+}
+
+.last {
+  width: 55%;
+}
+
+.requirements {
+  .round {
+    width: 32px;
+    height: 32px;
+  }
+
+  .line {
+    width: 45%;
+  }
+
+  .evidence {
+    width: 80%;
+  }
+
+  .status .line {
+    width: 5em;
+  }
+}

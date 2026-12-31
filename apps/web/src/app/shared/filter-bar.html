@@ -42,9 +42,8 @@
       (click)="markChanged.emit(option.value)"
     >
       {{ option.name }}
-      @if (option.count !== null) {
-        <span>{{ option.count }}</span>
-      }
+      <!-- With the room of one digit, for the number that comes later. -->
+      <span>{{ option.count ?? '\u2007' }}</span>
     </button>
   }
 </div>

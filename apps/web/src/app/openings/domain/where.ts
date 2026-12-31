@@ -4,8 +4,8 @@ import {
   HOME,
   OTHERS,
 } from '../../shared/domain/countries';
-import type { Opening } from './opening';
-import { isInPlace, type Place, PLACES, readPlace } from './place';
+import type { Opening, Workplace } from './opening';
+import { isForLatam, isInPlace, type Place, PLACES, readPlace } from './place';
 
 /** The answer to "¿Dónde?", as `pais` and `lugar` have it in the URL. */
 export interface Where {
@@ -64,12 +64,17 @@ function isCity(place: Place | null): boolean {
 export function isInWhere(
   opening: Opening,
   { country, place }: Where,
+  workplace: Workplace | null = null,
 ): boolean {
-  return isInCountry(opening, country) && isInPlace(opening, place);
+  return isInCountry(opening, country, workplace) && isInPlace(opening, place);
 }
 
 /** A job for all the region is also of its main country. */
-function isInCountry(opening: Opening, country: string | null): boolean {
+function isInCountry(
+  opening: Opening,
+  country: string | null,
+  workplace: Workplace | null,
+): boolean {
   switch (country) {
     case null:
       return true;
@@ -78,7 +83,7 @@ function isInCountry(opening: Opening, country: string | null): boolean {
     case OTHERS:
       return opening.country !== HOME;
     case LATAM:
-      return opening.region === 'latam';
+      return isForLatam(opening, workplace);
     default:
       return opening.countries.includes(country.toUpperCase());
   }

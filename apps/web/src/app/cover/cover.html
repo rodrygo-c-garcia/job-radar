@@ -11,7 +11,9 @@
         >para {{ forWhom.name }}</span
       >
     } @else if (profile.isLoading()) {
-      <span class="for-whom" aria-hidden="true">&nbsp;</span>
+      <span class="for-whom skeleton" aria-hidden="true">
+        <i class="shape line"></i>
+      </span>
     }
   </h1>
 
@@ -38,6 +40,11 @@
           }
         </p>
       }
+    } @else if (!open.hasFailed()) {
+      <p class="places skeleton" aria-hidden="true">
+        <i class="shape line"></i>
+        <i class="shape line"></i>
+      </p>
     }
   </div>
 
@@ -47,6 +54,11 @@
         <span class="circle"><app-icon name="clock" /></span>
         {{ text }}
       </a>
+    } @else if (sources.isWaiting()) {
+      <span class="last-read circle-link caps skeleton" aria-hidden="true">
+        <span class="circle"><app-icon name="clock" /></span>
+        <i class="shape line"></i>
+      </span>
     }
     @if (sites(); as sites) {
       <p>
@@ -58,6 +70,13 @@
           ></span
         >
       </p>
+    } @else if (sources.isWaiting()) {
+      <p class="skeleton" aria-hidden="true">
+        <app-icon name="globe" />
+        <i class="shape line"></i>
+      </p>
+    }
+    @if (sites() || sources.isWaiting()) {
       <app-next-read />
     }
   </div>

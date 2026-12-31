@@ -1,0 +1,94 @@
+<div class="columns">
+  <section class="card">
+    <h2><i class="shape line"></i></h2>
+    <ul class="main-skills">
+      @for (place of mainSkills; track place) {
+        <li><i class="shape round"></i><i class="shape line"></i></li>
+      }
+    </ul>
+    @for (list of lists; track $index) {
+      <h3><i class="shape line"></i></h3>
+      <ul class="skills">
+        @for (place of list; track place) {
+          <li><i class="shape round"></i><i class="shape line"></i></li>
+        }
+      </ul>
+    }
+    <h3><i class="shape line"></i></h3>
+    <i class="shape line"></i>
+    <i class="shape line last"></i>
+    <div class="unsure">
+      <h3><i class="shape line"></i></h3>
+      <p><i class="shape line"></i></p>
+      <ul class="skills">
+        @for (place of unsure; track place) {
+          <li><i class="shape round"></i><i class="shape line"></i></li>
+        }
+      </ul>
+    </div>
+    <h3><i class="shape line"></i></h3>
+    <ul class="lines">
+      @for (place of [1, 2]; track place) {
+        <li><i class="shape line"></i></li>
+      }
+    </ul>
+  </section>
+  <div class="side">
+    <section class="card">
+      <div class="analysis">
+        <h2>El análisis</h2>
+        <p class="status"><i class="shape line"></i></p>
+      </div>
+      <i class="shape line"></i>
+      <i class="shape line last"></i>
+      <div class="model">
+        <i class="shape round"></i>
+        <p>
+          <span><i class="shape line"></i></span>
+          <strong><i class="shape line"></i></strong>
+        </p>
+      </div>
+    </section>
+    <section class="card cream">
+      <h2>Cuándo te avisa</h2>
+      <div class="shape scale"></div>
+      <ul class="levels">
+        @for (place of [1, 2, 3]; track place) {
+          <li>
+            <i class="shape line"></i>
+            <i class="shape line"></i>
+          </li>
+        }
+      </ul>
+    </section>
+    <section class="card">
+      <h2><i class="shape line"></i></h2>
+      <dl>
+        @for (place of [1, 2, 3, 4, 5, 6, 7]; track place) {
+          <div>
+            <dt><i class="shape line"></i></dt>
+            <dd><i class="shape line"></i></dd>
+          </div>
+        }
+      </dl>
+    </section>
+    <section class="card">
+      <h2><i class="shape line"></i></h2>
+      <ol class="timeline">
+        @for (place of [1, 2, 3]; track place) {
+          <li>
+            <strong><i class="shape line"></i></strong>
+            <p><i class="shape line"></i></p>
+            <p class="note"><i class="shape line"></i></p>
+          </li>
+        }
+      </ol>
+    </section>
+  </div>
+</div>
+<h2 class="projects"><i class="shape line"></i></h2>
+<div class="cards">
+  @for (place of [1, 2, 3]; track place) {
+    <div class="card"><app-project-card-skeleton /></div>
+  }
+</div>

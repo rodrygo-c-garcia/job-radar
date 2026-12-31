@@ -120,6 +120,14 @@ export interface AbroadPlace {
   name: string;
 }
 
+/** Whether a job is for all the region, by its site or by what the AI read. */
+export function isForLatam(
+  opening: WithCountries,
+  workplace: Workplace | null,
+): boolean {
+  return opening.region === 'latam' || isRemoteInSeveral(opening, workplace);
+}
+
 /**
  * Whether the AI read that a job with a list of cities is remote. Its site does
  * not mark it, so the API does not say that it is for the region.

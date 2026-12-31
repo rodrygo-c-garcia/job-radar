@@ -17,6 +17,14 @@
     color: var(--ink);
     font-weight: 650;
   }
+
+  .shape {
+    width: 12em;
+  }
+}
+
+.shape.tag {
+  width: 8em;
 }
 
 section {
@@ -39,15 +47,23 @@ section {
     font-size: 1.75rem;
     line-height: 1.15;
     letter-spacing: -0.005em;
-
-    /* It gets the focus from the button that shows all the sites. */
-    &:focus {
-      outline: none;
-    }
   }
 
   p {
     color: var(--ink-soft);
+
+    /* A line of its own, so that it is as tall before its jobs are counted. */
+    @media (width <= 760px) {
+      flex-basis: 100%;
+    }
+  }
+
+  h2 .shape {
+    width: 6em;
+  }
+
+  p .shape {
+    width: 16em;
   }
 }
 
@@ -64,12 +80,4 @@ li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
-}
-
-.cards.appears-late {
-  margin-top: 32px;
-}
-
-.waiting {
-  min-height: 270px;
 }

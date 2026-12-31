@@ -4,6 +4,10 @@
       <span class="tag" [class.urgent]="summary.hasProblems">
         {{ summary.text }}
       </span>
+    } @else if (sources.isWaiting()) {
+      <span class="skeleton" aria-hidden="true">
+        <i class="shape tag">&nbsp;</i>
+      </span>
     }
     <h1>De dónde salen tus vacantes</h1>
     <div class="schedule">
@@ -14,8 +18,13 @@
             ><strong>{{ summary.on }}</strong> sitios prendidos</span
           >
         </p>
-        <app-next-read />
+      } @else if (sources.isWaiting()) {
+        <p class="skeleton" aria-hidden="true">
+          <app-icon name="globe" />
+          <i class="shape line"></i>
+        </p>
       }
+      <app-next-read />
     </div>
   </header>
 
@@ -26,23 +35,27 @@
     />
   }
 
-  @if (list(); as list) {
+  @if (bar(); as bar) {
     <app-filter-bar
       class="enters"
       placeholder="Nombre del sitio"
       searchLabel="Buscar por nombre del sitio"
       question="¿De dónde?"
       [text]="filters().text"
-      [groups]="list.countries"
+      [groups]="bar.countries"
       [chosenId]="filters().country ?? ''"
-      [chosenName]="list.country"
+      [chosenName]="bar.country"
       [unit]="{ one: 'sitio', many: 'sitios' }"
-      [marks]="list.views"
+      [marks]="bar.views"
       [chosenMark]="filters().view.value"
+      [isWaiting]="bar.isWaiting"
       (textChanged)="filterBy({ q: $event })"
       (chosen)="filterBy({ pais: $event })"
       (markChanged)="chooseView($event)"
     />
+  }
+
+  @if (list(); as list) {
     <p class="visually-hidden" role="status">{{ list.status }}</p>
 
     @for (section of list.sections; track section.id) {
@@ -80,16 +93,22 @@
         </div>
       }
     }
-  } @else if (sources.all() === null && !sources.hasFailed()) {
+  } @else if (sources.isWaiting()) {
     <p class="visually-hidden" role="status">Leyendo las fuentes…</p>
     <ng-container [ngTemplateOutlet]="waiting" />
   }
 </div>
 
 <ng-template #waiting>
-  <div class="cards appears-late" aria-hidden="true">
-    @for (place of [1, 2, 3, 4, 5, 6]; track place) {
-      <div class="card waiting"></div>
-    }
-  </div>
+  <section appSkeleton>
+    <div class="section-head">
+      <h2><i class="shape line"></i></h2>
+      <p><i class="shape line"></i></p>
+    </div>
+    <div class="cards">
+      @for (place of [1, 2, 3, 4, 5, 6]; track place) {
+        <app-source-card-skeleton />
+      }
+    </div>
+  </section>
 </ng-template>

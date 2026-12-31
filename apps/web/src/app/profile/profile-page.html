@@ -4,6 +4,10 @@
       <span class="tag" [class.low]="!known.profile">
         {{ known.loaded || 'Sin perfil' }}
       </span>
+    } @else if (!source.hasFailed()) {
+      <span class="skeleton" aria-hidden="true">
+        <i class="shape tag">&nbsp;</i>
+      </span>
     }
     <h1>Lo que la IA sabe de vos</h1>
     <p>
@@ -209,9 +213,6 @@
     }
   } @else if (!source.hasFailed()) {
     <p class="visually-hidden" role="status">Leyendo tu perfil…</p>
-    <div class="columns appears-late" aria-hidden="true">
-      <div class="card waiting"></div>
-      <div class="side"><div class="card waiting"></div></div>
-    </div>
+    <app-profile-skeleton />
   }
 </div>

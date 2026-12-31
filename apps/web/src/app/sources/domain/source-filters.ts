@@ -155,12 +155,18 @@ function countSites(
   return filterSites(sites, filters).length;
 }
 
-/** Each mark, with its number under the other filters. */
-export function countViews(sites: readonly Site[], filters: SourceFilters) {
+/**
+ * Each mark, with its number under the other filters. `sites` is null while
+ * they are not known.
+ */
+export function countViews(
+  sites: readonly Site[] | null,
+  filters: SourceFilters,
+) {
   return VIEWS.map((view) => ({
     value: view.value,
     name: view.name,
-    count: countSites(sites, { ...filters, view }),
+    count: sites && countSites(sites, { ...filters, view }),
   }));
 }
 

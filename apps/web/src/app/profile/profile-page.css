@@ -1,5 +1,5 @@
-.waiting {
-  min-height: 40rem;
+.shape.tag {
+  width: 16em;
 }
 
 .card > h3 {

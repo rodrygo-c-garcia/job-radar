@@ -32,6 +32,7 @@ import type { WhereGroup } from '../domain/where-options';
       [unit]="{ one: 'vacante', many: 'vacantes' }"
       [marks]="views()"
       [chosenMark]="view().value"
+      [isWaiting]="isWaiting()"
       (textChanged)="changed.emit({ q: $event })"
       (chosen)="chooseWhere($event)"
       (markChanged)="chooseView($event)"
@@ -50,6 +51,8 @@ export class JobFilters {
   readonly places = input.required<WhereGroup[]>();
   readonly view = input.required<View>();
   readonly views = input.required<CountedView[]>();
+  /** Until the jobs are read. */
+  readonly isWaiting = input.required<boolean>();
   readonly changed = output<FilterChange>();
 
   protected readonly chosenId = computed(() => whereKey(this.where()));

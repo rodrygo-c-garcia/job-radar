@@ -47,6 +47,11 @@ export class PageMemory {
     });
   }
 
+  /** What was on its way takes its place without moving. */
+  stay(): void {
+    this.isNewPage.set(false);
+  }
+
   private remember(url: string): void {
     this.pages.set(url, {
       scroll: this.document.defaultView?.scrollY ?? 0,

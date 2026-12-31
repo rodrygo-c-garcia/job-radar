@@ -25,6 +25,7 @@ import { injectFilterAddress } from '../shared/filter-address';
 import { FilterBar } from '../shared/filter-bar';
 import { Icon } from '../shared/icon';
 import { LoadError } from '../shared/load-error';
+import { Skeleton } from '../shared/skeleton';
 import { Sources } from './data/sources';
 import {
   addressOf,
@@ -45,6 +46,7 @@ import { SECTIONS, sectionOf, sectionText } from './domain/source-sections';
 import { summaryText } from './domain/source-state';
 import { NextRead } from './next-read';
 import { SourceCard } from './source-card';
+import { SourceCardSkeleton } from './source-card-skeleton';
 
 /** Between two questions to the API while it reads a site. */
 const POLL_MS = 2000;
@@ -77,7 +79,16 @@ interface Shown {
 /** The sites where the openings come from. */
 @Component({
   selector: 'app-sources-page',
-  imports: [FilterBar, Icon, LoadError, NextRead, NgTemplateOutlet, SourceCard],
+  imports: [
+    FilterBar,
+    Icon,
+    LoadError,
+    NextRead,
+    NgTemplateOutlet,
+    Skeleton,
+    SourceCard,
+    SourceCardSkeleton,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:visibilitychange)': 'followVisibility()' },
   templateUrl: './sources-page.html',
@@ -233,6 +244,20 @@ export class SourcesPage {
           ? empty.title
           : `${count} ${count === 1 ? 'sitio' : 'sitios'} en la lista`,
       isCounting: empty === COUNTING,
+    };
+  });
+
+  /** The bar is there from the start, with what the URL already says. */
+  protected readonly bar = computed(() => {
+    const list = this.list();
+    if (list) return { ...list, isWaiting: false };
+    if (!this.sources.isWaiting()) return null;
+    const filters = this.filters();
+    return {
+      countries: [{ title: null, options: countryOptions([], filters) }],
+      country: countryName(filters.country),
+      views: countViews(null, filters),
+      isWaiting: true,
     };
   });
 

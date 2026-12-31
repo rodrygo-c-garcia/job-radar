@@ -154,6 +154,7 @@ It was measured with 125 jobs that the AI had read: it leaves out 40, and none o
 Each opening is of development, QA, data (with AI) or another thing, and only the ones of development and data are analyzed and alerted. The rule is in `apps/api/src/openings/domain/opening-topic.ts`:
 
 - **The words of the title decide,** and the ones of the text only when the title can be of two things, such as "Analista de Sistemas".
+- **A title that sells is another thing,** such as "SDR con experiencia en ventas, Desarrollo de Software", unless it also names a role that builds, such as "Desarrollador" or "Ingeniero".
 - **When they find no software, the category of the site does,** if the site has it as data. Today only Get on Board does: a "Cloud Engineer" in its category of programming is of development. In Encora and Join Ready the departments are teams and customers, and "engineering" also has jobs of banks, so they are not used. Neither are the ones of Himalayas: "Developer" also has consultants of SAP and an engineer of roads, and "Data Science" has research assistants.
 - **Not when the title clearly names another job:** sales, support, recruiting, networks, or a quality that is not the one of software.
 
