@@ -63,6 +63,13 @@ export async function openPanel(url: string) {
     },
     /** Closes the page, as going to another one does. */
     leave: () => harness.fixture.destroy(),
+    /** The shapes of what is on its way, all out of what is read aloud. */
+    shapes: () => {
+      const shapes = [...page.querySelectorAll('.skeleton')];
+      const read = shapes.filter((one) => !one.closest('[aria-hidden=true]'));
+      if (read.length > 0) throw new Error('A shape would be read aloud');
+      return shapes.length;
+    },
     /** The texts of what is there to read, with one space between parts. */
     texts: (selector: string) =>
       [...page.querySelectorAll(selector)]

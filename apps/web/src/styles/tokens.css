@@ -51,6 +51,13 @@
   --tone-desirable: light-dark(#3a8f9c, #63b6c2);
   --tone-conditions: var(--mute);
 
+  /* What is on its way, and the light that goes through it. */
+  --shape: var(--line);
+  --shine: light-dark(
+    var(--soft),
+    color-mix(in srgb, var(--line), var(--ink) 10%)
+  );
+
   --shadow: 0 14px 40px #2b1d0a26;
 
   --radius-card: 44px;
