@@ -121,6 +121,21 @@ option {
   }
 }
 
+/* After the same wait as the shapes of the page. */
+:host([inert]) > * {
+  animation: wait 150ms 150ms forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: wait 1ms 150ms forwards !important;
+  }
+}
+
+@keyframes wait {
+  to {
+    opacity: 0.55;
+  }
+}
+
 /* The number goes under the name when both do not fit in a line. */
 @media (width <= 900px) {
   .pills button {

@@ -16,7 +16,8 @@ export type FilterChange = Partial<
 >;
 
 export interface CountedView extends View {
-  count: number;
+  /** Null while the jobs are not known. */
+  count: number | null;
 }
 
 export function filterJobs(
@@ -31,10 +32,14 @@ export function filterJobs(
   );
 }
 
-export function countViews(jobs: readonly Job[], now: Date): CountedView[] {
+/** `jobs` is null while they are not known. */
+export function countViews(
+  jobs: readonly Job[] | null,
+  now: Date,
+): CountedView[] {
   return VIEWS.map((view) => ({
     ...view,
-    count: jobs.filter((job) => isInView(job, view, now)).length,
+    count: jobs && jobs.filter((job) => isInView(job, view, now)).length,
   }));
 }
 

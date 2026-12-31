@@ -34,6 +34,7 @@ export interface FilterMark {
   selector: 'app-filter-bar',
   imports: [Icon, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[attr.inert]': "isWaiting() ? '' : null" },
   templateUrl: './filter-bar.html',
   styleUrl: './filter-bar.css',
 })
@@ -51,6 +52,8 @@ export class FilterBar {
   readonly unit = input.required<{ one: string; many: string }>();
   readonly marks = input.required<readonly FilterMark[]>();
   readonly chosenMark = input.required<string>();
+  /** Without data there is nothing to filter: it only says what is asked. */
+  readonly isWaiting = input(false);
 
   readonly textChanged = output<string>();
   /** The id of an option. */
