@@ -1,4 +1,9 @@
-import { countryName, HOME } from '../../shared/domain/countries';
+import {
+  BOLIVIA,
+  countryName,
+  HOME,
+  OTHERS,
+} from '../../shared/domain/countries';
 import type { Opening } from './opening';
 import { isInPlace, type Place, PLACES, readPlace } from './place';
 
@@ -15,8 +20,6 @@ export interface Where {
 
 export const ANYWHERE: Where = { country: null, place: null };
 
-export const BOLIVIA = HOME.toLowerCase();
-export const OTHERS = 'otros';
 export const LATAM = 'latam';
 
 export interface AskedWhere {

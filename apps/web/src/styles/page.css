@@ -68,3 +68,26 @@
     border-top: 1px solid var(--line);
   }
 }
+
+/* Why a list has nothing to show, and the ways out. */
+.empty {
+  padding: 60px 20px;
+  text-align: center;
+
+  :is(h2, h3) {
+    font-size: 1.875rem;
+  }
+
+  p {
+    max-width: 46ch;
+    margin: 10px auto 22px;
+    color: var(--ink-soft);
+  }
+
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+}

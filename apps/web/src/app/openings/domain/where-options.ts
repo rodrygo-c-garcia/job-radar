@@ -1,18 +1,10 @@
-import { countryName } from '../../shared/domain/countries';
+import { BOLIVIA, countryName, OTHERS } from '../../shared/domain/countries';
 import { hasClosed } from './dates';
 import { filterJobs, type Filters } from './filters';
 import { isInView } from './mark';
 import type { Job } from './opening';
 import { PLACES } from './place';
-import {
-  ANYWHERE,
-  BOLIVIA,
-  isInWhere,
-  LATAM,
-  OTHERS,
-  type Where,
-  whereKey,
-} from './where';
+import { ANYWHERE, isInWhere, LATAM, type Where, whereKey } from './where';
 
 /** The first ones of the list. Any other one goes after them, by its name. */
 const FIRST_COUNTRIES = ['cl', 'pe', 'co', 'py'];

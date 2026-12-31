@@ -280,25 +280,3 @@ h1 {
     border-top: 1px solid var(--line);
   }
 }
-
-.empty {
-  padding: 60px 20px;
-  text-align: center;
-
-  h3 {
-    font-size: 1.875rem;
-  }
-
-  p {
-    max-width: 46ch;
-    margin: 10px auto 22px;
-    color: var(--ink-soft);
-  }
-
-  .ways {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-  }
-}
