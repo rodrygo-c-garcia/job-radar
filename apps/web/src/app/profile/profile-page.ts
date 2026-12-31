@@ -18,6 +18,7 @@ import {
 } from './domain/profile-text';
 import { Profile } from './profile';
 import { modelName } from './domain/model-name';
+import { ProfileSkeleton } from './profile-skeleton';
 import { ProjectCard } from './project-card';
 import { TechnologySign } from './technology-sign';
 
@@ -33,7 +34,7 @@ const FACT_ICONS: Record<FactKind, IconName> = {
 /** What the AI knows of the user, read only. */
 @Component({
   selector: 'app-profile-page',
-  imports: [Icon, LoadError, ProjectCard, TechnologySign],
+  imports: [Icon, LoadError, ProfileSkeleton, ProjectCard, TechnologySign],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './profile-page.html',
   styleUrl: './profile-page.css',

@@ -1,0 +1,50 @@
+:host {
+  display: block;
+  /* As the thirds of the scale, more or less. */
+  --from: 50%;
+  --apply: 75%;
+}
+
+h2 .shape {
+  width: 9em;
+}
+
+h3 .shape {
+  width: 7em;
+}
+
+.round {
+  width: var(--sign-size, 28px);
+  height: var(--sign-size, 28px);
+}
+
+/* As `.range`, without saying where each part ends. */
+.scale {
+  height: 42px;
+  margin: 14px 0 10px;
+  border-radius: 21px;
+}
+
+li > .round + .line {
+  width: 55%;
+}
+
+.status .shape {
+  width: 4em;
+}
+
+.last {
+  width: 50%;
+}
+
+.model .line {
+  width: 9em;
+}
+
+.levels .line {
+  width: 80%;
+}
+
+.timeline .line {
+  width: 65%;
+}
