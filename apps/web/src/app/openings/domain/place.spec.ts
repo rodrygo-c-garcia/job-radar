@@ -135,6 +135,8 @@ describe('abroadPlace', () => {
       'Perú y Chile',
     ],
     [forLatam('MX'), undefined, 'Remoto LATAM', 'LATAM'],
+    // Its site does not say the country of the company.
+    [forLatam('ZZ'), undefined, 'Remoto LATAM', 'LATAM'],
     [forLatam('MX'), 'hybrid', 'LATAM, Híbrido', 'LATAM'],
     // Too many to name.
     [

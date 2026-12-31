@@ -360,6 +360,7 @@ describe('SourcesPage', () => {
       aSource({ id: 'dos', name: 'dos.example' }),
       aSource({ id: 'trabajito', name: 'trabajito.com.bo' }),
       aSource({ id: 'getonbrd', name: 'getonbrd.com' }),
+      aSource({ id: 'himalayas', name: 'himalayas.app' }),
     ]);
     const icons = [...page.querySelectorAll('.kind app-icon')].map(
       (icon) => icon.innerHTML,
@@ -367,6 +368,7 @@ describe('SourcesPage', () => {
     expect(icons[1]).toBe(icons[0]);
     expect(icons[2]).not.toBe(icons[0]);
     expect(icons[3]).toBe(icons[2]);
+    expect(icons[4]).toBe(icons[2]);
   });
 
   it('turns one off at once', async () => {
