@@ -65,14 +65,49 @@ You need Git and Docker with Compose.
    docker compose up -d --build
    ```
 
-It starts to read the real sites at once, so the first openings take some minutes to appear. The rest is optional:
+It starts to read the real sites at once, so the first openings take some minutes to appear. They have no score and nothing arrives by Telegram yet: the next two parts turn that on, and each one is optional.
 
-| Without                                                                    | What happens                                                                          |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [A Gemini key](docs/scoring.md#ask-gemini) or [a profile](docs/profile.md) | The openings are collected, filtered, shown and alerted, but they do not have a score |
-| [A Telegram bot](docs/alerts.md#get-the-alerts-on-telegram)                | There are no alerts. Everything is in the panel                                       |
+### Turn on the score: Gemini
 
-Gemini has a cost for each opening that it reads. [Configuration](docs/configuration.md) has every setting. The sources, the accepted places, which are Santa Cruz, Cochabamba and remote jobs, and the specialties that are left out are set in the code.
+1. In [Google AI Studio](https://aistudio.google.com/apikey), sign in and press "Create API key". Use a project with billing and set a monthly limit there: each opening that it reads [has a small cost](docs/scoring.md#ask-gemini).
+2. Add the key to your `.env` file:
+
+   ```ini
+   GEMINI_API_KEY=the-key-of-your-project
+   ```
+
+3. Describe yourself, because the AI compares each opening with you. Copy the examples and write your data in the three new files, as [Profile](docs/profile.md) explains:
+
+   ```bash
+   for name in profile cv portfolio; do
+     cp -n "config/$name.example.json" "config/$name.local.json"
+   done
+   ```
+
+### Turn on the alerts: Telegram
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`. It asks for a name and a username that ends in `bot`, and answers with the **token** of your bot.
+2. Open the chat of your new bot and send it any message. Without it, the bot cannot write to you.
+3. Get the **id of that chat** with [the command of the alerts guide](docs/alerts.md#get-the-alerts-on-telegram), which keeps the token out of your history.
+4. Add both to your `.env` file:
+
+   ```ini
+   TELEGRAM_BOT_TOKEN=the-token-of-your-bot
+   TELEGRAM_CHAT_ID=123456789
+   ```
+
+### Apply the changes
+
+The settings and the profile are read when the API starts, so run this after each change:
+
+```bash
+docker compose up -d --force-recreate api
+docker compose logs api | grep -E "(is|are) (on|off)"
+```
+
+It should say `The analysis is on`. When the score or the alerts are off, a line says which setting is missing.
+
+The key and the token are secrets: never share them. [Configuration](docs/configuration.md) has every setting. The sources, the accepted places and the specialties that are left out are set in the code.
 
 ## Development
 
@@ -109,10 +144,8 @@ pnpm check                            # format, lint, build and unit tests
 - The profile stays out of git. With the analysis on, Gemini gets it [without contact data](docs/profile.md#describe-the-candidate).
 - There is no login, so the panel and the API answer only on your computer.
 
-## Contributing
+## Contributing and license
 
 This is a personal project, made for one candidate. Issues and suggestions are welcome in [GitHub issues](https://github.com/rodrygo-c-garcia/job-radar/issues).
-
-## License
 
 [MIT](LICENSE) © 2026 Ariel Rodrigo Colque Garcia

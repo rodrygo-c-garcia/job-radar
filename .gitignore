@@ -3,6 +3,7 @@ dist/
 .angular/
 coverage/
 *.log
+.idea/
 
 # Private: secrets and the candidate profile
 .env
