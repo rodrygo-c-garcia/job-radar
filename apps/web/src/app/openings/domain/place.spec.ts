@@ -162,6 +162,58 @@ describe('abroadPlace', () => {
     expect(placeOf(opening, mode)).toEqual({ text, name });
   });
 
+  describe('with a list of cities that its site does not mark as remote', () => {
+    const cities = 'Bogotá, Colombia / La Paz, Bolivia / Lima, Peru';
+    const listed = (countries: string[], country = 'BO') =>
+      abroad(countries, { country, location: cities, remote: false });
+    const LATAM = { text: 'Remoto LATAM', name: 'LATAM' };
+
+    it.each([
+      ['of Bolivia', listed(['BO', 'CO', 'PE'])],
+      ['of another country', listed(['BO', 'CO', 'PE'], 'CO')],
+      [
+        'also in his city',
+        { ...listed(['BO', 'CO', 'PE']), acceptedCities: SANTA_CRUZ },
+      ],
+      [
+        'also with a country out of the region',
+        listed(['BO', 'CO', 'PE', 'US']),
+      ],
+    ])(
+      'is "Remoto LATAM" when the AI says that it is remote: %s',
+      (_, opening) => {
+        expect(placeOf(opening, 'remote')).toEqual(LATAM);
+      },
+    );
+
+    it('has the names of two countries, as the others', () => {
+      expect(placeOf(listed(['BO', 'PE']), 'remote')).toEqual({
+        text: 'Bolivia y Perú, Remoto',
+        name: 'Bolivia y Perú',
+      });
+    });
+
+    it.each(['hybrid', 'on-site', 'unknown', undefined])(
+      'keeps its places with the mode %s',
+      (mode) => {
+        expect(placeOf(listed(['BO', 'CO', 'PE']), mode)).toBeNull();
+      },
+    );
+
+    it('is not LATAM when its other countries are not', () => {
+      expect(placeOf(listed(['BO', 'ES', 'US']), 'remote')).toBeNull();
+      expect(placeOf(listed(['CA', 'MX', 'US'], 'US'), 'remote')).toEqual({
+        text: 'Estados Unidos, Canadá y México, Remoto',
+        name: 'Estados Unidos, Canadá y México',
+      });
+    });
+
+    it('stays as it is with one country', () => {
+      expect(placeOf(listed(['BO']), 'remote')).toBeNull();
+      expect(placeOf(forLatam('BO'), 'remote')).toBeNull();
+    });
+  });
+
   it('has the published words of a country that nobody knows', () => {
     expect(placeOf(abroad(['ZZ']))).toBeNull();
   });

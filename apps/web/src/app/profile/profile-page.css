@@ -130,9 +130,31 @@
     line-height: 1.15;
     letter-spacing: -0.005em;
   }
+}
 
-  ~ .note {
-    margin-top: 8px;
+.model {
+  --sign-size: 48px;
+
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+
+  p {
+    display: grid;
+    line-height: 1.35;
+  }
+
+  span {
+    color: var(--ink-soft);
+    font-size: 0.9375rem;
+  }
+
+  strong {
+    font-size: 1.1875rem;
+    font-weight: 650;
   }
 }
 

@@ -1,6 +1,6 @@
 import { isInView, type View, VIEWS } from './mark';
 import type { Job } from './opening';
-import { toPlain } from '../../shared/domain/plain-text';
+import { finderOf } from '../../shared/domain/plain-text';
 import { isInWhere, type Where } from './where';
 
 export interface Filters {
@@ -23,13 +23,12 @@ export function filterJobs(
   jobs: readonly Job[],
   { text, where }: Pick<Filters, 'text' | 'where'>,
 ): Job[] {
-  const words = toPlain(text).split(' ').filter(Boolean);
-  return jobs.filter(({ opening }) => {
-    const written = toPlain(`${opening.title} ${opening.company}`);
-    return (
-      isInWhere(opening, where) && words.every((word) => written.includes(word))
-    );
-  });
+  const isFound = finderOf(text);
+  return jobs.filter(
+    ({ opening }) =>
+      isInWhere(opening, where) &&
+      isFound(`${opening.title} ${opening.company}`),
+  );
 }
 
 export function countViews(jobs: readonly Job[], now: Date): CountedView[] {

@@ -1,6 +1,11 @@
 import { toNormalCase } from './normal-case';
 import type { Opening, Workplace } from './opening';
-import { countryName, HOME, namesInWords } from '../../shared/domain/countries';
+import {
+  countryName,
+  HOME,
+  isInLatam,
+  namesInWords,
+} from '../../shared/domain/countries';
 import { toPlain } from '../../shared/domain/plain-text';
 
 const REMOTE = 'Remoto';
@@ -108,7 +113,7 @@ export function countriesToName({
   return isWide ? [] : codes;
 }
 
-/** The place of a job of another country. */
+/** The place of a job that is not only of Bolivia. */
 export interface AbroadPlace {
   text: string;
   /** The part of the text that says where, to stand out. */
@@ -116,15 +121,30 @@ export interface AbroadPlace {
 }
 
 /**
- * "Chile, Remoto" or "Remoto LATAM". Null for one of Bolivia, also when it is
- * for all the region, and when nobody knows its country.
+ * Whether the AI read that a job with a list of cities is remote. Its site does
+ * not mark it, so the API does not say that it is for the region.
+ */
+function isRemoteInSeveral(
+  { countries }: WithCountries,
+  workplace: Workplace | null,
+): boolean {
+  return workplace?.mode === 'remote' && countries.filter(isInLatam).length > 1;
+}
+
+/**
+ * "Chile, Remoto" or "Remoto LATAM". Null when nobody knows its country, and for
+ * one of Bolivia, also when it is for all the region: only one with a list of
+ * cities, which is remote, says it.
  */
 export function abroadPlace(
   opening: WithPlace & WithCountries,
   workplace: Workplace | null = null,
 ): AbroadPlace | null {
-  if (opening.country === HOME) return null;
-  const codes = countriesToName(opening);
+  const isInSeveral = isRemoteInSeveral(opening, workplace);
+  if (opening.country === HOME && !isInSeveral) return null;
+  const codes = countriesToName(
+    isInSeveral ? { ...opening, region: 'latam' } : opening,
+  );
   const mode = modeOf(opening, workplace);
   if (codes.length === 0 && mode === REMOTE_MODE) {
     return { text: `${REMOTE} LATAM`, name: 'LATAM' };

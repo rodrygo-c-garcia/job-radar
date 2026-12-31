@@ -2,20 +2,20 @@
   <app-icon name="search" />
   <input
     type="search"
-    placeholder="Puesto o empresa"
-    aria-label="Buscar por puesto o empresa"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="searchLabel()"
     autocomplete="off"
     [value]="written()"
     (input)="write($event)"
   />
 </div>
 <div class="where">
-  <label for="donde">¿Dónde?</label>
+  <label for="donde">{{ question() }}</label>
   <span class="chooser">
-    <select id="donde" (change)="chooseWhere($event)">
+    <select id="donde" (change)="choose($event)">
       <!-- Only for a browser that lets the list have a look of its own. -->
       <button type="button" tabindex="-1">{{ chosenName() }}</button>
-      @for (group of places(); track group.title) {
+      @for (group of groups(); track group.title) {
         @if (group.title; as title) {
           <optgroup [label]="title">
             <ng-container
@@ -35,13 +35,16 @@
   </span>
 </div>
 <div class="pills" role="group" aria-label="Estado">
-  @for (option of views(); track option.value) {
+  @for (option of marks(); track option.value) {
     <button
       type="button"
-      [attr.aria-pressed]="option.value === view().value"
-      (click)="chooseView(option)"
+      [attr.aria-pressed]="option.value === chosenMark()"
+      (click)="markChanged.emit(option.value)"
     >
-      {{ option.name }} <span>{{ option.count }}</span>
+      {{ option.name }}
+      @if (option.count !== null) {
+        <span>{{ option.count }}</span>
+      }
     </button>
   }
 </div>
@@ -50,14 +53,16 @@
 <ng-template #options let-group>
   @for (option of optionsOf(group); track option.id) {
     <option [value]="option.id" [selected]="option.id === chosenId()">
-      <span class="name">{{ option.name }}</span><span class="visually-hidden"
-        >,&ngsp;</span
-      ><span class="count" [class.none]="option.count === 0">{{
-        option.count
-      }}</span
-      ><span class="visually-hidden"
-        >&ngsp;{{ option.count === 1 ? 'vacante' : 'vacantes' }}</span
-      >
+      <span class="name">{{ option.name }}</span>
+      @if (option.count !== null) {
+        <span class="visually-hidden">,&ngsp;</span
+        ><span class="count" [class.none]="option.count === 0">{{
+          option.count
+        }}</span
+        ><span class="visually-hidden"
+          >&ngsp;{{ option.count === 1 ? unit().one : unit().many }}</span
+        >
+      }
     </option>
   }
 </ng-template>

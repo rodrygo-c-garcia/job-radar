@@ -39,7 +39,7 @@ describe('ProfilePage', () => {
     expect(texts('.main-skills li')).toEqual(['Java', 'Spring Boot']);
     expect(texts('.unsure li')).toEqual(['Kubernetes', 'AWS']);
     expect(texts('.levels li')).toEqual([
-      'Menos de 50 Se guarda',
+      'Menos de 50 No se muestra',
       '50 a 74 Te avisa',
       '75 o más Aplicá ya',
     ]);
@@ -52,7 +52,8 @@ describe('ProfilePage', () => {
         'Planeado: Redis. Todavía no cuenta.',
     ]);
     expect(texts('.status.on')).toEqual(['Activo']);
-    expect(texts('.side .card')[0]).toContain('Modelo: some-model');
+    expect(texts('.side .card')[0]).toContain('Modelo de IA Some Model');
+    expect(page.querySelector('.model svg')).not.toBeNull();
   });
 
   it('links each project to its page, in another tab', async () => {

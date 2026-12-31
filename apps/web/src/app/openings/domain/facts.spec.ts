@@ -77,6 +77,35 @@ describe('factsOf', () => {
     ]);
   });
 
+  it('says LATAM, and not the cities, for a remote job of several countries', () => {
+    const opening = anOpening({
+      location: 'Bogotá, Colombia / La Paz, Bolivia / Lima, Peru',
+      countries: ['BO', 'CO', 'PE'],
+      acceptedCities: [],
+    });
+    const placeOf = (mode: string) =>
+      factsOf(opening, ['place'], now, {
+        mode,
+        fromBolivia: 'unknown',
+        evidence: '',
+      });
+    expect(placeOf('remote')).toEqual([
+      {
+        kind: 'remote',
+        text: 'Remoto LATAM',
+        isUrgent: false,
+        abroad: 'LATAM',
+      },
+    ]);
+    expect(placeOf('hybrid')).toEqual([
+      {
+        kind: 'place',
+        text: 'Bogotá, Colombia / La Paz, Bolivia / Lima, Peru, Híbrido',
+        isUrgent: false,
+      },
+    ]);
+  });
+
   it('does not take a town of his cities for a remote job', () => {
     const opening = anOpening({
       location: 'MONTERO',

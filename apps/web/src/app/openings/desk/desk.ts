@@ -11,8 +11,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { Profile } from '../../profile/profile';
+import { injectFilterAddress } from '../../shared/filter-address';
 import { Icon } from '../../shared/icon';
 import { LoadError } from '../../shared/load-error';
 import { Sources } from '../../sources/data/sources';
@@ -85,10 +86,13 @@ export class Desk {
 
   protected readonly list = inject(Openings).list;
   protected readonly sources = inject(Sources);
+  protected readonly filterBy: (
+    change: FilterChange,
+    replaceUrl?: boolean,
+  ) => Promise<boolean> = injectFilterAddress();
 
   private readonly document = inject(DOCUMENT);
   private readonly injector = inject(Injector);
-  private readonly router = inject(Router);
   private readonly marks = inject(Marks);
   private readonly profile = inject(Profile);
 
@@ -244,19 +248,5 @@ export class Desk {
       },
       { injector: this.injector },
     );
-  }
-
-  protected filterBy(
-    change: FilterChange,
-    // Going back would undo a search letter by letter.
-    replaceUrl = Object.keys(change).join() === 'q',
-  ): Promise<boolean> {
-    return this.router.navigate([], {
-      queryParams: Object.fromEntries(
-        Object.entries(change).map(([name, value]) => [name, value || null]),
-      ),
-      queryParamsHandling: 'merge',
-      replaceUrl,
-    });
   }
 }
