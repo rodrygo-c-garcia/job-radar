@@ -1,4 +1,5 @@
 import { htmlToText } from '../html-to-text.js';
+import { salaryRange } from '../salary-range.js';
 import type { GetOnBrdAttributes } from './getonbrd-jobs.schema.js';
 
 const MODES = {
@@ -44,15 +45,8 @@ function acceptedOf(job: GetOnBrdAttributes): string {
 }
 
 function salaryOf({ min_salary, max_salary }: GetOnBrdAttributes): string {
-  const amount =
-    min_salary && max_salary
-      ? min_salary === max_salary
-        ? min_salary
-        : `${min_salary} a ${max_salary}`
-      : min_salary
-        ? `desde ${min_salary}`
-        : max_salary && `hasta ${max_salary}`;
-  return amount ? `${amount} USD por mes` : '';
+  const amount = salaryRange(min_salary, max_salary);
+  return amount && `${amount} USD por mes`;
 }
 
 function namesOf({ data }: GetOnBrdAttributes['tags']): string {

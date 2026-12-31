@@ -14,7 +14,7 @@ The AI does not decide the score. It reads each posting and gives its evidence, 
 
 ## Features
 
-- **31 sources:** company sites, software companies of Bolivia and of other countries, a job board of Bolivia and one of Latin America, read four times a day.
+- **32 sources:** company sites, software companies of Bolivia and of other countries, a job board of Bolivia, one of Latin America and one of remote jobs, read four times a day.
 - **Filters** by software and by place, with remote jobs, and the same job in two sites counted once.
 - **A score from 0 to 100** against the profile of the candidate, with what is met, what is missing and what limits it.
 - **Telegram alerts** for each new opening that fits, and a warning when a source stops working.

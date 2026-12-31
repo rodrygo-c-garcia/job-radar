@@ -28,7 +28,7 @@ const STATE_ICONS: Record<StateKind, IconName> = {
 };
 
 /** The sites with jobs of many companies. Each other one is of a company. */
-const MANY_COMPANIES = ['trabajito', 'getonbrd'];
+const MANY_COMPANIES = ['trabajito', 'getonbrd', 'himalayas'];
 
 /** The jobs that fit, until the user asks for the rest. */
 const FIRST_JOBS = 3;

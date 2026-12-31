@@ -1,6 +1,6 @@
 # Sources
 
-job-radar reads 31 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 3 of other countries, Get on Board and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
+job-radar reads 32 sources: 18 company sites of evaluar.com, 8 software companies of Bolivia, 3 of other countries, Get on Board, Himalayas and Trabajito. This page has the rules that it follows to read them, when it does it, how it reads each one and which places it accepts.
 
 ## Collection rules
 
@@ -85,6 +85,31 @@ Its terms, in the part of the public API (7.1, version 1.4 of December 2026), al
 | An analysis made with AI is labelled as our own                | The score is of job-radar, apart from the text of the job                         |
 | No training of models with its data                            | It is only read, one job in each request                                          |
 
+### Himalayas
+
+`himalayas.app` has remote jobs of companies of all the world. It is read with [its public API](https://himalayas.app/api), which needs no key:
+
+- **What is read:** the search with `country=BO`, `languages=es` and `ai_training=hide`, which are the jobs that accept Bolivia and are in Spanish or ask for it. It gives 20 jobs in each page. In December 2026 it takes 30 requests, 2 seconds apart, for 567 jobs, about a minute. No page of a job is visited.
+- **It reads until a page has no jobs,** as its documentation says, because a page in the middle can be short and the total is an estimate. A job that comes twice counts once. The order is by name, because the one of the site is by activity and a job could move while it is read.
+- **A page that fails or is odd is an error,** and nothing is closed. So is an end with fewer than three quarters of the total, also in the first page, and a list with more than 60 pages.
+- **Who a job accepts is data.** `locationRestrictions` has the names of the countries, and an empty one is all the world. With Bolivia and more than 12 countries, it is all LATAM here. Most of them name the 14 of South America or 45 of America.
+- **The country of the company is not known,** and it is never taken as Bolivia. A job for all LATAM or the world has `ZZ` as [its country](api.md#read-the-openings), and the panel says "Remoto LATAM". One for a few countries has the first of them that is not Bolivia, and one only for Bolivia is of Bolivia.
+- **Only jobs in Spanish are accepted,** by [the rule of the language](#language). More than half of the list is in English and asks for Spanish.
+- **The companies that are read directly are left out:** Rekluti, Join Ready, Jalasoft, AssureSoft and Encora. There they have other names, so the same job would come twice. The list is in `himalayas-companies.ts`, by `companySlug`.
+- **It has no posting date.** `pubDate` is the last update, so it is not used, and the panel says "No dice cuándo se publicó". `expiryDate` is the last day in the list, and not the one to apply: it is not shown, and a job is closed when it passes.
+- **Its categories are not used** for [the topic](#topic).
+- **The AI reads** the text of the job, and before it the level, type of contract, salary and accepted countries.
+
+Its terms, in the part of the users of the API (113), allow it with some conditions, and this is how they are met:
+
+| Condition                                              | How                                                                                  |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Apply with the `applicationLink` of the API, unchanged | It is the link of the job in the panel and in Telegram, as it comes                  |
+| Say that the source is Himalayas, with a visible link  | "Ver en himalayas.app" in the panel, and "Ver el aviso en himalayas.app" in Telegram |
+| Show the jobs only in sites and apps of your own       | Only in this panel, which answers on this computer, and in your own Telegram         |
+| Remove the jobs that expire                            | 4 reads a day, and each one closes what is not listed any more or expired            |
+| Stay in the limits of requests                         | One every 2 seconds, and nothing else                                                |
+
 ### Trabajito
 
 `trabajito.com.bo` has the jobs of many companies, and it is read last. It lists its jobs in a sitemap, only with an address and the date of their last change. To keep the visits few, a job page is downloaded only when the words of its address may be a software job in [an accepted place](#accepted-places), and it is new or changed. The table `discarded_title` keeps the addresses in those places that were left out by their words, and since when, to measure what this misses.
@@ -106,7 +131,7 @@ Its terms, in the part of the public API (7.1, version 1.4 of December 2026), al
 
 ### Language
 
-A job of a source of other countries, which are Get on Board, Encora, Join Ready and Rekluti, has to be written in Spanish. One in another language is stored as not accepted, like one of another place. The rule is in `apps/api/src/openings/domain/opening-language.ts`:
+A job of a source of other countries, which are Get on Board, Himalayas, Encora, Join Ready and Rekluti, has to be written in Spanish. One in another language is stored as not accepted, like one of another place. The rule is in `apps/api/src/openings/domain/opening-language.ts`:
 
 - **The text decides,** by its most common words, such as "el" or "the", compared with English and Portuguese. The names of technologies do not count. With as many of both, it passes.
 - **What the source says is used only when the text is too short to tell.** If it does not say it either, the job passes.
@@ -119,7 +144,7 @@ The other sources accept any language.
 Each opening is of development, QA, data (with AI) or another thing, and only the ones of development and data are analyzed and alerted. The rule is in `apps/api/src/openings/domain/opening-topic.ts`:
 
 - **The words of the title decide,** and the ones of the text only when the title can be of two things, such as "Analista de Sistemas".
-- **When they find no software, the category of the site does,** if the site has it as data. Today only Get on Board does: a "Cloud Engineer" in its category of programming is of development. In Encora and Join Ready the departments are teams and customers, and "engineering" also has jobs of banks, so they are not used.
+- **When they find no software, the category of the site does,** if the site has it as data. Today only Get on Board does: a "Cloud Engineer" in its category of programming is of development. In Encora and Join Ready the departments are teams and customers, and "engineering" also has jobs of banks, so they are not used. Neither are the ones of Himalayas: "Developer" also has consultants of SAP and an engineer of roads, and "Data Science" has research assistants.
 - **Not when the title clearly names another job:** sales, support, recruiting, networks, or a quality that is not the one of software.
 
 ## Where the rules are

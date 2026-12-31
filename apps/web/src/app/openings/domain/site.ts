@@ -1,5 +1,8 @@
 /** The sites whose name is not their address. */
-const SITE_NAMES = new Map([['getonbrd.com', 'Get on Board']]);
+const SITE_NAMES = new Map([
+  ['getonbrd.com', 'Get on Board'],
+  ['himalayas.app', 'Himalayas'],
+]);
 
 /** "trabajito.com.bo", or nothing when the address is not valid. */
 export function hostOf(url: string): string {

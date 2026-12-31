@@ -32,7 +32,7 @@ Without a login, it answers only on this computer and only to the names `localho
 | Bolivia              | "Toda Bolivia", "Santa Cruz" and "Cochabamba", each with [all its cities](sources.md#accepted-places), and "Remoto"                                        |
 | Otros países, remoto | "Todos estos países", Chile, Perú, Colombia and Paraguay, any other country with jobs, and "Remoto LATAM", for the ones of several countries of the region |
 
-- **A job can be in several.** One in Montero is in Santa Cruz, and also in Remoto only when it is remote. One for all LATAM is also in the country of its company, and one of Bolivia for all LATAM is in both.
+- **A job can be in several.** One in Montero is in Santa Cruz, and also in Remoto only when it is remote. One for all LATAM is also in the country of its company, when its site says it, and one of Bolivia for all LATAM is in both.
 - **A job of another country says it** everywhere: "Chile, Remoto", "Chile y Perú, Remoto" or, for all the region or more than two countries with several of it, "Remoto LATAM". One of the United States and Canada has their names. The ones of Bolivia have their city as always.
 - **The address** has `pais`, which is `bo`, `otros`, `latam` or the code of a country such as `cl`, and `lugar`, which is `santa-cruz`, `cochabamba` or `remoto`. A link with only `lugar` works, and a value that is not known is ignored. A city with another country, as in `pais=cl&lugar=santa-cruz`, shows the country, corrects the address and offers the city.
 
@@ -43,7 +43,7 @@ The detail of a job of another country answers "¿Aceptan a alguien de Bolivia?"
 | Answer                  | When                                                                                                                                                                                        |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | "Sí, lo dice el aviso"  | The AI found it in the posting, whose words are there                                                                                                                                       |
-| "Sí, podés postular"    | Its site says it as data, and then it says "Lo dice Get on Board", or the AI understood it without words to quote                                                                           |
+| "Sí, podés postular"    | Its site says it as data, and then it says "Lo dice Get on Board" or "Lo dice Himalayas", or the AI understood it without words to quote                                                    |
 | "El aviso no lo aclara" | Nobody says it, so ask before you apply. The place does not limit the score                                                                                                                 |
 | "No, piden vivir en …"  | They ask to live in another country, or to go to an office there, whatever the score is. It has the words of the posting, and [the limit](scoring.md#how-an-opening-is-scored) of the score |
 
