@@ -105,9 +105,7 @@ docker compose up -d --force-recreate api
 docker compose logs api | grep -E "(is|are) (on|off)"
 ```
 
-It should say `The analysis is on`. When the score or the alerts are off, a line says which setting is missing.
-
-The key and the token are secrets: never share them. [Configuration](docs/configuration.md) has every setting. The sources, the accepted places and the specialties that are left out are set in the code.
+It should say `The analysis is on`. When the score or the alerts are off, a line says which setting is missing. The key and the token are secrets: never share them. [Configuration](docs/configuration.md) has every setting. The sources, the accepted places and the specialties that are left out are set in the code.
 
 ## Development
 
