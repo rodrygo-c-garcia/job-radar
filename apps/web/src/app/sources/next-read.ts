@@ -27,12 +27,17 @@ import { findNextRead } from './domain/read-times';
           <span class="left">{{ next.left }}</span>
         }
       </p>
+    } @else if (sources.isWaiting()) {
+      <p class="skeleton" aria-hidden="true">
+        <app-icon name="clock" />
+        <i class="shape line"></i>
+      </p>
     }
   `,
   styleUrl: './next-read.css',
 })
 export class NextRead {
-  private readonly sources = inject(Sources);
+  protected readonly sources = inject(Sources);
   private readonly now = injectNow();
 
   protected readonly next = computed(() =>

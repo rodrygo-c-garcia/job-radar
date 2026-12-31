@@ -47,6 +47,8 @@ export class Sources {
   readonly isLoading = this.reading.isLoading;
   readonly hasFailed = this.reading.hasFailed;
   readonly refresh = this.reading.refresh;
+  /** Until the first answer, good or bad. */
+  readonly isWaiting = computed(() => !this.all() && !this.hasFailed());
 
   /** Null when it is not known. */
   readonly lastRead = computed(() => this.say(lastReadText));

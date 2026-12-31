@@ -37,7 +37,8 @@
   @if (hasFailed()) {
     <p class="unknown">No pudimos contar las que encajan con tu CV.</p>
   } @else {
-    <p class="unknown appears-late">Contando las que encajan con tu CV…</p>
+    <p class="visually-hidden">Contando las que encajan con tu CV…</p>
+    <p class="fit skeleton" aria-hidden="true"><i class="shape line"></i></p>
   }
 }
 @if (numbers().steps.length > 0) {

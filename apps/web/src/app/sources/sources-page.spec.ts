@@ -486,13 +486,13 @@ describe('SourcesPage', () => {
         'Otros países',
       ]);
       expect(texts('.empty')).toEqual([]);
-      expect(page.querySelectorAll('.waiting')).toHaveLength(6);
+      expect(page.querySelectorAll('.skeleton .card')).toHaveLength(6);
       expect(texts('.wide > [role=status]')).toEqual([
         'Contando las que encajan con tu CV…',
       ]);
       await answerJobs([aPosting(1, 'uno')], [aJob(1, 90)]);
       expect(texts('h3 .site')).toEqual(['uno']);
-      expect(page.querySelectorAll('.waiting')).toHaveLength(0);
+      expect(page.querySelectorAll('.skeleton')).toHaveLength(0);
     });
 
     it('say that the jobs could not be counted, and not that there are none', async () => {
@@ -509,6 +509,72 @@ describe('SourcesPage', () => {
       ]);
       await click('.empty button');
       expect(texts('h3 .site')).toHaveLength(5);
+    });
+  });
+
+  describe('while the sites are on their way', () => {
+    it('has their shape, and what is already known', async () => {
+      const { answerJobs, answerSources, find, page, shapes, texts } =
+        await openPanel('/fuentes?q=uno&pais=bo&ver=apagadas');
+      expect(texts('[role=status]')).toEqual(['Leyendo las fuentes…']);
+      expect(shapes()).toBeGreaterThan(0);
+      expect(page.querySelectorAll('.skeleton .card')).toHaveLength(6);
+      const bar = find('app-filter-bar');
+      expect(bar.hasAttribute('inert')).toBe(true);
+      expect(bar.querySelector('input')?.value).toBe('uno');
+      expect(find('#donde button').textContent).toBe('Bolivia');
+      expect(texts('.pills button')).toEqual([
+        'Todas',
+        'Para vos',
+        'Ninguna para vos',
+        'Con problemas',
+        'Apagadas',
+      ]);
+      expect(texts('[aria-pressed=true]')).toEqual(['Apagadas']);
+
+      await answerSources([aSource({ name: 'uno.example', enabled: false })]);
+      expect(page.querySelectorAll('.skeleton .card')).toHaveLength(0);
+      expect(find('app-filter-bar')).toBe(bar);
+      expect(bar.hasAttribute('inert')).toBe(false);
+      // Only the line of its card with the jobs that fit him.
+      expect(page.querySelectorAll('app-source-card .skeleton')).toHaveLength(
+        1,
+      );
+      expect(shapes()).toBe(1);
+      expect(texts('app-source-card')[0]).toContain(
+        'Contando las que encajan con tu CV…',
+      );
+      await answerJobs([]);
+      expect(shapes()).toBe(0);
+    });
+
+    it('has none after a failure', async () => {
+      const { api, failJobs, page, settle, shapes } =
+        await openPanel('/fuentes');
+      api.expectOne('/api/sources').flush('', DOWN);
+      await failJobs();
+      await settle();
+      expect(shapes()).toBe(0);
+      expect(page.querySelector('app-filter-bar')).toBeNull();
+    });
+
+    it('has none in the cards when the jobs cannot be counted', async () => {
+      const { answerSources, failJobs, shapes } = await openPanel('/fuentes');
+      await answerSources([aSource()]);
+      await failJobs();
+      expect(shapes()).toBe(0);
+    });
+
+    it('keeps the ones of before while it reads them again', async () => {
+      const { answerJobs, answerSources, api, go, shapes, texts } =
+        await openPanel('/fuentes');
+      await answerSources([aSource({ name: 'uno.example' })]);
+      await answerJobs([]);
+      await go('/');
+      await go('/fuentes');
+      expect(api.match(() => true).length).toBeGreaterThan(0);
+      expect(shapes()).toBe(0);
+      expect(texts('h3 .site')).toEqual(['uno']);
     });
   });
 
