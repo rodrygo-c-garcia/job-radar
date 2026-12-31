@@ -13,27 +13,11 @@ main.is-new .enters {
   }
 }
 
-/* For what is usually ready before anyone notices the wait. */
-.appears-late {
-  animation: appear 150ms 300ms backwards;
-}
-
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation: none !important;
     transition: none !important;
-  }
-
-  /* The delay stays: it avoids a flash, and it is not motion. */
-  .appears-late {
-    animation: appear 1ms 300ms backwards !important;
   }
 }
