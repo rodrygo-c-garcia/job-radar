@@ -112,7 +112,14 @@
               Lee cada aviso nuevo, lo compara con este perfil y le pone un
               puntaje.
             </p>
-            <p class="note">Modelo: {{ known.analysis.model }}</p>
+            <div class="model">
+              <!-- "IA" gives its icon to a model without a known logo. -->
+              <app-technology-sign [name]="known.modelName + ' IA'" />
+              <p>
+                <span>Modelo de IA</span>
+                <strong>{{ known.modelName }}</strong>
+              </p>
+            </div>
           } @else if (known.profile) {
             <p>
               Falta <code>GEMINI_API_KEY</code> en los ajustes de la API. Los
@@ -133,7 +140,7 @@
           <div class="range" aria-hidden="true"></div>
           <ul class="levels">
             <li>
-              <b>Menos de {{ known.minimumScore }}</b> Se guarda
+              <b>Menos de {{ known.minimumScore }}</b> No se muestra
             </li>
             <li>
               <b>{{ known.minimumScore }} a {{ applyScore - 1 }}</b> Te avisa

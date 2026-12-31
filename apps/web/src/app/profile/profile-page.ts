@@ -17,6 +17,7 @@ import {
   skillLists,
 } from './domain/profile-text';
 import { Profile } from './profile';
+import { modelName } from './domain/model-name';
 import { ProjectCard } from './project-card';
 import { TechnologySign } from './technology-sign';
 
@@ -51,6 +52,7 @@ export class ProfilePage {
       reading.value;
     return {
       analysis,
+      modelName: modelName(analysis.model),
       minimumScore: minimumAlertScore,
       loaded: loadedAt && loadedText(loadedAt, reading.at),
       profile: profile && {
