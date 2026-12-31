@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { abroad, aJob, forLatam } from '../../../testing/openings';
+import { abroad, aJob, aMatch, forLatam } from '../../../testing/openings';
+import { filterJobs } from './filters';
 import { readView } from './mark';
 import type { Job } from './opening';
 import { ANYWHERE, readWhere, type Where } from './where';
@@ -69,6 +70,26 @@ describe('whereGroups', () => {
     expect(groupsOf(JOBS, ANYWHERE, { ver: 'postuladas' })[2]).toContain(
       'Colombia 1',
     );
+  });
+
+  it('has in LATAM one of Bolivia that the AI read as remote', () => {
+    const opening = { countries: ['BO', 'CO', 'PE'], remote: false };
+    const withMode = (id: number, mode: string) =>
+      aJob(id, 80, opening, {
+        match: aMatch({
+          workplace: { mode, fromBolivia: 'yes', evidence: '' },
+        }),
+      });
+    const jobs = [withMode(1, 'remote'), withMode(2, 'hybrid')];
+    const latam = { country: 'latam', place: null };
+    expect(
+      whereGroups(jobs, { text: '', where: latam, view: readView('') }, now)
+        .flatMap(({ options }) => options)
+        .find(({ name }) => name === 'Remoto LATAM')?.count,
+    ).toBe(1);
+    expect(
+      filterJobs(jobs, { text: '', where: latam }).map((job) => job.opening.id),
+    ).toEqual([1]);
   });
 
   it('leaves out what has no jobs', () => {

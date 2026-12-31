@@ -26,8 +26,8 @@ export function filterJobs(
 ): Job[] {
   const isFound = finderOf(text);
   return jobs.filter(
-    ({ opening }) =>
-      isInWhere(opening, where) &&
+    ({ opening, match }) =>
+      isInWhere(opening, where, match?.workplace) &&
       isFound(`${opening.title} ${opening.company}`),
   );
 }

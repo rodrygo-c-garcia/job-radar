@@ -39,7 +39,8 @@ export function whereGroups(
   const open = jobs.filter(({ opening }) => !hasClosed(opening, now));
 
   const optionOf = (name: string, where: Where): WhereOption[] => {
-    const isThere = ({ opening }: Job) => isInWhere(opening, where);
+    const isThere = ({ opening, match }: Job) =>
+      isInWhere(opening, where, match?.workplace);
     const id = whereKey(where);
     const count = passing.filter(isThere).length;
     const isOffered =
