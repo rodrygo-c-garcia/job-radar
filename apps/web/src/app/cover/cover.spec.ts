@@ -115,8 +115,28 @@ describe('Cover', () => {
     api.verify();
   });
 
+  it('has the shape of what comes late, and not of the rest', async () => {
+    const { answerOpen, answerSources, api, page, settle, shapes, texts } =
+      await openPanel('/');
+    TestBed.inject(Profile).refresh();
+    TestBed.tick();
+    expect(texts('h1')).toEqual(['Job Radar']);
+    expect(texts('.button')).toEqual(['Ver tus vacantes']);
+    expect(page.querySelectorAll('h1 .skeleton')).toHaveLength(1);
+    expect(page.querySelectorAll('.ways .skeleton')).toHaveLength(1);
+    expect(page.querySelectorAll('.foot .skeleton').length).toBeGreaterThan(0);
+
+    api.expectOne('/api/profile').flush({ displayName: 'Ana' });
+    await settle();
+    expect(page.querySelectorAll('h1 .skeleton')).toHaveLength(0);
+    await answerOpen([aJob(1, 90)]);
+    expect(page.querySelectorAll('.ways .skeleton')).toHaveLength(0);
+    await answerSources([aSource()]);
+    expect(shapes()).toBe(0);
+  });
+
   it('keeps the title and the button when the API is down', async () => {
-    const { api, page, settle, texts } = await openPanel('/');
+    const { api, page, settle, shapes, texts } = await openPanel('/');
     for (const request of api.match(() => true)) {
       if (!request.cancelled) request.flush('', DOWN);
     }
@@ -124,6 +144,7 @@ describe('Cover', () => {
     expect(texts('h1')).toEqual(['Job Radar']);
     expect(texts('a')).toEqual(['Ver tus vacantes']);
     expect(texts('.foot')).toEqual(['']);
+    expect(shapes()).toBe(0);
     expect(page.querySelector('[role=alert]')).toBeNull();
   });
 });

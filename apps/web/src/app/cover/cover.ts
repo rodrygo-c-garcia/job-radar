@@ -36,7 +36,7 @@ export class Cover {
   protected readonly sources = inject(Sources);
 
   private readonly marks = inject(Marks);
-  private readonly open = inject(Openings).open;
+  protected readonly open = inject(Openings).open;
 
   /** With the size of its line and of its longest word, to fit in the screen. */
   protected readonly forWhom = computed(() => {
