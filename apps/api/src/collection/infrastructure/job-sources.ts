@@ -9,6 +9,7 @@ import { FreshteamSource } from './freshteam/freshteam-source.js';
 import { GetOnBrdSource } from './getonbrd/getonbrd-source.js';
 import { GREENHOUSE_COMPANIES } from './greenhouse/greenhouse-companies.js';
 import { GreenhouseSource } from './greenhouse/greenhouse-source.js';
+import { HimalayasSource } from './himalayas/himalayas-source.js';
 import { IndattaSource } from './indatta/indatta-source.js';
 import { RECRUITEE_COMPANIES } from './recruitee/recruitee-companies.js';
 import { RecruiteeSource } from './recruitee/recruitee-source.js';
@@ -41,6 +42,7 @@ export function createJobSources(
     new SalamancaSource(dependencies),
     new IndattaSource(dependencies),
     new GetOnBrdSource(),
+    new HimalayasSource(dependencies),
     new TrabajitoSource(dependencies),
   ];
 }
