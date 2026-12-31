@@ -8,6 +8,26 @@ import {
 const topicOf = (title: string, description = 'Texto inventado.') =>
   classifyTopic({ title, description });
 
+describe('classifyTopic of a sales job', () => {
+  it.each([
+    'SDR con experiencia en ventas Saas/Desarrollo de Software',
+    'Ejecutivo Comercial de Desarrollo de Software',
+    'Sales Manager, Software Development',
+  ])('is another thing with "%s"', (title) => {
+    expect(classifyTopic({ title, description: '' })).toBe('other');
+    expect(
+      classifyTopic({ title, description: '', category: 'development' }),
+    ).toBe('other');
+  });
+
+  it.each([
+    'Desarrollador de Software para Ventas',
+    'Ingeniero de Software, área comercial',
+  ])('is of development with "%s"', (title) => {
+    expect(classifyTopic({ title, description: '' })).toBe('development');
+  });
+});
+
 describe('classifyTopic', () => {
   it.each<[OpeningTopic, string]>([
     ['development', 'DESARROLLADOR DE SOFTWARE'],
