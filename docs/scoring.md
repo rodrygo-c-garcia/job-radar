@@ -99,7 +99,7 @@ The main technologies are the required ones of the title and the languages and f
 
 ### Levels
 
-75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert. The panel shows a job from 35 points, which is `MINIMUM_SHOWN` in its file of rules ([what is not shown](panel.md#see-the-openings-in-the-panel)).
+75 or more is `apply` ("Aplicá ya"), from 50 to 74 is `try` ("Podés intentar") and less than 50 is `low`, which is stored without an alert. The panel shows a job from the minimum of `try`, which is `MINIMUM_SHOWN` in its file of rules ([what is not shown](panel.md#see-the-openings-in-the-panel)).
 
 ### An example
 

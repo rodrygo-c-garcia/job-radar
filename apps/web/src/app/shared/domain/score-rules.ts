@@ -32,7 +32,7 @@ export const SCORE_RULES = {
  * The panel does not show a job with fewer points. It is only of the panel: the
  * API keeps them all.
  */
-export const MINIMUM_SHOWN = 35;
+export const MINIMUM_SHOWN = SCORE_RULES.minimums.try;
 
 export type BrakeName = keyof typeof SCORE_RULES.brakes;
 export type GroupName = keyof typeof SCORE_RULES.weights;

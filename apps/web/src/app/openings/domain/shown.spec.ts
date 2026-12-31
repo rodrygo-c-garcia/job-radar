@@ -22,9 +22,9 @@ const notFromHere = (id: number, status: MarkStatus = 'new') =>
   );
 
 describe('splitShown', () => {
-  it('leaves out what has less than 35 points', () => {
+  it('leaves out what has less than 50 points', () => {
     const { shown, hidden } = splitShown(
-      [aJob(1, 0), aJob(2, 34), aJob(3, 35), aJob(4, 90)],
+      [aJob(1, 0), aJob(2, 49), aJob(3, 50), aJob(4, 90)],
       NOW,
     );
     expect(ids(shown)).toEqual([3, 4]);
@@ -33,11 +33,11 @@ describe('splitShown', () => {
 
   it('leaves out what cannot be done from Bolivia, and not other limits', () => {
     const other = aMatch({
-      score: 45,
-      brakes: [{ name: 'main-technology-missing', limit: 45 }],
+      score: 60,
+      brakes: [{ name: 'above-his-experience', limit: 60 }],
     });
     const { shown, hidden } = splitShown(
-      [notFromHere(1), aJob(2, 45, {}, { match: other })],
+      [notFromHere(1), aJob(2, 60, {}, { match: other })],
       NOW,
     );
     expect(ids(shown)).toEqual([2]);
@@ -72,10 +72,10 @@ describe('hiddenText', () => {
   it('says how many and why', () => {
     expect(hiddenText(0)).toBe('');
     expect(hiddenText(1)).toBe(
-      'No te mostramos 1 vacante: tiene menos de 35 puntos o no la podés hacer desde Bolivia.',
+      'No te mostramos 1 vacante: tiene menos de 50 puntos o no la podés hacer desde Bolivia.',
     );
     expect(hiddenText(18)).toBe(
-      'No te mostramos 18 vacantes: tienen menos de 35 puntos o no las podés hacer desde Bolivia.',
+      'No te mostramos 18 vacantes: tienen menos de 50 puntos o no las podés hacer desde Bolivia.',
     );
   });
 });

@@ -106,7 +106,7 @@ describe('Desk', () => {
     expect(texts('dialog h2')).toEqual(['Qué significa el puntaje']);
     expect(texts('dialog .zones li')).toEqual([
       '0 a 49 Sin aviso Te falta algo importante de lo que piden. ' +
-        'No te avisa. Está en “Guardadas sin avisarte” si tiene 35 o más.',
+        'No te avisa. No está en la lista, salvo que la hayas marcado.',
       '50 a 74 Podés intentar Cumplís una parte. ' +
         'Mirá qué te falta antes de postular. ' +
         'Te avisa por Telegram. Está en la lista con ese nombre.',
@@ -150,7 +150,7 @@ describe('Desk', () => {
         aJob(1, 95),
         aJob(2, 60, soon()),
         aJob(3, 55, soon()),
-        aJob(4, 45, soon()),
+        aJob(4, 45, soon(), { status: 'interested' }),
       ],
       { open: [aJob(5, null, soon())] },
     );
@@ -240,7 +240,7 @@ describe('Desk', () => {
           45,
           { postedAt: daysAgo(8) },
           {
-            status: 'seen',
+            status: 'interested',
             match: aMatch({
               score: 45,
               brakes: [{ name: 'main-technology-missing', limit: 45 }],
@@ -295,7 +295,7 @@ describe('Desk', () => {
         'Sin fecha de cierre Sin ver',
       'Puntaje 45 de 100 Vacante 1 Empresa Inventada , Santa Cruz , ' +
         'Publicada hace 8 días Limitante: Te falta la tecnología principal ' +
-        'Sin fecha de cierre Vista',
+        'Sin fecha de cierre Me interesa',
     ]);
     // With its drawing, and not only for a low one.
     expect(page.querySelectorAll('.rows app-job-limits svg')).toHaveLength(2);
@@ -343,7 +343,7 @@ describe('Desk', () => {
     expect(texts('.rows h4')).toEqual(['Vacante 1', 'Vacante 4']);
     expect(offered(page)).not.toContain('Chile, 1 vacante');
     expect(texts('.not-shown')).toEqual([
-      'No te mostramos 2 vacantes: tienen menos de 35 puntos o no las podés hacer desde Bolivia.',
+      'No te mostramos 2 vacantes: tienen menos de 50 puntos o no las podés hacer desde Bolivia.',
     ]);
   });
 
@@ -587,11 +587,20 @@ describe('Desk', () => {
 
     it('says that the ones left do not fit', async () => {
       const { answerList, texts } = await openPanel('/vacantes');
-      await answerList([aJob(1, 45)]);
+      await answerList([aJob(1, 45, {}, { status: 'interested' })]);
       expect(texts('.nothing h2')).toEqual([
         'Ninguna de las que quedan encaja con tu perfil',
       ]);
       expect(texts('h4')).toEqual(['Vacante 1']);
+    });
+
+    it('says why when none of the ones that there are is shown', async () => {
+      const { answerList, texts } = await openPanel('/vacantes');
+      await answerList([aJob(1, 45)]);
+      expect(texts('.empty h3')).toEqual(['Ninguna encaja con vos por ahora']);
+      expect(texts('.not-shown')).toEqual([
+        'No te mostramos 1 vacante: tiene menos de 50 puntos o no la podés hacer desde Bolivia.',
+      ]);
     });
 
     it('is different for a mark without jobs and for an empty catalogue', async () => {
