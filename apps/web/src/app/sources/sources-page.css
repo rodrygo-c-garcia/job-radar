@@ -47,11 +47,6 @@ section {
     font-size: 1.75rem;
     line-height: 1.15;
     letter-spacing: -0.005em;
-
-    /* It gets the focus from the button that shows all the sites. */
-    &:focus {
-      outline: none;
-    }
   }
 
   p {
