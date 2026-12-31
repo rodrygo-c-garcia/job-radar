@@ -26,11 +26,31 @@
     />
   }
 
-  @if (sections(); as sections) {
-    @for (section of sections; track section.id) {
+  @if (list(); as list) {
+    <app-filter-bar
+      class="enters"
+      placeholder="Nombre del sitio"
+      searchLabel="Buscar por nombre del sitio"
+      question="¿De dónde?"
+      [text]="filters().text"
+      [groups]="list.countries"
+      [chosenId]="filters().country ?? ''"
+      [chosenName]="list.country"
+      [unit]="{ one: 'sitio', many: 'sitios' }"
+      [marks]="list.views"
+      [chosenMark]="filters().view.value"
+      (textChanged)="filterBy({ q: $event })"
+      (chosen)="filterBy({ pais: $event })"
+      (markChanged)="chooseView($event)"
+    />
+    <p class="visually-hidden" role="status">{{ list.status }}</p>
+
+    @for (section of list.sections; track section.id) {
       <section [attr.aria-labelledby]="'sitios-' + section.id">
         <div class="section-head">
-          <h2 [id]="'sitios-' + section.id">{{ section.title }}</h2>
+          <h2 [id]="'sitios-' + section.id" tabindex="-1">
+            {{ section.title }}
+          </h2>
           <p>{{ section.text }}</p>
         </div>
         <ul class="cards">
@@ -47,13 +67,29 @@
           }
         </ul>
       </section>
-    }
-  } @else if (!sources.hasFailed()) {
-    <p class="visually-hidden" role="status">Leyendo las fuentes…</p>
-    <div class="cards appears-late" aria-hidden="true">
-      @for (place of [1, 2, 3, 4, 5, 6]; track place) {
-        <div class="card waiting"></div>
+    } @empty {
+      @if (list.isCounting) {
+        <ng-container [ngTemplateOutlet]="waiting" />
+      } @else if (list.empty; as empty) {
+        <div class="empty">
+          <h2>{{ empty.title }}</h2>
+          <p>{{ empty.why }}</p>
+          <button class="button caps" type="button" (click)="showAll()">
+            Ver todas las fuentes
+          </button>
+        </div>
       }
-    </div>
+    }
+  } @else if (sources.all() === null && !sources.hasFailed()) {
+    <p class="visually-hidden" role="status">Leyendo las fuentes…</p>
+    <ng-container [ngTemplateOutlet]="waiting" />
   }
 </div>
+
+<ng-template #waiting>
+  <div class="cards appears-late" aria-hidden="true">
+    @for (place of [1, 2, 3, 4, 5, 6]; track place) {
+      <div class="card waiting"></div>
+    }
+  </div>
+</ng-template>

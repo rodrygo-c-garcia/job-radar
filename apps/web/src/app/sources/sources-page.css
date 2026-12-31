@@ -19,8 +19,12 @@
   }
 }
 
-section + section {
-  margin-top: 56px;
+section {
+  margin-top: 32px;
+
+  + section {
+    margin-top: 56px;
+  }
 }
 
 .section-head {
@@ -35,11 +39,21 @@ section + section {
     font-size: 1.75rem;
     line-height: 1.15;
     letter-spacing: -0.005em;
+
+    /* It gets the focus from the button that shows all the sites. */
+    &:focus {
+      outline: none;
+    }
   }
 
   p {
     color: var(--ink-soft);
   }
+}
+
+/* With one site, its card is as wide as with all of them. */
+.cards {
+  grid-template-columns: repeat(auto-fill, minmax(min(330px, 100%), 1fr));
 }
 
 /*
@@ -50,6 +64,10 @@ li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   min-width: 0;
+}
+
+.cards.appears-late {
+  margin-top: 32px;
 }
 
 .waiting {

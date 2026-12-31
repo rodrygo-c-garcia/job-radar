@@ -321,6 +321,197 @@ describe('SourcesPage', () => {
     });
   });
 
+  describe('the filters', () => {
+    const site = (id: string, changes: Parameters<typeof aSource>[0] = {}) =>
+      aSource({ id, name: `${id}.example`, ...changes });
+    const LIST = [
+      site('uno'),
+      site('dos'),
+      site('cero'),
+      site('lejos', { country: null }),
+      site('off', { enabled: false }),
+    ];
+
+    async function openList(address = '') {
+      const panel = await openPanel(`/fuentes${address}`);
+      await panel.answerSources(LIST);
+      await panel.answerJobs(
+        [aPosting(1, 'uno'), aPosting(2, 'dos'), aPosting(3, 'dos')],
+        [aJob(1, 90), aJob(2, 80), aJob(3, 70)],
+      );
+      return { ...panel, names: () => panel.texts('h3 .site') };
+    }
+    const offered = (page: Element) =>
+      [...page.querySelectorAll('#donde option')].map((option) =>
+        option.textContent.replace(/\s+/g, ' ').trim(),
+      );
+
+    it('are the bar of the list, with how many sites he will see', async () => {
+      const { names, page, texts } = await openList();
+      expect(names()).toEqual(['dos', 'uno', 'cero', 'off', 'lejos']);
+      const search = page.querySelector<HTMLInputElement>('[type=search]');
+      expect(search?.placeholder).toBe('Nombre del sitio');
+      expect(texts('label[for=donde]')).toEqual(['¿De dónde?']);
+      expect(texts('#donde button')).toEqual(['Cualquier país']);
+      expect(offered(page)).toEqual([
+        'Cualquier país, 5 sitios',
+        'Bolivia, 4 sitios',
+        'Otros países, 1 sitio',
+      ]);
+      expect(texts('.pills button')).toEqual([
+        'Todas 5',
+        'Para vos 2',
+        'Ninguna para vos 2',
+        'Con problemas 0',
+        'Apagadas 1',
+      ]);
+      expect(texts('[aria-pressed=true]')).toEqual(['Todas 5']);
+      expect(texts('.wide > [role=status]')).toEqual(['5 sitios en la lista']);
+    });
+
+    it('go to the address, together, and change nothing of the head', async () => {
+      const { click, names, page, settle, texts, url } = await openList();
+      const head = texts('.page-head');
+      const select = page.querySelector('select')!;
+      select.value = 'bo';
+      select.dispatchEvent(new Event('change'));
+      await settle();
+      expect(url()).toBe('/fuentes?pais=bo');
+      await click('.pills button', 'Para vos');
+      expect(url()).toBe('/fuentes?pais=bo&ver=para-vos');
+      expect(names()).toEqual(['dos', 'uno']);
+      const search = page.querySelector<HTMLInputElement>('[type=search]')!;
+      search.focus();
+      search.value = 'UNO';
+      search.dispatchEvent(new Event('input'));
+      await settle();
+      expect(url()).toBe('/fuentes?pais=bo&ver=para-vos&q=UNO');
+      expect(names()).toEqual(['uno']);
+      expect(document.activeElement).toBe(search);
+      expect(texts('.section-head')).toEqual([
+        'De Bolivia 1 sitio, 1 vacante encaja con tu CV',
+      ]);
+      expect(texts('.wide > [role=status]')).toEqual(['1 sitio en la lista']);
+      expect(texts('.page-head')).toEqual(head);
+      search.value = '';
+      search.dispatchEvent(new Event('input'));
+      await settle();
+      await click('.pills button', 'Todas');
+      expect(url()).toBe('/fuentes?pais=bo');
+    });
+
+    it('come from the address, and what is not known is ignored', async () => {
+      const { go, names, page, texts } = await openList(
+        '?pais=otros&q=LEJOS&ver=nada',
+      );
+      expect(names()).toEqual(['lejos']);
+      expect(page.querySelector('select')?.value).toBe('otros');
+      expect(texts('[aria-pressed=true]')).toEqual(['Todas 1']);
+      await go('/fuentes?pais=marte');
+      expect(names()).toHaveLength(5);
+    });
+
+    it('keep the order that is held', async () => {
+      const { answerSources, api, click, names, settle } = await openList();
+      await click('[aria-label="Leer dos.example"]');
+      api.expectOne('/api/sources/dos').flush({ enabled: false });
+      await settle();
+      await answerSources(
+        LIST.map((one) =>
+          one.id === 'dos' ? { ...one, enabled: false } : one,
+        ),
+      );
+      await click('.pills button', 'Apagadas');
+      expect(names()).toEqual(['dos', 'off']);
+      await click('.pills button', 'Todas');
+      expect(names()).toEqual(['dos', 'uno', 'cero', 'off', 'lejos']);
+    });
+
+    it('do not take away the card that he turns off, until he changes one', async () => {
+      const { answerSources, api, click, find, names, settle, texts } =
+        await openList('?ver=para-vos');
+      expect(names()).toEqual(['dos', 'uno']);
+      const button = find('[aria-label="Leer dos.example"]');
+      await click('[aria-label="Leer dos.example"]');
+      api.expectOne('/api/sources/dos').flush({ enabled: false });
+      await settle();
+      await answerSources(
+        LIST.map((one) =>
+          one.id === 'dos' ? { ...one, enabled: false } : one,
+        ),
+      );
+      expect(names()).toEqual(['dos', 'uno']);
+      expect(document.activeElement).toBe(button);
+      expect(find('[aria-label="Leer dos.example"]')).toBe(button);
+      // The numbers are the ones of now.
+      expect(texts('.pills button')).toContain('Para vos 1');
+      expect(texts('.pills button')).toContain('Apagadas 2');
+
+      await click('.pills button', 'Todas');
+      await click('.pills button', 'Para vos');
+      expect(names()).toEqual(['uno']);
+    });
+
+    it('say why nothing passes, and show all again', async () => {
+      const { click, find, names, texts, url } = await openList(
+        '?q=nada&pais=bo&ver=apagadas',
+      );
+      expect(names()).toEqual([]);
+      expect(texts('.empty')).toEqual([
+        'No hay fuentes apagadas de Bolivia con «nada» ' +
+          'Ningún sitio tiene ese nombre. Ver todas las fuentes',
+      ]);
+      expect(texts('.wide > [role=status]')).toEqual(['0 sitios en la lista']);
+      await click('.empty button');
+      expect(url()).toBe('/fuentes');
+      expect(names()).toHaveLength(5);
+      expect(document.activeElement).toBe(find('#sitios-bolivia'));
+    });
+
+    it('do not say a number of the jobs before they are known', async () => {
+      const { answerJobs, answerSources, page, texts } = await openPanel(
+        '/fuentes?ver=para-vos',
+      );
+      await answerSources(LIST);
+      expect(texts('.pills button')).toEqual([
+        'Todas 5',
+        'Para vos',
+        'Ninguna para vos',
+        'Con problemas 0',
+        'Apagadas 1',
+      ]);
+      expect(offered(page)).toEqual([
+        'Cualquier país',
+        'Bolivia',
+        'Otros países',
+      ]);
+      expect(texts('.empty')).toEqual([]);
+      expect(page.querySelectorAll('.waiting')).toHaveLength(6);
+      expect(texts('.wide > [role=status]')).toEqual([
+        'Contando las que encajan con tu CV…',
+      ]);
+      await answerJobs([aPosting(1, 'uno')], [aJob(1, 90)]);
+      expect(texts('h3 .site')).toEqual(['uno']);
+      expect(page.querySelectorAll('.waiting')).toHaveLength(0);
+    });
+
+    it('say that the jobs could not be counted, and not that there are none', async () => {
+      const { answerSources, click, failJobs, texts } = await openPanel(
+        '/fuentes?ver=ninguna-para-vos',
+      );
+      await answerSources(LIST);
+      await failJobs();
+      expect(texts('.empty h2')).toEqual([
+        'No pudimos contar las que encajan con tu CV',
+      ]);
+      expect(texts('.wide > [role=status]')).toEqual([
+        'No pudimos contar las que encajan con tu CV',
+      ]);
+      await click('.empty button');
+      expect(texts('h3 .site')).toHaveLength(5);
+    });
+  });
+
   it('opens each site in another tab, also when it is off', async () => {
     const { answerSources, page } = await openPanel('/fuentes');
     await answerSources([aSource({ name: 'uno.example', enabled: false })]);
