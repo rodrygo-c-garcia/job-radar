@@ -36,7 +36,7 @@ A modular monolith in one repository, with pnpm workspaces. It all runs on one c
 ```mermaid
 flowchart TD
     schedule[Every 5 minutes: is a source due?] --> read[Read the source with its adapter]
-    read --> store[Classify by topic and place, and store]
+    read --> store[Classify by topic, place, language and specialty, and store]
     store --> db[(PostgreSQL)]
     db --> analyze[Every minute: ask Gemini for the pending openings]
     analyze --> score[Correct the reading and compute the score]
@@ -48,7 +48,7 @@ flowchart TD
 ```
 
 1. **Collection.** An adapter returns every open position of its source in one common shape, or fails. An empty list always means that the source has none.
-2. **Openings.** New ones are stored with their topic and whether their place is accepted. The ones that changed are updated, and the ones that the source no longer has are closed.
+2. **Openings.** New ones are stored with their topic and whether they are accepted: by their place, their language in the sources of other countries, and [the specialty of their title](docs/sources.md#specialty). The ones that changed are updated, and the ones that the source no longer has are closed.
 3. **Analysis.** Gemini reads each open opening that fits, and the code turns the reading into a score.
 4. **Notifications.** Each opening goes out once, with its score, or without it if the analysis is off or takes too long.
 
@@ -113,11 +113,12 @@ The modules:
 
 ### Panel: by feature
 
-`apps/web/src/app` has one folder for each page or topic: `cover`, `openings`, `profile` and `sources`. `core` has what lives as long as the page, such as the theme and the messages, and `shared` what several features use.
+`apps/web/src/app` has one folder for each page or topic: `cover`, `openings`, `profile` and `sources`. `core` has what lives as long as the page, such as the theme and the messages, and `shared` what several features use, such as the bar of filters.
 
 - **The rules are in the `domain` folders,** in plain TypeScript without Angular, and the linter enforces it. A component only shows what they answer.
 - **`data` folders** ask the API and keep what it answers in signals.
 - **Components** are standalone, with `OnPush`.
+- **The looks that are shared** are in `apps/web/src/styles`, with the colors and sizes as tokens in `tokens.css`. While a page loads it shows the shapes of `skeleton.css`, with the size of what comes.
 - The panel asks for `/api`. nginx in Docker, or the Angular server in development, passes it to the API, so the browser sees only one site.
 
 ### Data model
@@ -142,7 +143,7 @@ An opening is unique by its source and its id there. The tables of one module ha
 | The AI reads and the code gives the score     | The same reading always gives the same score, it can be explained point by point, and a change in the rules computes the stored scores again without paying for the AI                             |
 | The answer of the AI is checked and corrected | A posting is written by strangers, and a model can say things that the profile or the posting do not                                                                                               |
 | The code looks for sources that are due       | The computer can be off or asleep at the scheduled time, so a fixed timer would miss it                                                                                                            |
-| A filter comes before the pages and the AI    | It makes fewer visits to the sites and fewer paid requests                                                                                                                                         |
+| A filter comes before the pages and the AI    | It makes fewer visits to the sites and fewer paid requests, which have a limit each day                                                                                                            |
 | In doubt, an opening passes                   | An extra alert is better than a job that is never told                                                                                                                                             |
 | No login, and only for this computer          | It has one user. [The host](docs/api.md#which-hosts-it-answers-to) and [the header](docs/api.md#the-header-x-job-radar) of each request stop the pages of other sites that are open in the browser |
 | The profile is in files out of git            | It is private. It is read once, when the API starts, so what the panel shows and what the AI gets are the same                                                                                     |
@@ -207,7 +208,7 @@ The messages follow [Conventional Commits](https://www.conventionalcommits.org):
 
 | What changes                                             | Where it is written                            |
 | -------------------------------------------------------- | ---------------------------------------------- |
-| A source, the schedule, the accepted places              | [docs/sources.md](docs/sources.md)             |
+| A source, the schedule, which jobs are accepted          | [docs/sources.md](docs/sources.md)             |
 | What the profile has and what is sent to the AI          | [docs/profile.md](docs/profile.md)             |
 | Gemini, its limits and cost, the score                   | [docs/scoring.md](docs/scoring.md)             |
 | The messages of Telegram and when they go out            | [docs/alerts.md](docs/alerts.md)               |

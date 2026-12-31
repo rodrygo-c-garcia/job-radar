@@ -19,6 +19,14 @@ done
 | `portfolio.local.json` | Projects, each with what is done (`stack`) and what is only planned (`planned`)                 |
 
 - **What can be sent to the AI:** the fields of the examples, except `note`, `neverSend` and the `url` of a project. The AI knows each project by an id made from its name. Any other field is ignored.
+- **What each list is worth:** the AI compares what a job asks for with them.
+
+  | List                 | It says                              | What it usually counts |
+  | -------------------- | ------------------------------------ | ---------------------- |
+  | `strong`, `alsoUsed` | Used, in a job or in an own project  | Met                    |
+  | `familiarOnly`       | Known by study, practice or concepts | In part, which is half |
+  | `notConfirmed`       | Not proved                           | Missing                |
+
 - **What is not a skill:** a name in `notConfirmed` leaves the lists of skills of the three files, however it is written: `C#/.NET` also takes away `ASP.NET Core`, and `AWS (S3, SQS)` takes away `S3`. A related name stays if the profile lists it, as `Spring Boot` when only `Spring` is not confirmed. A name in `planned` works the same way in the `stack` of its project and in the skills of the CV, and there a related name also stays if a job or another project has it. The sentences are not changed.
 - **No contact data:** an email, a phone number, a web address or a user name in a text that would be sent turns the analysis off. In doubt it is refused, so a company called `Tienda.com` needs another way to write it.
 - **`neverSend`:** the app cannot recognize a name, so write in this list of `profile.local.json` the name of the candidate, his user names and anything else that must stay here. If one appears in a text that would be sent, as whole words and whatever its case and accents, the analysis is off. The list is optional and it is never sent.
@@ -43,7 +51,7 @@ The first one writes nothing. Both print only the names of the fields, such as `
 | `cv.local.json`        | `cv/data/es.json`: `lang`, `headline`, `experience`, `education`, `skills` and `languages`                     |
 | `portfolio.local.json` | The Spanish texts of `src/data/cases.ts`, without the `**` that highlight them. `planned` is its `stackFuture` |
 
-- **Nothing else is copied,** such as the name and the contact, or a field that the script does not know. What a copy has and the portfolio does not is removed, except its `note`. The `url` of a project is its page in the portfolio, with the `site` of `astro.config.mjs`.
+- **Nothing else is copied,** such as the name and the contact, or a field that the script does not know. What a copy has and the portfolio does not is removed, except its `note`: also a project that you wrote by hand in `portfolio.local.json`. The `url` of a project is its page in the portfolio, with the `site` of `astro.config.mjs`.
 - **`profile.local.json` never changes:** you write it by hand.
 - **It checks before it writes,** with the rules of the API above. If the analysis would be off, it writes nothing, says which file and field, and ends with code 1, as with any other problem.
 - **The previous version** stays in `config` as `cv.previous.local.json` or `portfolio.previous.local.json`, which git and the app ignore. Each write replaces it. To go back, copy it over the current one.

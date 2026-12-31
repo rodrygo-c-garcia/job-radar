@@ -4,14 +4,14 @@ The [main README](../README.md) says what job-radar is and how to start it. The 
 
 ## Use it
 
-| Page                              | Read it to                                                              |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| [Configuration](configuration.md) | Run it in Docker and know every setting and port                        |
-| [Profile](profile.md)             | Describe the candidate and know what is sent to the AI                  |
-| [Alerts](alerts.md)               | Get the alerts on Telegram and know which ones arrive, and when         |
-| [Panel](panel.md)                 | Know what each page of the panel shows                                  |
-| [Sources](sources.md)             | See which sites are read, with which rules, and which places it accepts |
-| [Analysis and score](scoring.md)  | Set Gemini, know its limits and its cost, and how the score comes out   |
+| Page                              | Read it to                                                            |
+| --------------------------------- | --------------------------------------------------------------------- |
+| [Configuration](configuration.md) | Run it in Docker and know every setting and port                      |
+| [Profile](profile.md)             | Describe the candidate and know what is sent to the AI                |
+| [Alerts](alerts.md)               | Get the alerts on Telegram and know which ones arrive, and when       |
+| [Panel](panel.md)                 | Know what each page of the panel shows                                |
+| [Sources](sources.md)             | See which sites are read, with which rules, and which jobs it accepts |
+| [Analysis and score](scoring.md)  | Set Gemini, know its limits and its cost, and how the score comes out |
 
 ## Work on it
 
