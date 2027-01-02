@@ -17,6 +17,7 @@ The [main README](../README.md) says what job-radar is and how to start it. The 
 
 | Page                                      | Read it to                                                      |
 | ----------------------------------------- | --------------------------------------------------------------- |
+| [Base de datos](database.md)              | Know each table, its fields and its relations. In Spanish       |
 | [Development](development.md)             | Run it from the code, test it and change the database           |
 | [Architecture](../AGENTS.md#architecture) | Know the modules, the layers, the tables and the main decisions |
 | [API](api.md)                             | Use the endpoints, with their parameters, headers and hosts     |

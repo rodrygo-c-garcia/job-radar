@@ -134,7 +134,7 @@ The modules:
 | `analysis_attempt` | Request to Gemini, with its result and tokens                              |
 | `notification`     | Thing that was already told, so it is not told again                       |
 
-An opening is unique by its source and its id there. The tables of one module have no foreign key to the ones of another.
+[docs/database.md](docs/database.md) explains each one, with its fields and relations. An opening is unique by its source and its id there. The tables of one module have no foreign key to the ones of another.
 
 ### Main decisions
 
@@ -151,7 +151,7 @@ An opening is unique by its source and its id there. The tables of one module ha
 ## Code conventions
 
 - TypeScript in strict mode everywhere.
-- Code, commits and docs in English. The panel and the alerts are in Spanish.
+- Code, commits and docs in English. The panel, the alerts and [docs/database.md](docs/database.md) are in Spanish.
 - The numbers of the score are in the API and copied in the panel. Change both files, as [docs/scoring.md](docs/scoring.md#change-the-numbers) says.
 
 ## Tests
@@ -215,6 +215,7 @@ The messages follow [Conventional Commits](https://www.conventionalcommits.org):
 | What the panel shows                                     | [docs/panel.md](docs/panel.md)                 |
 | An endpoint, its parameters, the headers and hosts       | [docs/api.md](docs/api.md)                     |
 | A setting, a port, Docker                                | [docs/configuration.md](docs/configuration.md) |
+| A table, a field or a relation of the database           | [docs/database.md](docs/database.md)           |
 | Commands, tests, migrations                              | [docs/development.md](docs/development.md)     |
 | Modules, layers, tables, main decisions                  | This file, in [Architecture](#architecture)    |
 | Rules for the agents, commits and branches               | This file                                      |
